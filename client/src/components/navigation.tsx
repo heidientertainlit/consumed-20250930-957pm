@@ -501,12 +501,13 @@ export default function Navigation({ onTrackConsumption, hideTopBar, inline, top
               focusable="false"
               viewBox="0 0 36 30"
               className="h-5 w-6 shrink-0"
+              style={{ filter: "drop-shadow(0 0 4px rgba(192,132,252,0.9))" }}
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
             >
-              <path d="M3 8Q8.5 1 14 8" stroke="#A875D9" strokeWidth="3.2" strokeLinecap="round" />
-              <path d="M22 8Q27.5 1 33 8" stroke="#A875D9" strokeWidth="3.2" strokeLinecap="round" />
-              <path d="M8 19Q18 30 28 19" stroke="#A875D9" strokeWidth="3.5" strokeLinecap="round" />
+              <path d="M3 8Q8.5 1 14 8" stroke="#c084fc" strokeWidth="3.2" strokeLinecap="round" />
+              <path d="M22 8Q27.5 1 33 8" stroke="#c084fc" strokeWidth="3.2" strokeLinecap="round" />
+              <path d="M8 19Q18 30 28 19" stroke="#c084fc" strokeWidth="3.5" strokeLinecap="round" />
             </svg>
           </Link>
           
