@@ -16,6 +16,8 @@ import { ProfileTopFivePicker } from "@/components/profile-top-five-picker";
 type ProfileTopFiveProps = {
   userId: string;
   isOwnProfile: boolean;
+  hasDnaProfile?: boolean;
+  onDnaUpdated?: (profile: Record<string, unknown>) => void;
 };
 
 function errorMessage(error: unknown, fallback: string) {
@@ -50,8 +52,8 @@ function CreatorLine({ pick }: { pick: TopFivePick }) {
   );
 }
 
-export function ProfileTopFive({ userId, isOwnProfile }: ProfileTopFiveProps) {
-  const { query, save } = useProfileTopFives(userId, Boolean(userId));
+export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdated }: ProfileTopFiveProps) {
+  const { query, save, dnaRefresh } = useProfileTopFives(userId, Boolean(userId), { hasDnaProfile, onDnaUpdated });
   const [chosenCategory, setChosenCategory] = useState<TopFiveType | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [replaceIndex, setReplaceIndex] = useState<number | null>(null);
@@ -62,7 +64,7 @@ export function ProfileTopFive({ userId, isOwnProfile }: ProfileTopFiveProps) {
   const activeRow = rows?.find((row) => row.media_type === category);
   const picks = activeRow?.picks ?? [];
   const categoryLabel = TOP_FIVE_CATEGORIES.find((item) => item.type === category)?.label ?? "";
-  const isPending = save.isPending;
+  const isPending = save.isPending || Boolean(dnaRefresh?.isPending);
 
   const openPicker = (index: number | null) => {
     setReplaceIndex(index);
@@ -133,6 +135,26 @@ export function ProfileTopFive({ userId, isOwnProfile }: ProfileTopFiveProps) {
           </button>
         )}
       </div>
+
+      {isOwnProfile && dnaRefresh?.isPending && (
+        <p className="mb-3 text-xs text-violet-100/80" role="status">Picks saved. Updating your DNA…</p>
+      )}
+      {isOwnProfile && dnaRefresh?.isSuccess && (
+        <p className="mb-3 text-xs text-violet-100/80" role="status">
+          {dnaRefresh.data?.state === "profile_updated" ? "Your DNA now reflects your Top 5." : "Your picks will help shape your DNA when you finish setup."}
+        </p>
+      )}
+      {isOwnProfile && dnaRefresh?.isError && (
+        <div className="mb-3 rounded-lg border border-violet-200/20 bg-white/5 px-3 py-2">
+          <p className="text-xs leading-relaxed text-violet-100" role="status">
+            {errorMessage(dnaRefresh.error, "Your picks are saved, but DNA couldn't update.")}
+          </p>
+          <button type="button" onClick={() => dnaRefresh.mutate()} disabled={save.isPending}
+            className="mt-1 inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-xs font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:opacity-50">
+            <RefreshCw size={13} aria-hidden="true" /> Retry DNA update
+          </button>
+        </div>
+      )}
 
       {query.isPending && (
         <div className="space-y-3" aria-label="Loading Top 5">

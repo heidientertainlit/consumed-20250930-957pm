@@ -8,6 +8,7 @@
  *   ──────────────────────  ──────────────────────────────────  ──────
  *   Tracked media           list_items                          1.0
  *   Ratings ≥ 4★            media_ratings                       1.5
+ *   Profile Top 5           profile_top_fives                   3.0 (replaces same-work tracked/rated taste)
  *   Trivia (correct)        user_predictions+prediction_pools   1.4
  *   Trivia (attempt)        user_predictions+prediction_pools   1.0
  *   Poll votes              user_predictions+prediction_pools   0.9
@@ -40,6 +41,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { getOrResolveGenres, SUPPORTED_GENRE_SOURCES } from '../_shared/genre-cache.ts';
+import { addTopFiveDnaSignals, loadTopFiveDnaContext } from '../_shared/top-five-dna.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -92,6 +94,7 @@ interface SignalAccum {
     reactions_hot_take: number;
     reactions_disagree: number;
     followed: number;
+    top_five: number;
   };
 }
 
@@ -139,6 +142,7 @@ serve(async (req) => {
       { data: momentResponses },
       { data: rawReactions },
       { data: followedCreatorRows },
+      { data: topFiveRows, error: topFiveError },
     ] = await Promise.all([
       svc.from('lists').select('id, title').eq('user_id', userId),
       svc.from('media_ratings')
@@ -156,7 +160,11 @@ serve(async (req) => {
       svc.from('followed_creators')
         .select('creator_name, creator_role')
         .eq('user_id', userId),
+      svc.from('profile_top_fives').select('media_type,picks').eq('user_id', userId),
     ]);
+    // Do not erase existing DNA if favorites or their identity lookup failed.
+    if (topFiveError) throw topFiveError;
+    const topFive = await loadTopFiveDnaContext(svc, topFiveRows || []);
 
     // Fetch the social posts associated with the user's reactions to get media context
     let reactionPostMap: Record<string, { media_type?: string; category?: string; show_tag?: string }> = {};
@@ -229,6 +237,7 @@ serve(async (req) => {
             polls: 0, genre_polls: 0, moments: 0,
             reactions_hot_take: 0, reactions_disagree: 0,
             followed: 0,
+            top_five: 0,
           }
         });
       }
@@ -236,7 +245,10 @@ serve(async (req) => {
     };
 
     // ── Source 1: Tracked media (list_items) — weight 1.0 ────────────────────
-    for (const item of listItems) {
+    const ordinaryListItems = listItems.filter(item =>
+      !topFive.contains(item.media_type || item.type || '', item.external_source, item.external_id)
+    );
+    for (const item of ordinaryListItems) {
       const mediaType = (item.media_type || item.type || '').toLowerCase().trim();
       if (mediaType) {
         const s = touch('media_type', mediaType);
@@ -262,7 +274,7 @@ serve(async (req) => {
     // once and is stored for everyone. Generic/noise genres are filtered by the
     // shared taxonomy. The dedicated backfill-genres function warms this cache for
     // the whole library; here we only need to read it (with on-miss write-back).
-    const genreItems = listItems
+    const genreItems = ordinaryListItems
       .filter((item: any) => item.external_id && SUPPORTED_GENRE_SOURCES.includes(item.external_source))
       .slice(0, 60);
 
@@ -277,6 +289,7 @@ serve(async (req) => {
 
     // ── Source 2: Ratings — weight 1.5 for ≥4★, 1.0 for others ──────────────
     for (const rating of (ratings ?? [])) {
+      if (topFive.contains(categoryToMediaType(rating.media_type) || rating.media_type || '', rating.media_external_source, rating.media_external_id)) continue;
       if (Number(rating.rating) < 3.5) continue;
       const isHigh = Number(rating.rating) >= 4;
       const weight = isHigh ? 1.5 : 1.0;
@@ -290,6 +303,15 @@ serve(async (req) => {
         }
       }
     }
+
+    // Top 5 replaces this title's ordinary tracking/rating taste weight rather
+    // than stacking it. Its fixed 3.0 exceeds the ordinary 1.0 + high-rating 1.5.
+    // Engagement counts still use the original arrays; favorites are not logs.
+    await addTopFiveDnaSignals(topFive.picks, touch, async pick =>
+      SUPPORTED_GENRE_SOURCES.includes(pick.external_source)
+        ? getOrResolveGenres(svc, pick.external_source, pick.external_id, pick.media_type)
+        : []
+    );
 
     // ── Source 3: Trivia & Poll predictions ───────────────────────────────────
     for (const pred of (rawPredictions ?? [])) {
@@ -436,7 +458,8 @@ serve(async (req) => {
 
     // ── Write to database ────────────────────────────────────────────────────
     // Delete existing signals for this user, then bulk insert fresh ones.
-    await svc.from('user_dna_signals').delete().eq('user_id', userId);
+    const { error: deleteError } = await svc.from('user_dna_signals').delete().eq('user_id', userId);
+    if (deleteError) throw deleteError;
 
     const now = new Date().toISOString();
 
@@ -471,6 +494,7 @@ serve(async (req) => {
 
     return ok({
       success: true,
+      top_five_supported: true,
       user_id: userId,
       signals_written: toInsert.length,
       breakdown: {
@@ -478,6 +502,7 @@ serve(async (req) => {
         engagement_aggregates: engRows.length,
         sources: {
           tracked_items: trackedItems,
+          top_five_picks: topFive.picks.length,
           ratings_given: ratingsGiven,
           ratings_high: highRatings,
           trivia_attempts: triviaAttempts,

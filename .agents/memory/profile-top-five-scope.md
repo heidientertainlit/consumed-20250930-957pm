@@ -23,6 +23,7 @@ Top 5 should influence Entertainment DNA positively, not remain purely decorativ
 
 **Why:** The user said Top 5 should impact DNA "in a good way."
 
-**How to apply:** Treat this as a product requirement when connecting Top 5 to
-DNA. Keep explicit favorite evidence separate from tracking and ratings;
-specific weighting and refresh behavior still need to be agreed.
+**How to apply:** The user approved strong, bounded positive favorite evidence,
+without double-counting tracked/rated titles. Removing a pick removes its extra
+influence, not a dislike. Keep ratings, consumption counts, onboarding, and
+production-release approval separate.

@@ -14,7 +14,11 @@
 - **`sources` JSONB column** tracks breakdown per signal: `{ tracked: N, rated: N, rated_high: N, trivia_attempts: N, trivia_correct: N, polls: N, moments: N }`. This shows WHAT drove each signal. Example: a user's `media_type: tv` signal with `sources: { tracked: 12, rated_high: 8, trivia_correct: 15 }` means they tracked 12 TV shows, rated 8 highly, and correctly answered 15 TV trivia questions.
 - **`extract-dna-signals` edge function** (`supabase/functions/extract-dna-signals/index.ts`) rebuilds ALL signals for a user from scratch (delete + insert). Sources and weights:
     - `list_items` (tracked media): weight 1.0
-    - `media_ratings` ≥ 4★: weight 1.5 — strongest taste signal
+    - `media_ratings` ≥ 4★: weight 1.5
+    - `profile_top_fives`: explicit favorites, weight 3.0; replaces rather than
+      stacks matching tracked/rated taste evidence. Uses existing canonical
+      aliases for cross-provider overlap. Does not add engagement counts.
+      See `docs/profile-top-fives.md` for the separate approved-release boundary.
     - `user_predictions` trivia correct: weight 1.4
     - `user_predictions` trivia attempt: weight 1.0
     - `user_predictions` poll vote: weight 0.9

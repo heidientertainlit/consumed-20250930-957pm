@@ -36,10 +36,11 @@ const book = {
   image_url: "https://example.test/book.jpg",
 };
 const rows = [{ user_id: "owner", media_type: "book", picks: [book], revision: 3 }];
-function render(isOwnProfile = true, query: Record<string, unknown> = {}) {
+function render(isOwnProfile = true, query: Record<string, unknown> = {}, dnaRefresh: Record<string, unknown> = {}) {
   const fixture = {
     query: { data: rows, isSuccess: true, isError: false, isPending: false, ...query },
     save: { isPending: false },
+    dnaRefresh: { isPending: false, isError: false, isSuccess: false, ...dnaRefresh },
   };
   const module = { exports: {} as any };
   new Function("require", "module", "exports", "fixture", bundle.outputFiles[0].text)(
@@ -87,6 +88,16 @@ test("category filters use quiet text labels while retaining accessible touch ta
   assert.match(filters, /bg-white\/10 text-violet-100/);
   assert.doesNotMatch(filters, /rounded-full|border-white|bg-violet-200/);
   assert.doesNotMatch(render(false, { data: [] }), /Add your Top 5/);
+});
+
+test("DNA refresh status is separate from saving and stays owner-only", () => {
+  assert.match(render(true, {}, { isPending: true }), /Picks saved\. Updating your DNA/);
+  assert.match(render(true, {}, { isSuccess: true, data: { state: "profile_updated" } }), /Your DNA now reflects your Top 5/);
+  assert.match(render(true, {}, { isSuccess: true, data: { state: "signals_updated" } }), /when you finish setup/);
+  const failed = { isError: true, error: new Error("Picks saved. Refresh failed.") };
+  assert.match(render(true, {}, failed), /Retry DNA update/);
+  assert.match(render(true, {}, failed), /Example Book/);
+  assert.doesNotMatch(render(false, {}, failed), /Retry DNA update|Refresh failed/);
 });
 
 test("Top 5 is integrated in the gated DNA hero after stats, not tracking or Play", () => {

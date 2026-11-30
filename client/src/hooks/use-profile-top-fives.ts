@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { validateTopFive, type TopFivePick, type TopFiveRow, type TopFiveType } from "@/lib/profile-top-five";
+import { refreshTopFiveDna, topFiveDnaSignature } from "@/lib/top-five-dna-refresh";
 
 function topFiveError(error: { code?: string; message?: string }) {
   if (["42P01", "42883", "PGRST202", "PGRST205"].includes(error.code || "")) {
@@ -10,8 +12,16 @@ function topFiveError(error: { code?: string; message?: string }) {
   return new Error(error.message || "Couldn't save your Top 5. Please try again.");
 }
 
-export function useProfileTopFives(userId: string, enabled: boolean) {
+export function useProfileTopFives(userId: string, enabled: boolean, options: {
+  hasDnaProfile?: boolean;
+  onDnaUpdated?: (profile: Record<string, unknown>) => void;
+} = {}) {
   const queryClient = useQueryClient();
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
   const key = ["profile-top-fives", userId];
   const query = useQuery({
     queryKey: key,
@@ -23,6 +33,20 @@ export function useProfileTopFives(userId: string, enabled: boolean) {
         .eq("user_id", userId);
       if (error) throw topFiveError(error);
       return (data || []) as TopFiveRow[];
+    },
+  });
+  const dnaRefresh = useMutation({
+    mutationFn: () => refreshTopFiveDna(
+      (name, args) => supabase.functions.invoke(name, args),
+      Boolean(options.hasDnaProfile),
+    ),
+    retry: false,
+    onSuccess: result => {
+      if (!mounted.current) return;
+      if (result.state === "profile_updated" && result.profile.user_id === userId) {
+        options.onDnaUpdated?.(result.profile);
+      }
+      void queryClient.invalidateQueries({ queryKey: ["dna-profile"] });
     },
   });
   const save = useMutation({
@@ -38,14 +62,19 @@ export function useProfileTopFives(userId: string, enabled: boolean) {
       return data as TopFiveRow;
     },
     onSuccess: (row) => {
-      queryClient.setQueryData<TopFiveRow[]>(key, current => [
-        ...(current || []).filter(item => item.media_type !== row.media_type),
+      const current = queryClient.getQueryData<TopFiveRow[]>(key) || [];
+      const next = [
+        ...current.filter(item => item.media_type !== row.media_type),
         row,
-      ]);
+      ];
+      queryClient.setQueryData<TopFiveRow[]>(key, next);
+      if (mounted.current && topFiveDnaSignature(current) !== topFiveDnaSignature(next)) {
+        dnaRefresh.mutate();
+      }
     },
     onError: () => {
       void queryClient.invalidateQueries({ queryKey: key });
     },
   });
-  return { query, save };
+  return { query, save, dnaRefresh };
 }

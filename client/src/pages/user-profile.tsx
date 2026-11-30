@@ -3477,7 +3477,8 @@ export default function UserProfile() {
             </div>
 
             {viewingUserId && (
-              <ProfileTopFive key={viewingUserId} userId={viewingUserId} isOwnProfile={isOwnProfile} />
+              <ProfileTopFive key={viewingUserId} userId={viewingUserId} isOwnProfile={isOwnProfile}
+                hasDnaProfile={Boolean(dnaProfile?.id)} onDnaUpdated={setDnaProfile} />
             )}
 
             </div>{/* closes dark DNA card */}
