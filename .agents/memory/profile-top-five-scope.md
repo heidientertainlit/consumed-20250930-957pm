@@ -18,3 +18,11 @@ or public ranking game.
 **How to apply:** Preserve the per-category limit and independence when adding
 new media types or connecting picks to DNA/profile features. Apply the existing
 friend-only full-profile boundary, not public Play contribution rules.
+
+Top 5 should influence Entertainment DNA positively, not remain purely decorative.
+
+**Why:** The user said Top 5 should impact DNA "in a good way."
+
+**How to apply:** Treat this as a product requirement when connecting Top 5 to
+DNA. Keep explicit favorite evidence separate from tracking and ratings;
+specific weighting and refresh behavior still need to be agreed.
