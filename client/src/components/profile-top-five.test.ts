@@ -53,7 +53,7 @@ test("renders stored posters and selects the first populated type rather than em
   assert.match(html, /Top 5/);
   assert.match(html, /Example Book/);
   assert.match(html, /\/media\/book\/googlebooks\/book-id/);
-  assert.match(html, /aria-pressed="true"[^>]*>Books</);
+  assert.match(html, /aria-pressed="true"[^>]*><span[^>]*>Books</);
   assert.match(html, /src="https:\/\/example.test\/book.jpg"/);
 });
 
@@ -67,15 +67,26 @@ test("only owners get add, replace, remove and reorder controls", () => {
 });
 
 test("empty, loading and unavailable states never invent saved picks", () => {
-  assert.match(render(true, { data: [] }), /Choose your Movies favorites/);
+  assert.match(render(true, { data: [] }), /Add your Top 5/);
   assert.doesNotMatch(render(false, { data: [] }), /Add a Movies pick/);
   const loading = render(true, { data: undefined, isSuccess: false, isPending: true });
   assert.match(loading, /Loading Top 5/);
-  assert.doesNotMatch(loading, /Add pick|Choose your/);
+  assert.doesNotMatch(loading, /Add pick|Add your Top 5/);
   const unavailable = render(true, { data: undefined, isSuccess: false, isError: true, error: new Error("Database setup required") });
   assert.match(unavailable, /Database setup required/);
   assert.match(unavailable, /Retry/);
-  assert.doesNotMatch(unavailable, /Add pick|Choose your/);
+  assert.doesNotMatch(unavailable, /Add pick|Add your Top 5/);
+});
+
+test("category filters use quiet text labels while retaining accessible touch targets", () => {
+  const html = render(true, { data: [] });
+  const filterStart = html.indexOf('aria-label="Top 5 media types"');
+  const filters = html.slice(filterStart, html.indexOf("</div>", filterStart));
+  assert.equal((filters.match(/aria-pressed=/g) || []).length, 7);
+  assert.match(filters, /min-h-11/);
+  assert.match(filters, /bg-white\/10 text-violet-100/);
+  assert.doesNotMatch(filters, /rounded-full|border-white|bg-violet-200/);
+  assert.doesNotMatch(render(false, { data: [] }), /Add your Top 5/);
 });
 
 test("Top 5 is integrated in the gated DNA hero after stats, not tracking or Play", () => {

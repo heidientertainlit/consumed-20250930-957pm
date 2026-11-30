@@ -138,7 +138,7 @@ export function ProfileTopFive({ userId, isOwnProfile }: ProfileTopFiveProps) {
         <div className="space-y-3" aria-label="Loading Top 5">
           <div className="flex gap-2 overflow-hidden">
             {TOP_FIVE_CATEGORIES.map((item) => (
-              <span key={item.type} className="h-8 w-16 shrink-0 animate-pulse rounded-full bg-white/10" />
+              <span key={item.type} className="h-6 w-12 shrink-0 animate-pulse rounded-md bg-white/10" />
             ))}
           </div>
           <div className="flex gap-3 overflow-hidden">
@@ -168,7 +168,7 @@ export function ProfileTopFive({ userId, isOwnProfile }: ProfileTopFiveProps) {
 
       {query.isSuccess && category && (
         <>
-          <div className="-mx-1 mb-3 flex gap-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Top 5 media types">
+          <div className="-mx-1 mb-2 flex gap-0.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Top 5 media types">
             {TOP_FIVE_CATEGORIES.map((item) => {
               const selected = item.type === category;
               return (
@@ -181,13 +181,15 @@ export function ProfileTopFive({ userId, isOwnProfile }: ProfileTopFiveProps) {
                     setChosenCategory(item.type);
                     setSaveError(null);
                   }}
-                  className={`min-h-11 shrink-0 rounded-full px-3 text-[11px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:cursor-not-allowed disabled:opacity-50 ${
-                    selected
-                      ? "bg-violet-200 text-[#241533]"
-                      : "border border-white/10 bg-white/[0.045] text-white/65 hover:bg-white/10 hover:text-white"
-                  }`}
+                  className="group inline-flex min-h-11 shrink-0 items-center rounded-md px-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {item.label}
+                  <span className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
+                    selected
+                      ? "bg-white/10 text-violet-100"
+                      : "text-white/65 group-hover:bg-white/[0.04] group-hover:text-white"
+                  }`}>
+                    {item.label}
+                  </span>
                 </button>
               );
             })}
@@ -265,7 +267,7 @@ export function ProfileTopFive({ userId, isOwnProfile }: ProfileTopFiveProps) {
           ) : (
             <div className="flex min-h-[112px] items-center justify-between gap-4 rounded-xl border border-dashed border-white/15 bg-white/[0.025] px-4 py-3">
               <div>
-                <p className="text-sm font-medium text-white/90">{isOwnProfile ? `Choose your ${categoryLabel} favorites` : `No ${categoryLabel.toLowerCase()} picks yet`}</p>
+                <p className="text-sm font-medium text-white/90">{isOwnProfile ? "Add your Top 5" : `No ${categoryLabel.toLowerCase()} picks yet`}</p>
                 <p className="mt-1 text-xs text-white/50">
                   {isOwnProfile ? "Start with one title. You can add up to five." : "This list is still waiting to take shape."}
                 </p>
