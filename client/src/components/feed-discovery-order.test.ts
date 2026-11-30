@@ -108,12 +108,13 @@ test("Review action colors and spacing preserve icon sizes and selected states",
   for (const icon of ["ThumbsUp", "ThumbsDown", "MessageCircle", "Star"]) {
     assert.match(row, new RegExp(`<${icon} size=\\{18\\}[^\\n]+strokeWidth=\\{1\\.75\\}`));
   }
-  assert.equal((row.match(/text-\[#89909D\]/g) || []).length, 6);
+  assert.equal((row.match(/text-\[#89909D\]/g) || []).length, 7);
   assert.equal((row.match(/className="-ml-1 flex h-11 min-w-11/g) || []).length, 2);
   assert.match(row, /text-gray-900 fill-gray-900/);
   assert.match(row, /text-yellow-400 fill-yellow-400/);
   assert.match(row, /text-purple-600 underline underline-offset-2/);
   assert.match(row, /active:scale-95/);
+  assert.match(row, /<MessageCircle[^>]*\/>\s*<span[^>]*data-testid="post-comment-count"[^>]*>\{conversationCount\}<\/span>/);
   assert.match(ratingHeader, /<Forward size=\{17\} strokeWidth=\{1\.75\}/);
   assert.match(ratingHeader, /<ChevronRight size=\{19\} strokeWidth=\{1\.75\}/);
   assert.equal((ratingHeader.match(/text-\[#89909D\][^"]+hover:text-violet-700/g) || []).length, 2);

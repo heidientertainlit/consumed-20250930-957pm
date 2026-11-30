@@ -3072,9 +3072,10 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
                 }}
                 aria-label="Reply"
                 aria-expanded={replyOpen}
-                className="-ml-1 flex h-11 min-w-11 items-center justify-center active:scale-95 transition-transform"
+                className="-ml-1 flex h-11 min-w-11 items-center justify-center gap-1 active:scale-95 transition-transform"
               >
                 <MessageCircle size={18} className="text-[#89909D]" strokeWidth={1.75} />
+                <span className="text-[15px] font-normal text-[#89909D]" data-testid="post-comment-count">{conversationCount}</span>
               </button>
             )}
 
