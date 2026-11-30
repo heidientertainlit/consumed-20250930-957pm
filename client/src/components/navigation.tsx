@@ -500,7 +500,7 @@ export default function Navigation({ onTrackConsumption, hideTopBar, inline, top
               aria-hidden="true"
               focusable="false"
               viewBox="0 0 36 30"
-              className="h-6 w-7 shrink-0"
+              className="h-5 w-6 shrink-0"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
             >
