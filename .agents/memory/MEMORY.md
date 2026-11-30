@@ -72,6 +72,7 @@
 - [Feed person affinity](feed-person-affinity.md) — reviewer % must reuse the authoritative People affinity score; never calculate a separate exact-title-overlap percentage in the feed.
 - [Canonical media identity](canonical-media-identity.md) — cross-provider work identity is server-owned; exact aliases and authoritative keys outrank verified title+creator+year.
 - [Supabase migration history drift](supabase-migration-history-drift.md) — remote history omits many local migrations; isolate new pushes so unrelated files are never replayed.
+- [Supabase permission inspection](supabase-management-permission-inspection.md) — read-only management queries can hide other roles’ grants; verify ACLs and effective privileges.
 - [Deletion verification](deletion-verification.md) — live-schema rollback target/control tests are required; source review and FK inventories do not prove deletion executes.
 - [Provider deletion safety](provider-deletion-safety.md) — UUID-only suppression, separate release approval, and legacy direct SDK ingestion as an explicit release gate.
 - [Vercel share previews](vercel-share-previews.md) — production is a static Vercel SPA; crawler rewrites must reach server-rendered OG metadata, and invite actions must share invite URLs.
