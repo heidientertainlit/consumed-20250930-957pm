@@ -98,19 +98,19 @@ export function ProfileTopFivePicker({
 
   return (
     <Dialog open={open} onOpenChange={closePicker}>
-      <DialogContent className="max-h-[min(88dvh,720px)] gap-0 overflow-hidden border-[#514264] bg-[#21182d] p-0 text-white sm:rounded-2xl">
-        <DialogHeader className="border-b border-white/10 px-5 pb-4 pt-5 text-left">
-          <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-violet-200/70">
-            {replaceIndex === null ? `Add to ${categoryLabel}` : `Replace pick ${replaceIndex + 1}`}
+      <DialogContent className="flex max-h-[min(88dvh,720px)] flex-col gap-0 overflow-hidden rounded-2xl border-violet-100 bg-[#fffdfb] p-0 text-slate-900 shadow-xl [&>button]:text-slate-500 [&>button:hover]:bg-violet-50">
+        <DialogHeader className="shrink-0 border-b border-violet-100 px-5 pb-4 pr-12 pt-5 text-left">
+          <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-violet-700">
+            {replaceIndex === null ? "Profile favorites" : `Replace pick ${replaceIndex + 1}`}
           </p>
-          <DialogTitle className="mt-1 font-serif text-2xl text-white">Find a title</DialogTitle>
-          <DialogDescription className="text-xs text-white/55">
-            Search for a title to add to this profile’s Top 5.
+          <DialogTitle className="mt-1 font-serif text-2xl font-normal text-slate-900">Your Top 5 {categoryLabel}</DialogTitle>
+          <DialogDescription className="text-xs text-slate-600">
+            {replaceIndex === null ? "Choose up to five all-time favorites." : `Choose a title to replace pick ${replaceIndex + 1}.`}
           </DialogDescription>
         </DialogHeader>
         <div className="flex min-h-0 flex-1 flex-col px-5 pb-5 pt-4">
           <label className="relative block">
-            <Search size={16} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-white/45" />
+            <Search size={16} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               autoFocus
               aria-label={`Search ${categoryLabel.toLowerCase()}`}
@@ -120,34 +120,34 @@ export function ProfileTopFivePicker({
                 setSelectionError(null);
               }}
               placeholder={`Search ${categoryLabel.toLowerCase()}…`}
-              className="h-12 w-full rounded-xl border border-white/15 bg-white/[0.06] pl-10 pr-3 text-sm text-white outline-none placeholder:text-white/35 focus:border-violet-200/60 focus:ring-2 focus:ring-violet-200/15"
+              className="h-12 w-full rounded-xl border border-violet-200 bg-white pl-10 pr-3 text-base text-slate-900 outline-none placeholder:text-slate-400 focus:border-violet-500 focus:ring-2 focus:ring-violet-100"
             />
           </label>
-          {selectionError && <p role="alert" className="mt-3 text-xs text-rose-200">{selectionError}</p>}
+          {selectionError && <p role="alert" className="mt-3 text-xs text-rose-700">{selectionError}</p>}
           <div className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain">
             {searchLoading && (
               <div className="space-y-2" aria-label="Searching">
                 {[0, 1, 2].map((item) => (
-                  <div key={item} className="flex gap-3 rounded-xl bg-white/[0.04] p-2">
-                    <div className="h-[72px] w-12 animate-pulse rounded-md bg-white/10" />
+                  <div key={item} className="flex gap-3 rounded-xl bg-violet-50 p-2">
+                    <div className="h-[72px] w-12 animate-pulse rounded-md bg-violet-100" />
                     <div className="flex-1 space-y-2 pt-3">
-                      <div className="h-3 w-2/3 animate-pulse rounded bg-white/10" />
-                      <div className="h-2 w-1/3 animate-pulse rounded bg-white/10" />
+                      <div className="h-3 w-2/3 animate-pulse rounded bg-violet-100" />
+                      <div className="h-2 w-1/3 animate-pulse rounded bg-violet-100" />
                     </div>
                   </div>
                 ))}
               </div>
             )}
             {!searchLoading && searchError && (
-              <p role="alert" className="rounded-lg border border-rose-200/20 bg-rose-950/30 p-3 text-xs leading-relaxed text-rose-100">
+              <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs leading-relaxed text-rose-800">
                 {searchError}
               </p>
             )}
             {!searchLoading && !searchError && searchText.trim().length < 2 && (
-              <p className="py-8 text-center text-sm text-white/45">Type at least two characters to search.</p>
+              <p className="py-8 text-center text-sm text-slate-500">Type at least two characters to search.</p>
             )}
             {!searchLoading && !searchError && searchText.trim().length >= 2 && searchResults.length === 0 && (
-              <p className="py-8 text-center text-sm text-white/50">No matching titles found.</p>
+              <p className="py-8 text-center text-sm text-slate-500">No matching titles found.</p>
             )}
             {!searchLoading && searchResults.length > 0 && (
               <ul className="space-y-1">
@@ -159,8 +159,9 @@ export function ProfileTopFivePicker({
                       <button
                         type="button"
                         disabled={isPending}
+                        aria-label={replaceIndex === null ? `Add ${title} to Top 5` : `Replace pick ${replaceIndex + 1} with ${title}`}
                         onClick={() => void chooseResult(result)}
-                        className="flex min-h-[84px] w-full items-center gap-3 rounded-xl p-2 text-left transition hover:bg-white/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:opacity-50"
+                        className="flex min-h-[84px] w-full items-center gap-3 rounded-xl p-2 text-left transition hover:bg-violet-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:opacity-50"
                       >
                         {image ? (
                           <img
@@ -170,19 +171,18 @@ export function ProfileTopFivePicker({
                             className="h-[72px] w-12 shrink-0 rounded-md object-cover"
                           />
                         ) : (
-                          <span className="flex h-[72px] w-12 shrink-0 items-center justify-center rounded-md bg-violet-200/10 px-1 text-center text-[9px] text-white/60">No art</span>
+                          <span className="flex h-[72px] w-12 shrink-0 items-center justify-center rounded-md bg-violet-100 px-1 text-center text-[9px] text-violet-700">No art</span>
                         )}
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-semibold text-white">{title}</span>
-                          <span className="mt-1 block truncate text-xs text-white/50">
+                          <span className="block truncate text-sm font-semibold text-slate-900">{title}</span>
+                          <span className="mt-1 block truncate text-xs text-slate-500">
                             {result.creator || result.media_subtype || result.type || result.media_type || "Title"}
                           </span>
                         </span>
-                        {isPending ? (
-                          <LoaderCircle size={16} className="mr-2 animate-spin text-violet-200" aria-label="Saving" />
-                        ) : (
-                          <Plus size={16} className="mr-2 text-violet-200" aria-hidden="true" />
-                        )}
+                        <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-violet-700">
+                          {isPending ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}
+                          {isPending ? "Saving…" : replaceIndex === null ? "Add to Top 5" : "Replace pick"}
+                        </span>
                       </button>
                     </li>
                   );
