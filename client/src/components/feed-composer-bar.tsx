@@ -16,6 +16,7 @@ import { useLocation } from "wouter";
 import RoomComposer, { DISCUSSION_TAGS } from "@/components/room-composer";
 import { useTrendingContent } from "@/components/use-trending-content";
 import { selectTrendingItems } from "@/components/trending-selection";
+import { CurrentlyConsumingSection } from "@/components/currently-consuming-section";
 
 type MediaFilter = "all" | "tv" | "movie" | "book" | "podcast" | "music" | "game" | "youtube";
 
@@ -1068,6 +1069,7 @@ export default function FeedComposerBar({
               {/* ── Pre-search: poster grid sections ── */}
               {!searchQuery && (
                 <div className="pb-10">
+                  {pageMode && <CurrentlyConsumingSection />}
                   {friendsConsumingItems.length > 0 && (
                     <div className="mb-6">
                       <div className="flex items-center justify-between px-5 mb-3">

@@ -50,7 +50,6 @@ import { queryClient } from "@/lib/queryClient";
 import { DNALevelBadge, DNAFeatureLock } from "@/components/dna-level-badge";
 import { FriendDNAComparison } from "@/components/friend-dna-comparison";
 import { FriendDNACompareButton } from "@/components/friend-dna-comparison";
-import { CurrentlyConsumingCard } from "@/components/currently-consuming-card";
 import { QuickAddModal } from "@/components/quick-add-modal";
 import { ShareImageSheet } from "@/components/share-image-sheet";
 import { RecommendationsGlimpse } from "@/components/recommendations-glimpse";
@@ -993,41 +992,6 @@ export default function UserProfile() {
         description: "Failed to submit rating. Please try again.",
         variant: "destructive",
       });
-    },
-  });
-
-  // Update progress mutation for Currently Consuming items
-  const updateProgressMutation = useMutation({
-    mutationFn: async ({ itemId, progress, total, mode, progressDisplay }: { itemId: string; progress: number; total?: number; mode: string; progressDisplay: string }) => {
-      if (!session?.access_token) throw new Error('Not authenticated');
-
-      const response = await fetch(
-        'https://mahpgcogwpawvviapqza.supabase.co/functions/v1/update-item-progress',
-        {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${session.access_token}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            item_id: itemId,
-            progress,
-            progress_total: total,
-            progress_mode: mode,
-            client_event_id: crypto.randomUUID(),
-          }),
-        }
-      );
-
-      if (!response.ok) throw new Error('Failed to update progress');
-      return { ...await response.json(), progressDisplay };
-    },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['user-lists-with-media'] });
-      fetchUserLists(viewingUserId);
-    },
-    onError: () => {
-      toast({ title: "Error", description: "Failed to update progress", variant: "destructive" });
     },
   });
 
@@ -3510,63 +3474,6 @@ export default function UserProfile() {
                 </span>
               </div>
             </div>
-
-            {/* NOW SHAPING YOUR DNA (Currently Consuming) */}
-            {(() => {
-              const currentlyList = userLists.find((list: any) => list.title === 'Currently');
-              const currentlyItems = currentlyList?.items?.slice(0, 10) || [];
-              if (currentlyItems.length === 0) return null;
-              return (
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <div>
-                      <p className="text-[10px]" style={{ color: 'rgba(255,255,255,0.35)' }}>Currently Consuming</p>
-                    </div>
-                  </div>
-                  <div
-                    className="flex gap-3 overflow-x-auto pb-1 -mx-4 px-4"
-                    style={{ scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' } as any}
-                    onTouchStart={(e) => e.stopPropagation()}
-                  >
-                    {currentlyItems.map((item: any) => (
-                      isOwnProfile ? (
-                        <CurrentlyConsumingCard
-                          key={item.id}
-                          item={item}
-                          onUpdateProgress={(progress, total, mode, progressDisplay) => {
-                            updateProgressMutation.mutate({ itemId: item.id, progress, total, mode, progressDisplay });
-                          }}
-                          onMoveToList={(targetList, listName) => {
-                            moveToListMutation.mutate({ itemId: item.id, targetList, listName });
-                          }}
-                          isUpdating={updateProgressMutation.isPending || moveToListMutation.isPending}
-                        />
-                      ) : (
-                        <div
-                          key={item.id}
-                          className="flex-shrink-0 w-20 cursor-pointer"
-                          onClick={() => {
-                            const mediaType = item.media_type || 'movie';
-                            const source = item.external_source || 'tmdb';
-                            const rawId = item.external_id || '';
-                            const id = rawId.startsWith('/') ? rawId.substring(1) : rawId;
-                            if (id) setLocation(`/media/${mediaType}/${source}/${id}`);
-                          }}
-                        >
-                          <div className="relative aspect-[2/3] rounded-lg overflow-hidden border border-white/20">
-                            {item.image_url
-                              ? <img src={item.image_url} alt={item.title} className="w-full h-full object-cover" />
-                              : <div className="w-full h-full flex items-center justify-center" style={{ background: 'rgba(124,58,237,0.2)' }}><Film size={20} color="#a78bfa" /></div>
-                            }
-                          </div>
-                          <p className="text-[9px] font-medium text-white/70 truncate mt-1">{item.title}</p>
-                        </div>
-                      )
-                    ))}
-                  </div>
-                </div>
-              );
-            })()}
 
             </div>{/* closes dark DNA card */}
           </div>{/* closes max-w-4xl inner */}
