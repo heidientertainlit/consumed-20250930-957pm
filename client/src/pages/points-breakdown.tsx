@@ -117,15 +117,25 @@ export default function PointsBreakdown() {
       <Navigation onTrackConsumption={() => {}} />
 
       <div className="max-w-2xl mx-auto px-4 py-6">
-        <Button 
-          variant="ghost" 
-          onClick={() => setLocation('/me')}
-          className="mb-4 -ml-2 text-gray-600"
-          data-testid="back-to-profile"
-        >
-          <ChevronLeft className="h-4 w-4 mr-1" />
-          Back to Profile
-        </Button>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <Button
+            variant="ghost"
+            onClick={() => setLocation('/me')}
+            className="-ml-2 text-gray-600"
+            data-testid="back-to-profile"
+          >
+            <ChevronLeft className="h-4 w-4 mr-1" />
+            Back to Profile
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => setLocation('/leaderboard')}
+            className="rounded-full border-[#9f75bd] bg-white text-[#55217f] hover:bg-[#faf6fc] hover:text-[#55217f]"
+            data-testid="view-leaderboard"
+          >
+            View leaderboard
+          </Button>
+        </div>
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
           <div className="flex items-center gap-3 mb-2">
