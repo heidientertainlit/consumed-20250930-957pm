@@ -3894,7 +3894,7 @@ export default function UserProfile() {
               </div>
             ) : (
               <div className="py-6 px-4 text-center">
-                <h3 className="text-gray-900 font-bold mb-2">
+                <h3 className="font-fraunces text-2xl sm:text-3xl font-semibold leading-tight tracking-tight text-gray-900 mb-2">
                   Complete Your Entertainment DNA<sup className="text-[0.65em] leading-none">™</sup> Profile
                 </h3>
                 <p className="text-gray-600 text-xs mb-4">Answer a few questions to unlock your Entertainment DNA™ profile</p>
