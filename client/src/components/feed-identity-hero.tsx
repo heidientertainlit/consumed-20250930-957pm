@@ -2,10 +2,11 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { useLocation } from "wouter";
-import { Flame, Dna, Trophy, Library, CornerUpRight } from "lucide-react";
+import { Flame, Trophy, Library, CornerUpRight } from "lucide-react";
 import { DnaShareExperience } from "@/components/dna-share-experience";
 import { resolveFirstName } from "@/components/feed-identity-name";
 import { IdentityFace } from "@/components/identity-face";
+import { DnaCompletionPrompt } from "@/components/dna-completion-prompt";
 
 interface DnaBits {
   label: string | null;
@@ -225,21 +226,10 @@ export function FeedIdentityHero() {
           {/* DNA completion nudge — finishing the integrated flow always generates a profile,
               so "no profile label yet" is the reliable "hasn't completed DNA" signal. */}
           {!dna?.label && (
-            <button
+            <DnaCompletionPrompt
               onClick={() => setLocation("/onboarding?resume=dna")}
-              className="relative w-full mt-4 flex items-center gap-2.5 rounded-2xl px-4 py-3 text-left active:scale-[0.98] transition-transform"
-              style={{
-                background: "rgba(168,85,247,0.12)",
-                border: "1px solid rgba(168,85,247,0.4)",
-              }}
-            >
-              <Dna size={16} className="text-purple-300 shrink-0" />
-              <span className="flex-1 text-[12.5px] leading-snug" style={{ color: "rgba(255,255,255,0.85)" }}>
-                <span className="font-bold">{isFirstTimeIdentity ? "Discover your Entertainment DNA" : "Finish your Entertainment DNA"}</span>
-                <span style={{ color: "rgba(255,255,255,0.55)" }}> to unlock your full Entertainment DNA</span>
-              </span>
-              <span className="text-purple-300 text-xs font-bold shrink-0">Start →</span>
-            </button>
+              isFirstTimeIdentity={isFirstTimeIdentity}
+            />
           )}
 
           {/* Divider */}

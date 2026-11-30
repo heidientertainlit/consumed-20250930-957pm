@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import { useAuth } from "@/lib/auth";
 import { useLocation, useRoute, Link } from "wouter";
 import Navigation from "@/components/navigation";
+import { DnaCompletionPrompt } from "@/components/dna-completion-prompt";
 import ConsumptionTracker from "@/components/consumption-tracker";
 import ListShareModal from "@/components/list-share-modal";
 import FriendsManager from "@/components/friends-manager";
@@ -175,6 +176,7 @@ export default function UserProfile() {
 
   // Entertainment DNA states
   const [dnaProfileStatus, setDnaProfileStatus] = useState<'loading' | 'no_profile' | 'has_profile' | 'generating'>('loading');
+  const [dnaProfileConfirmedMissing, setDnaProfileConfirmedMissing] = useState(false);
   const [isGeneratingProfile, setIsGeneratingProfile] = useState(false);
   const [isSubmittingSurvey, setIsSubmittingSurvey] = useState(false);
   const [dnaProfile, setDnaProfile] = useState<any>(null);
@@ -1548,6 +1550,7 @@ export default function UserProfile() {
     setUserPoints(null);
     setDnaProfile(null);
     setDnaProfileStatus('loading');
+    setDnaProfileConfirmedMissing(false);
     setDnaLevel(0);
     setDnaItemCount(0);
     setHighlights([]);
@@ -2144,6 +2147,7 @@ export default function UserProfile() {
     if (!viewingUserId) return;
 
     setDnaProfileStatus('loading');
+    setDnaProfileConfirmedMissing(false);
     try {
       const { data, error } = await supabase
         .from('dna_profiles')
@@ -2152,6 +2156,7 @@ export default function UserProfile() {
         .maybeSingle();
 
       if (error || !data) {
+        setDnaProfileConfirmedMissing(!error && !data);
         setDnaProfileStatus('no_profile');
         setDnaProfile(null);
         return;
@@ -3435,6 +3440,10 @@ export default function UserProfile() {
                 )}
               </div>
             </div>
+
+            {isOwnProfile && dnaProfileStatus === 'no_profile' && dnaProfileConfirmedMissing && (
+              <DnaCompletionPrompt onClick={handleTakeDNASurvey} />
+            )}
 
             {/* Secondary archetypes — subtle "with shades of" subtitle */}
             {dnaProfile && Array.isArray(dnaProfile.secondary_archetypes) && dnaProfile.secondary_archetypes.length > 0 && (() => {
