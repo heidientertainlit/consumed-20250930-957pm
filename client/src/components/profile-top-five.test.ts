@@ -58,13 +58,17 @@ test("renders stored posters and selects the first populated type rather than em
   assert.match(html, /src="https:\/\/example.test\/book.jpg"/);
 });
 
-test("only owners get add, replace, remove and reorder controls", () => {
+test("owners see Add pick and Edit, while poster editing controls stay hidden by default", () => {
   const owner = render();
-  for (const action of ["Add pick", "Replace Example Book", "Remove Example Book", "Move Example Book earlier", "Move Example Book later"]) {
+  for (const action of ["Add pick", "Edit Top 5"]) {
     assert.ok(owner.includes(action), action);
     assert.ok(!render(false).includes(action), `visitor must not see ${action}`);
   }
-  assert.match(owner, /grid grid-cols-2/);
+  for (const action of ["Replace Example Book", "Remove Example Book", "Move Example Book earlier", "Move Example Book later"]) {
+    assert.ok(!owner.includes(action), `${action} must wait for Edit`);
+  }
+  assert.match(owner, /aria-label="Edit Top 5" aria-pressed="false"/);
+  assert.match(owner, /min-h-11 items-center justify-between/);
 });
 
 test("empty, loading and unavailable states never invent saved picks", () => {

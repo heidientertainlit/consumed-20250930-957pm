@@ -58,6 +58,7 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
   const [pickerOpen, setPickerOpen] = useState(false);
   const [replaceIndex, setReplaceIndex] = useState<number | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
 
   const rows = query.data;
   const category = chosenCategory ?? (rows ? firstPopulatedTopFive(rows) : null);
@@ -119,20 +120,34 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
 
   return (
     <section className="relative mt-4 min-w-0" aria-labelledby="profile-top-five-heading">
-      <div className="mb-3 flex items-end justify-between gap-3">
+      <div className="mb-3 flex min-h-11 items-center justify-between gap-3">
         <h2 id="profile-top-five-heading" className="font-serif text-[20px] leading-none tracking-[-0.03em] text-white">
           Top 5
         </h2>
-        {isOwnProfile && query.isSuccess && picks.length > 0 && picks.length < 5 && (
-          <button
-            type="button"
-            onClick={() => openPicker(null)}
-            disabled={isPending}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-violet-200/25 bg-violet-300/10 px-3 text-[11px] font-semibold text-violet-100 transition hover:bg-violet-300/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:opacity-50"
-          >
-            <Plus size={14} aria-hidden="true" />
-            Add pick
-          </button>
+        {isOwnProfile && query.isSuccess && picks.length > 0 && (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              aria-label={isEditing ? "Finish editing Top 5" : "Edit Top 5"}
+              aria-pressed={isEditing}
+              onClick={() => setIsEditing((editing) => !editing)}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-[11px] font-semibold text-violet-100 transition hover:bg-violet-300/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200"
+            >
+              {!isEditing && <Pencil size={13} aria-hidden="true" />}
+              {isEditing ? "Done" : "Edit"}
+            </button>
+            {picks.length < 5 && (
+              <button
+                type="button"
+                onClick={() => openPicker(null)}
+                disabled={isPending}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-violet-200/25 bg-violet-300/10 px-3 text-[11px] font-semibold text-violet-100 transition hover:bg-violet-300/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:opacity-50"
+              >
+                <Plus size={14} aria-hidden="true" />
+                Add pick
+              </button>
+            )}
+          </div>
         )}
       </div>
 
@@ -201,6 +216,7 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
                   disabled={isPending}
                   onClick={() => {
                     setChosenCategory(item.type);
+                    setIsEditing(false);
                     setSaveError(null);
                   }}
                   className="group inline-flex min-h-11 shrink-0 items-center rounded-md px-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:cursor-not-allowed disabled:opacity-50"
@@ -242,7 +258,7 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
                     </div>
                     <p className="mt-2 truncate text-xs font-semibold text-white" title={pick.title}>{pick.title}</p>
                     <CreatorLine pick={pick} />
-                    {isOwnProfile && (
+                    {isOwnProfile && isEditing && (
                       <div className="mt-2 grid grid-cols-2 gap-1">
                         <button
                           type="button"
