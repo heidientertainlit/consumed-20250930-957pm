@@ -188,7 +188,7 @@ export function FeedIdentityHero() {
                 </span>
               )}
               {prefix && " "}
-              <span className="text-[clamp(1.75rem,8vw,2rem)] text-white">
+              <span className={dna?.label ? "text-[clamp(1.75rem,8vw,2rem)] text-white" : "text-[clamp(1.5rem,7vw,1.75rem)] text-white"}>
                 {mainWords.map((word, index) => (
                   <span key={`${word}-${index}`}>
                     {index > 0 && " "}
