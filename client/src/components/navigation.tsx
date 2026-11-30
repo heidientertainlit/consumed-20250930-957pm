@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation } from "wouter";
-import { Brain, Wallet, Plus, Activity, BarChart3, Users, Bell, User, Search, X, ChevronDown, MessageCircle, Flame, Dna, Sparkles, Gamepad2, MessageSquarePlus, Home, Star, DoorOpen, Zap } from "lucide-react";
+import { Brain, Wallet, Plus, Activity, BarChart3, Users, Bell, User, Search, X, ChevronDown, MessageCircle, MessagesSquare, Flame, Dna, Sparkles, Gamepad2, MessageSquarePlus, Home, Star, DoorOpen } from "lucide-react";
 import { FeedbackDialog } from "./feedback-dialog";
 import { NotificationBell } from "./notification-bell";
 import { useAuth } from "@/lib/auth";
@@ -804,10 +804,10 @@ export default function Navigation({ onTrackConsumption, hideTopBar, inline, top
           <div className="flex justify-around items-start px-2" style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 12px), 12px)', paddingTop: '6px' }}>
             {(() => {
               type NavItem =
-                | { type: "link"; href: string; label: string; icon: typeof Zap; fillWhenActive: boolean; testid: string; active: boolean }
+                | { type: "link"; href: string; label: string; icon: typeof MessagesSquare; fillWhenActive: boolean; testid: string; active: boolean }
                 | { type: "add" };
               const items: NavItem[] = [
-                { type: "link", href: "/activity", label: "Now", icon: Zap, fillWhenActive: true, testid: "nav-activity", active: location === "/activity" },
+                { type: "link", href: "/activity", label: "Chatter", icon: MessagesSquare, fillWhenActive: false, testid: "nav-activity", active: location === "/activity" },
                 { type: "link", href: "/play", label: "Play", icon: Brain, fillWhenActive: false, testid: "nav-play", active: location.startsWith("/play") },
                 { type: "add" },
                 { type: "link", href: "/people", label: "People", icon: Users, fillWhenActive: false, testid: "nav-people", active: location === "/people" || location.startsWith("/friends") },
