@@ -3900,7 +3900,7 @@ export default function UserProfile() {
                 <p className="text-gray-600 text-xs mb-4">Answer a few questions to unlock your Entertainment DNA™ profile</p>
                 <button
                   onClick={() => setLocation('/onboarding?resume=dna')}
-                  className="px-5 py-2.5 rounded-full text-sm font-semibold text-white bg-purple-600 hover:bg-purple-700 transition-colors"
+                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#9f75bd] bg-white px-4 py-2 text-sm font-bold text-[#55217f] transition hover:bg-[#faf6fc] active:scale-[0.98]"
                 >
                   Finish Here
                 </button>
