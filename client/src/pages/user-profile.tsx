@@ -3893,17 +3893,16 @@ export default function UserProfile() {
                 </div>
               </div>
             ) : (
-              <div className="bg-gradient-to-br from-purple-600 to-indigo-700 rounded-2xl p-6 text-center">
-                <div className="w-14 h-14 rounded-full mx-auto mb-3 flex items-center justify-center bg-white/20">
-                  <Dna className="text-white" size={28} />
-                </div>
-                <h3 className="text-white font-bold mb-1">Complete Your DNA</h3>
-                <p className="text-white/70 text-xs mb-4">Answer a few questions to unlock your Entertainment DNA profile</p>
+              <div className="py-6 px-4 text-center">
+                <h3 className="text-gray-900 font-bold mb-2">
+                  Complete Your Entertainment DNA<sup className="text-[0.65em] leading-none">™</sup> Profile
+                </h3>
+                <p className="text-gray-600 text-xs mb-4">Answer a few questions to unlock your Entertainment DNA™ profile</p>
                 <button
                   onClick={() => setLocation('/onboarding?resume=dna')}
-                  className="px-5 py-2.5 rounded-full text-sm font-semibold text-purple-700 bg-white hover:bg-white/90 transition-colors"
+                  className="px-5 py-2.5 rounded-full text-sm font-semibold text-white bg-purple-600 hover:bg-purple-700 transition-colors"
                 >
-                  Finish My DNA
+                  Finish Here
                 </button>
               </div>
             )}
