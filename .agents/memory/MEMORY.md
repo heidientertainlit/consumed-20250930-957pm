@@ -63,6 +63,7 @@
 - [Tribe fit calibration](tribe-fit-calibration.md) — preserve strict evidence scoring, but present qualifying Tribe recommendations in an intuitive 70–100% range.
 - [My Media history semantics](my-media-history-semantics.md) — tracked dates are not completion dates; keep tracked/completed separate and never invent hours or past progress.
 - [Fixed media lists](fixed-media-lists.md) — only All + five system lists are supported; legacy custom lists remain read-only and cannot be new destinations.
+- [Profile Top 5](profile-top-five-scope.md) — five personal picks per media type; independent of tracking, ratings, Favorites and Play ranks.
 - [Post-add feedback](finished-media-follow-up.md) — poster + Finished saves, shows Consumed, then opens the shared optional review; other saves keep brief acknowledgments.
 - [Taste group presentation](taste-group-presentation.md) — present Tribes as unnamed groups connected by recognizable media, simple types, people, and match strength.
 - [Friends and matches](friends-matches.md) — individual relationships share one Friends destination; preserve premium match discovery while keeping accepted friends and management distinct.

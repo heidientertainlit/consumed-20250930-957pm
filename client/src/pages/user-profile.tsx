@@ -3,6 +3,7 @@ import { useAuth } from "@/lib/auth";
 import { useLocation, useRoute, Link } from "wouter";
 import Navigation from "@/components/navigation";
 import { DnaCompletionPrompt } from "@/components/dna-completion-prompt";
+import { ProfileTopFive } from "@/components/profile-top-five";
 import ConsumptionTracker from "@/components/consumption-tracker";
 import ListShareModal from "@/components/list-share-modal";
 import FriendsManager from "@/components/friends-manager";
@@ -3474,6 +3475,10 @@ export default function UserProfile() {
                 </span>
               </div>
             </div>
+
+            {viewingUserId && (
+              <ProfileTopFive key={viewingUserId} userId={viewingUserId} isOwnProfile={isOwnProfile} />
+            )}
 
             </div>{/* closes dark DNA card */}
           </div>{/* closes max-w-4xl inner */}
