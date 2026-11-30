@@ -489,13 +489,25 @@ export default function Navigation({ onTrackConsumption, hideTopBar, inline, top
         }}
       >
         <div className="flex justify-between items-center h-11 px-4 gap-2 min-w-0">
-          <Link href="/" className="flex items-center flex-shrink-0">
+          <Link href="/" className="flex items-center gap-2 flex-shrink-0">
             <img
               src="/consumed-logo-new.png"
               alt="consumed"
               className="h-7 w-auto"
               style={{ aspectRatio: 'auto', display: 'block' }}
             />
+            <svg
+              aria-hidden="true"
+              focusable="false"
+              viewBox="0 0 36 30"
+              className="h-6 w-7 shrink-0"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path d="M3 8Q8.5 1 14 8" stroke="#A875D9" strokeWidth="3.2" strokeLinecap="round" />
+              <path d="M22 8Q27.5 1 33 8" stroke="#A875D9" strokeWidth="3.2" strokeLinecap="round" />
+              <path d="M4 15c4.2 6.5 8.8 9.5 14 9.5S27.8 21.5 32 15" stroke="#A875D9" strokeWidth="3.5" strokeLinecap="round" />
+            </svg>
           </Link>
           
           <div className="flex items-center gap-3 flex-shrink-0">
