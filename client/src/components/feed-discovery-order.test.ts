@@ -27,6 +27,8 @@ test("DNA stays above the feed; trending and reviews lead only feed content", ()
 
   assert.ok(trendingHeading >= 0);
   assert.ok(reviewHeading > trendingHeading);
+  const chatter = feed.indexOf("<TrendingChatter");
+  assert.ok(chatter > trendingHeading && chatter < reviewHeading);
   assert.ok(identityZoneRender < feed.indexOf("data-feed-content"));
   assert.ok(feed.indexOf("data-feed-content") < trendingHeading);
   assert.ok(talkingCard > reviewHeading);
@@ -147,7 +149,7 @@ test("Trending discovery uses the production endpoint and preserves provider ide
   assert.match(trendingHook, /external_source\?: string/);
   assert.match(trending, /externalSource: item\.external_source/);
   assert.doesNotMatch(trending, /source_label|Sparkles/);
-  assert.match(trending, />Trending Now<\/h2>/);
+  assert.match(trending, />Trending Media<\/h2>/);
   assert.doesNotMatch(trending, />Trending now<\/h2>/);
   assert.doesNotMatch(trending, /What everyone’s consuming right now/);
   assert.doesNotMatch(trending, /<select|<option|visibleItems\.length\} titles/);
@@ -208,7 +210,7 @@ test("Trending trims vertical spacing without shrinking its posters or text", ()
   assert.match(trending, /mt-\[14px\] overflow-x-auto px-1/);
   assert.match(trending, /scrollbar-hide -mx-1 mt-\[14px\] flex snap-x/);
   assert.match(trending, /mt-2 flex items-center gap-1.5 text-left/);
-  assert.match(trending, /w-\[100px\] sm:ml-12 sm:w-\[146px\]/);
+  assert.match(trending, /w-\[88px\] sm:ml-10 sm:w-\[128px\]/);
   assert.match(trending, /text-\[14px\] font-semibold leading-snug/);
   assert.match(trending, /<MediaTypeIcon className="h-4 w-4 text-\[#c8bfd7\]"/);
   assert.match(trending, /pointer-events-none absolute left-2 top-2/);

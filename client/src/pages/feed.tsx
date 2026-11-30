@@ -90,6 +90,9 @@ import { WhatsYourMove } from "@/components/whats-your-move"; // kept for refere
 import FeedComposerBar from "@/components/feed-composer-bar";
 import TribeFeedCard from "@/components/tribe-feed-card";
 import { TopTrendingCarousel } from "@/components/top-trending-carousel";
+import { TrendingChatter } from "@/components/trending-chatter";
+import { trendingChatterPath } from "@/lib/trending-chatter";
+import { useTrendingChatter } from "@/hooks/use-trending-chatter";
 import { FeedIdentityZone } from "@/components/feed-identity-zone";
 
 const FEED_REVIEW_TEXT_CLASS = "text-[14px] font-normal leading-snug text-gray-800";
@@ -5832,6 +5835,7 @@ export default function Feed() {
   const searchString = useSearch();
   const [highlightPostId, setHighlightPostId] = useState<string | null>(null);
   const [highlightCommentId, setHighlightCommentId] = useState<string | null>(null);
+  const [highlightFromChatter, setHighlightFromChatter] = useState(false);
   const [whatsHappeningOpenPost, setWhatsHappeningOpenPost] = useState<any | null>(null);
   
   useEffect(() => {
@@ -5841,6 +5845,7 @@ export default function Feed() {
     if (postId) {
       setHighlightPostId(postId);
       setHighlightCommentId(commentId);
+      setHighlightFromChatter(urlParams.get('source') === 'chatter');
     }
   }, [searchString]);
   
@@ -5982,6 +5987,7 @@ export default function Feed() {
 
   // Flatten all pages into a single array, prepending highlighted post if not already included
   const basePosts = infinitePosts?.pages.flat() || [];
+  const trendingChatter = useTrendingChatter(infinitePosts?.pages[0] || [], dismissedPostIds, !feedError);
   const socialPosts = highlightedPost && !basePosts.find((p: any) => p.id === highlightedPost.id)
     ? [highlightedPost, ...basePosts]
     : basePosts;
@@ -9344,7 +9350,7 @@ export default function Feed() {
                   className="rounded-2xl border-2 border-purple-200 bg-white shadow-sm overflow-hidden"
                 >
                   <div className="px-4 pt-3 pb-1 flex items-center justify-between">
-                    <span className="text-xs text-purple-500 font-medium">From notification</span>
+                    <span className="text-xs text-purple-500 font-medium">{highlightFromChatter ? "Trending Chatter" : "From notification"}</span>
                     <button 
                       onClick={() => { setHighlightPostId(null); setHighlightCommentId(null); }}
                       className="text-gray-400 hover:text-gray-600 p-1"
@@ -9477,12 +9483,18 @@ export default function Feed() {
               {/* === FEED SEQUENCE === */}
 
               {isUnfilteredNowFeed && (
-                <TopTrendingCarousel
-                  onAdd={(media) => {
-                    setQuickAddMedia(media);
-                    setIsQuickAddOpen(true);
-                  }}
-                />
+                <>
+                  <TopTrendingCarousel
+                    onAdd={(media) => {
+                      setQuickAddMedia(media);
+                      setIsQuickAddOpen(true);
+                    }}
+                  />
+                  <TrendingChatter
+                    items={trendingChatter}
+                    onOpen={(id) => setLocation(trendingChatterPath(id))}
+                  />
+                </>
               )}
 
               {isLoading ? <SocialFeedLoading /> : (

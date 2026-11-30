@@ -62,14 +62,14 @@ export function TopTrendingCarousel({
     const canNavigate = Boolean(item.external_source && item.external_id);
     const MediaTypeIcon = mediaTypeIcons[item.media_type?.toLowerCase() || ""] || Layers;
     return (
-      <article key={key} className={inDialog ? "min-w-0" : "w-[138px] shrink-0 snap-start sm:w-[194px]"}>
+      <article key={key} className={inDialog ? "min-w-0" : "w-[120px] shrink-0 snap-start sm:w-[168px]"}>
         <div className="relative">
           {!inDialog && (
-            <span aria-hidden="true" data-testid="trending-position" className={`pointer-events-none absolute -bottom-2 -left-1 select-none font-sans text-[156px] font-black leading-[0.85] tracking-[-0.1em] sm:text-[215px] ${index === 0 ? "text-[#d5c4fa]" : "text-[#e2ddeb]"}`}>
+            <span aria-hidden="true" data-testid="trending-position" className={`pointer-events-none absolute -bottom-2 -left-1 select-none font-sans text-[140px] font-black leading-[0.85] tracking-[-0.1em] sm:text-[190px] ${index === 0 ? "text-[#d5c4fa]" : "text-[#e2ddeb]"}`}>
               {index + 1}
             </span>
           )}
-        <div className={`group relative aspect-[2/3] overflow-hidden rounded-[13px] bg-[#eeebf3] sm:rounded-[18px] ${inDialog ? "w-full" : "ml-[38px] w-[100px] sm:ml-12 sm:w-[146px]"}`}>
+        <div className={`group relative aspect-[2/3] overflow-hidden rounded-[13px] bg-[#eeebf3] sm:rounded-[18px] ${inDialog ? "w-full" : "ml-8 w-[88px] sm:ml-10 sm:w-[128px]"}`}>
           <button
             type="button"
             onClick={() => navigateToMedia(item)}
@@ -124,7 +124,7 @@ export function TopTrendingCarousel({
           title={`${item.title} · ${mediaTypeLabel(item.media_type)}`}
           data-testid="trending-title-row"
           data-media-type={item.media_type}
-          className={`mt-2 flex items-center gap-1.5 text-left disabled:cursor-default ${inDialog ? "w-full" : "ml-[38px] w-[100px] sm:ml-12 sm:w-[146px]"}`}
+          className={`mt-2 flex items-center gap-1.5 text-left disabled:cursor-default ${inDialog ? "w-full" : "ml-8 w-[88px] sm:ml-10 sm:w-[128px]"}`}
         >
           <span className="min-w-0 flex-1 truncate text-[14px] font-semibold leading-snug text-[#201c29] sm:text-base">{item.title}</span>
         </button>
@@ -136,7 +136,7 @@ export function TopTrendingCarousel({
     <section className="mb-5 rounded-[24px] bg-white px-5 py-4 shadow-[0_2px_6px_rgba(26,18,43,0.05)] sm:px-9" aria-labelledby="top-trending-title" data-testid="top-trending-carousel">
         <div className="mb-[14px]">
           <div className="relative top-1 flex items-center justify-between gap-3">
-            <h2 id="top-trending-title" className="text-[24px] font-semibold leading-[1.12] tracking-[-0.045em] text-[#201c29] sm:text-[30px]">Trending Now</h2>
+            <h2 id="top-trending-title" className="text-[24px] font-semibold leading-[1.12] tracking-[-0.045em] text-[#201c29] sm:text-[30px]">Trending Media</h2>
             <div className="flex shrink-0 items-center gap-3">
               <div className="flex items-center gap-1.5 text-[10px] font-bold tracking-[0.12em] text-[#7656cb]" data-testid="trending-live-label">
                 <span className="h-3 w-3 rounded-full bg-[#3b82f6] motion-safe:animate-[trending-live-blink_3s_ease-in-out_infinite]" aria-hidden="true" />
@@ -186,7 +186,7 @@ export function TopTrendingCarousel({
       {isLoading ? (
         <div className="mt-[14px] flex gap-5 overflow-hidden px-4 pb-2" aria-label="Loading trending media">
           {[0, 1, 2, 3].map((index) => (
-            <div key={index} className="w-[176px] shrink-0 animate-pulse">
+            <div key={index} className="w-[156px] shrink-0 animate-pulse">
               <div className="aspect-[2/3] rounded-[20px] bg-[#e9e5ed]" />
               <div className="mt-3 h-4 w-4/5 rounded bg-[#e9e5ed]" />
               <div className="mt-2 h-3 w-3/5 rounded bg-[#e9e5ed]" />
@@ -205,7 +205,7 @@ export function TopTrendingCarousel({
             : `No ${category === "movie" ? "movie" : category} chart titles are available right now.`}
         </p>
       ) : (
-        <div ref={scrollRef} className="scrollbar-hide -mx-1 mt-[14px] flex snap-x snap-mandatory gap-1.5 overflow-x-auto px-1 pb-2 touch-pan-x sm:gap-4" data-testid="trending-media-track">
+        <div ref={scrollRef} className="scrollbar-hide -mx-1 mt-[14px] flex snap-x snap-mandatory gap-1 overflow-x-auto px-1 pb-2 touch-pan-x sm:gap-3" data-testid="trending-media-track">
           {visibleItems.map((item, index) => renderPoster(item, index))}
         </div>
       )}
