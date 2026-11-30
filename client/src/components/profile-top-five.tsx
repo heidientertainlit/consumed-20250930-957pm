@@ -141,10 +141,12 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
                 type="button"
                 onClick={() => openPicker(null)}
                 disabled={isPending}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-violet-200/25 bg-violet-300/10 px-3 text-[11px] font-semibold text-violet-100 transition hover:bg-violet-300/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:opacity-50"
+                className="group inline-flex min-h-11 items-center rounded-full text-[11px] font-semibold text-violet-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:opacity-50"
               >
-                <Plus size={14} aria-hidden="true" />
-                Add pick
+                <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-violet-200/25 bg-violet-300/10 px-3 transition group-hover:bg-violet-300/20">
+                  <Plus size={14} aria-hidden="true" />
+                  Add pick
+                </span>
               </button>
             )}
           </div>
