@@ -3435,9 +3435,7 @@ export default function UserProfile() {
                       <span className="block text-[30px] text-white">{mainWords.join(' ')}</span>
                     </h2>
                   );
-                })() : (
-                  <p className="text-[11px]" style={{ color: 'rgba(255,255,255,0.4)' }}>Building your DNA…</p>
-                )}
+                })() : null}
               </div>
             </div>
 
