@@ -506,7 +506,7 @@ export default function Navigation({ onTrackConsumption, hideTopBar, inline, top
             >
               <path d="M3 8Q8.5 1 14 8" stroke="#A875D9" strokeWidth="3.2" strokeLinecap="round" />
               <path d="M22 8Q27.5 1 33 8" stroke="#A875D9" strokeWidth="3.2" strokeLinecap="round" />
-              <path d="M4 15c4.2 6.5 8.8 9.5 14 9.5S27.8 21.5 32 15" stroke="#A875D9" strokeWidth="3.5" strokeLinecap="round" />
+              <path d="M8 19Q18 30 28 19" stroke="#A875D9" strokeWidth="3.5" strokeLinecap="round" />
             </svg>
           </Link>
           
