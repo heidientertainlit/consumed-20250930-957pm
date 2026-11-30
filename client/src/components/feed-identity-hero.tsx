@@ -5,7 +5,6 @@ import { useLocation } from "wouter";
 import { Flame, Trophy, Library, CornerUpRight } from "lucide-react";
 import { DnaShareExperience } from "@/components/dna-share-experience";
 import { resolveFirstName } from "@/components/feed-identity-name";
-import { IdentityFace } from "@/components/identity-face";
 import { DnaCompletionPrompt } from "@/components/dna-completion-prompt";
 
 interface DnaBits {
@@ -179,14 +178,6 @@ export function FeedIdentityHero() {
                 <CornerUpRight size={16} />
               </button>
             </div>
-              <button
-                onClick={() => setLocation("/profile")}
-                className="relative float-right ml-2 mb-1 flex h-[88px] w-[88px] shrink-0 items-center justify-center active:scale-95 transition-transform sm:h-[108px] sm:w-[108px]"
-                aria-label="View your DNA page"
-                data-testid="button-hero-face-dna"
-              >
-                <IdentityFace size={108} className="scale-[.8] sm:scale-100" />
-              </button>
             <h1 className="font-bold tracking-tight leading-[1.08]">
               {prefix && (
                 <span
@@ -212,7 +203,7 @@ export function FeedIdentityHero() {
               </span>
             </h1>
 
-            {/* Keep supporting text in the name's flow so the face doesn't force a blank gap. */}
+            {/* Supporting text shares the full card width with the archetype name. */}
             {secondaries.length > 0 && (
               <div className="relative mt-2">
                 <p className="text-[12px] leading-tight italic" style={{ color: "rgba(255,255,255,0.4)" }}>with shades of</p>

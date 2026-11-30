@@ -55,7 +55,6 @@ import { QuickAddModal } from "@/components/quick-add-modal";
 import { ShareImageSheet } from "@/components/share-image-sheet";
 import { RecommendationsGlimpse } from "@/components/recommendations-glimpse";
 import { EntertainmentDNAStrip } from "@/components/entertainment-dna-strip";
-import { IdentityFace } from "@/components/feed-identity-hero";
 import { getSupabaseFunctionUrl, supabase } from "@/lib/supabase";
 import { loadDnaComparisonFriends } from "@/lib/dna-friend-eligibility";
 import { deleteLibraryMedia } from "@/lib/delete-library-media";
@@ -3398,11 +3397,8 @@ export default function UserProfile() {
               </p>
             )}
 
-            {/* Face + archetype */}
-            <div className="relative flex flex-row-reverse items-center gap-2">
-              <div className="relative flex-shrink-0 mr-2">
-                <IdentityFace />
-              </div>
+            {/* Full-width archetype */}
+            <div className="relative min-w-0">
               <div className="flex-1 min-w-0">
                 {dnaProfile ? (() => {
                   const archetypeInfo = dnaProfile.core_archetype ? DNA_ARCHETYPE_MAP[dnaProfile.core_archetype] : null;

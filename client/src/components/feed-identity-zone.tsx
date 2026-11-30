@@ -1,5 +1,5 @@
 import { Activity, ArrowRight, Flame, Trophy } from "lucide-react";
-import { FeedIdentityHero, HeroCTAButtons, IdentityFace } from "@/components/feed-identity-hero";
+import { FeedIdentityHero, HeroCTAButtons } from "@/components/feed-identity-hero";
 
 export function FeedIdentityZone({ isGuestMode }: { isGuestMode: boolean }) {
   if (isGuestMode) {
@@ -7,7 +7,7 @@ export function FeedIdentityZone({ isGuestMode }: { isGuestMode: boolean }) {
       <div className="bg-gradient-to-r from-[#0a0a0f] via-[#12121f] to-[#2d1f4e] pb-4 -mt-px">
         <div className="max-w-4xl mx-auto px-4 pt-4">
           <div className="rounded-2xl border border-purple-500/25 bg-white/[0.04] p-5" data-testid="guest-dna-teaser">
-            <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0">
               <div className="min-w-0">
                 <p className="text-white/90 text-2xl font-medium leading-none">The</p>
                 <p className="text-white text-3xl font-bold leading-tight mt-0.5">Emotional Binger</p>
@@ -16,7 +16,6 @@ export function FeedIdentityZone({ isGuestMode }: { isGuestMode: boolean }) {
                   Comfort Rewatcher <span className="text-purple-400">•</span> Prestige Detective
                 </p>
               </div>
-              <IdentityFace size={80} />
             </div>
             <button className="mt-4 w-full bg-[linear-gradient(135deg,#7c3aed_0%,#4f46e5_55%,#2563eb_100%)] text-white text-sm font-bold rounded-full py-2.5 shadow-[0_7px_20px_rgba(50,42,180,.38)] transition active:scale-[.98] active:brightness-95 flex items-center justify-center gap-2" data-testid="button-guest-dna-cta">
               See My DNA

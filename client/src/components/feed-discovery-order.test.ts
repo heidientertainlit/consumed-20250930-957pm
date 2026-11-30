@@ -223,10 +223,13 @@ test("Trending trims vertical spacing without shrinking its posters or text", ()
   }
 });
 
-test("DNA name spacing is tighter without shrinking the face or preventing name wrapping", () => {
-  assert.match(identityHero, /relative float-right ml-2 mb-1 flex h-\[88px\] w-\[88px\]/);
-  assert.match(identityHero, /sm:h-\[108px\] sm:w-\[108px\]/);
-  assert.match(identityHero, /<IdentityFace size=\{108\} className="scale-\[\.8\] sm:scale-100"/);
+test("DNA cards reclaim face space without preventing name wrapping", () => {
+  const profile = readFileSync(new URL("../pages/user-profile.tsx", import.meta.url), "utf8");
+  for (const source of [identityHero, identityZone, profile]) {
+    assert.doesNotMatch(source, /<IdentityFace\b/);
+  }
+  assert.doesNotMatch(identityHero, /float-right|button-hero-face-dna/);
+  assert.doesNotMatch(profile, /relative flex flex-row-reverse items-center gap-2/);
   assert.match(identityHero, /secondaries\.length > 0 && \(\s*<div className="relative mt-2">/);
   assert.match(identityHero, /className="relative flow-root"/);
   assert.match(identityHero, /maxWidth: "100%", overflowWrap: "break-word"/);
