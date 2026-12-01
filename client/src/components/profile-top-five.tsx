@@ -1,33 +1,41 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
-  ArrowDown,
-  ArrowUp,
   BookOpen,
   ChevronDown,
   Film,
   Gamepad2,
-  Image,
   Music2,
-  Pencil,
   Plus,
   Podcast,
   RefreshCw,
-  Trash2,
   Tv,
   Youtube,
 } from "lucide-react";
-import { Link } from "wouter";
+import {
+  closestCenter,
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  rectSortingStrategy,
+  sortableKeyboardCoordinates,
+  SortableContext,
+} from "@dnd-kit/sortable";
 import { useProfileTopFives } from "@/hooks/use-profile-top-fives";
 import {
   firstPopulatedTopFive,
-  moveTopFivePick,
-  topFiveMediaPath,
   topFivePickFromSearch,
   TOP_FIVE_CATEGORIES,
   type TopFivePick,
   type TopFiveType,
 } from "@/lib/profile-top-five";
 import { ProfileTopFivePicker } from "@/components/profile-top-five-picker";
+import { ProfileTopFiveSortablePick } from "@/components/profile-top-five-sortable-pick";
 
 type ProfileTopFiveProps = {
   userId: string;
@@ -38,26 +46,6 @@ type ProfileTopFiveProps = {
 
 function errorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
-}
-
-function PosterArtwork({ pick }: { pick: TopFivePick }) {
-  const [failed, setFailed] = useState(false);
-  if (!pick.image_url || failed) {
-    return (
-      <span className="flex aspect-[2/3] w-full items-center justify-center bg-[#282033] text-white/50">
-        <Image size={19} strokeWidth={1.7} aria-hidden="true" />
-      </span>
-    );
-  }
-  return (
-    <img
-      src={pick.image_url}
-      alt=""
-      loading="lazy"
-      onError={() => setFailed(true)}
-      className="aspect-[2/3] w-full object-cover transition duration-200 group-hover:scale-[1.02]"
-    />
-  );
 }
 
 const CATEGORY_ICONS = {
@@ -75,30 +63,38 @@ function CategoryIcon({ category }: { category: TopFiveType }) {
   return <Icon size={16} strokeWidth={1.8} aria-hidden="true" />;
 }
 
+function pickSortableId(pick: TopFivePick) {
+  return JSON.stringify([pick.external_source, pick.external_id]);
+}
+
 export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdated }: ProfileTopFiveProps) {
   const { query, save, dnaRefresh } = useProfileTopFives(userId, Boolean(userId), { hasDnaProfile, onDnaUpdated });
+  const dragInstructionsId = useId();
   const [chosenCategory, setChosenCategory] = useState<TopFiveType | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [replaceIndex, setReplaceIndex] = useState<number | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [isEditing, setIsEditing] = useState(false);
-  const [actionIndex, setActionIndex] = useState<number | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [isReorderSaving, setIsReorderSaving] = useState(false);
 
   const rows = query.data;
   const category = chosenCategory ?? (rows ? firstPopulatedTopFive(rows) : null);
   const activeRow = rows?.find((row) => row.media_type === category);
   const picks = activeRow?.picks ?? [];
   const categoryLabel = TOP_FIVE_CATEGORIES.find((item) => item.type === category)?.label ?? "";
-  const isPending = save.isPending || Boolean(dnaRefresh?.isPending);
+  const isMutationPending = save.isPending || Boolean(dnaRefresh?.isPending);
+  const interactionLocked = isMutationPending || isReorderSaving;
+  const isPending = interactionLocked || isDragging;
 
-  const openPicker = (index: number | null) => {
-    setReplaceIndex(index);
+  const openPicker = () => {
+    if (!isOwnProfile || isPending || picks.length >= 5) return;
     setPickerOpen(true);
   };
 
-  const savePicks = async (nextPicks: TopFivePick[]): Promise<string | null> => {
+  const savePicks = async (nextPicks: TopFivePick[], completedDrag = false): Promise<string | null> => {
     if (!category || !rows || !query.isSuccess) return "Top 5 is not ready to save yet.";
-    if (isPending) return "A save is already in progress.";
+    if (isMutationPending || isReorderSaving || (isDragging && !completedDrag)) {
+      return "A save is already in progress.";
+    }
     setSaveError(null);
     try {
       await save.mutateAsync({
@@ -115,54 +111,49 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
   };
 
   const chooseResult = async (result: any): Promise<string | null> => {
+    if (!isOwnProfile) return "Only the profile owner can add a pick.";
+    if (isPending) return "A save is already in progress.";
     if (!category) return "Choose a media category before selecting a title.";
+    if (picks.length >= 5) return "Each media type can have up to five picks.";
     let pick: TopFivePick;
     try {
       pick = topFivePickFromSearch(result, category);
     } catch (error) {
       return errorMessage(error, "Choose a valid title from this media type.");
     }
-    const duplicate = picks.some((current, index) =>
-      index !== replaceIndex
-      && current.external_source === pick.external_source
-      && current.external_id === pick.external_id
+    const duplicate = picks.some((current) =>
+      current.external_source === pick.external_source && current.external_id === pick.external_id
     );
     if (duplicate) return "That title is already in this Top 5.";
-    const next = [...picks];
-    if (replaceIndex === null) next.push(pick);
-    else next[replaceIndex] = pick;
-    return savePicks(next);
-  };
-
-  const handleMove = (index: number, direction: -1 | 1) => {
-    void savePicks(moveTopFivePick(picks, index, index + direction));
+    return savePicks([...picks, pick]);
   };
 
   const handleRemove = (index: number) => {
+    if (!isOwnProfile || isPending) return;
     void savePicks(picks.filter((_, pickIndex) => pickIndex !== index));
   };
 
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    setIsDragging(false);
+    if (!isOwnProfile || isMutationPending || isReorderSaving || !event.over) return;
+    const from = picks.findIndex((pick) => pickSortableId(pick) === String(event.active.id));
+    const to = picks.findIndex((pick) => pickSortableId(pick) === String(event.over?.id));
+    if (from < 0 || to < 0 || from === to) return;
+    const reordered = arrayMove(picks, from, to);
+    setIsReorderSaving(true);
+    void savePicks(reordered, true).finally(() => setIsReorderSaving(false));
+  };
   return (
     <section className="relative mt-4 min-w-0" aria-labelledby="profile-top-five-heading">
       <div className="mb-3 flex min-h-11 items-center justify-between gap-3">
         <h2 id="profile-top-five-heading" className="font-serif text-[20px] leading-none tracking-[-0.03em] text-white">
           My Top 5
         </h2>
-        {isOwnProfile && query.isSuccess && (
-            <button
-              type="button"
-              aria-label={isEditing ? "Finish editing Top 5" : "Edit Top 5"}
-              aria-pressed={isEditing}
-              disabled={isPending}
-              onClick={() => {
-                setIsEditing((editing) => !editing);
-                setActionIndex(null);
-              }}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-violet-100/80 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
-            >
-              {isEditing ? <span className="text-xs font-semibold">Done</span> : <Pencil size={15} aria-hidden="true" />}
-            </button>
-        )}
       </div>
 
       {isOwnProfile && dnaRefresh?.isPending && (
@@ -225,10 +216,7 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
                 disabled={isPending}
                 onChange={(event) => {
                   setChosenCategory(event.target.value as TopFiveType);
-                  setIsEditing(false);
-                  setActionIndex(null);
                   setPickerOpen(false);
-                  setReplaceIndex(null);
                   setSaveError(null);
                 }}
                 className="min-w-0 flex-1 appearance-none bg-transparent pr-5 text-sm font-medium text-violet-50 outline-none disabled:cursor-not-allowed disabled:opacity-50 [&>option]:bg-[#2a2036] [&>option]:text-white"
@@ -250,101 +238,92 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
             </p>
           )}
 
-          <ol className="grid grid-cols-5 gap-2 sm:gap-3" aria-label={`${categoryLabel} Top 5`}>
-            {[0, 1, 2, 3, 4].map((index) => {
-              const pick = picks[index];
-              return (
-                <li key={pick ? `${pick.external_source}:${pick.external_id}` : `empty-${index}`} className="relative min-w-0">
-                  {pick ? (
-                    <>
-                      <Link
-                        href={topFiveMediaPath(pick)}
-                        aria-label={`Open ${pick.title} details`}
-                        className="group block overflow-hidden rounded-lg border border-white/10 bg-white/[0.035] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200"
-                      >
-                        <PosterArtwork pick={pick} />
-                      </Link>
-                      <p className="mt-1.5 truncate text-[11px] font-medium leading-4 text-white/90 sm:text-xs" title={pick.title}>
-                        {pick.title}
-                      </p>
-                      {isOwnProfile && isEditing && (
-                        <div
-                          className="relative"
-                          onBlur={(event) => {
-                            if (!event.currentTarget.contains(event.relatedTarget)) setActionIndex(null);
-                          }}
-                          onKeyDown={(event) => {
-                            if (event.key === "Escape") {
-                              event.stopPropagation();
-                              event.currentTarget.querySelector("button")?.focus();
-                              setActionIndex(null);
-                            }
-                          }}
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragStart={() => setIsDragging(true)}
+            onDragEnd={handleDragEnd}
+            onDragCancel={() => setIsDragging(false)}
+            accessibility={{
+              screenReaderInstructions: {
+                draggable: "To reorder a pick, press Space to lift it, use the arrow keys to move it, press Space to drop, or press Escape to cancel.",
+              },
+              announcements: {
+                onDragStart: ({ active }) => {
+                  const pick = picks.find((item) => pickSortableId(item) === String(active.id));
+                  return `Picked up ${pick?.title ?? "pick"}. Use the arrow keys to choose its position.`;
+                },
+                onDragOver: ({ active, over }) => {
+                  const pick = picks.find((item) => pickSortableId(item) === String(active.id));
+                  const target = over ? picks.findIndex((item) => pickSortableId(item) === String(over.id)) : -1;
+                  return over && target >= 0
+                    ? `Moving ${pick?.title ?? "pick"} to position ${target + 1} of ${picks.length}.`
+                    : undefined;
+                },
+                onDragEnd: ({ active, over }) => {
+                  const pick = picks.find((item) => pickSortableId(item) === String(active.id));
+                  const target = over ? picks.findIndex((item) => pickSortableId(item) === String(over.id)) : -1;
+                  return target >= 0
+                    ? `Dropped ${pick?.title ?? "pick"} at position ${target + 1} of ${picks.length}.`
+                    : `Reordering ${pick?.title ?? "pick"} canceled.`;
+                },
+                onDragCancel: ({ active }) => {
+                  const pick = picks.find((item) => pickSortableId(item) === String(active.id));
+                  return `Reordering ${pick?.title ?? "pick"} canceled.`;
+                },
+              },
+            }}
+          >
+            <p id={dragInstructionsId} className="sr-only">
+              To reorder a pick, press Space to lift it, use the arrow keys to move it, press Space to drop, or press Escape to cancel.
+            </p>
+            <SortableContext items={picks.map(pickSortableId)} strategy={rectSortingStrategy}>
+              <ol className="grid grid-cols-5 gap-2 sm:gap-3" aria-label={`${categoryLabel} Top 5`}>
+                {[0, 1, 2, 3, 4].map((index) => {
+                  const pick = picks[index];
+                  if (pick) {
+                    return (
+                      <ProfileTopFiveSortablePick
+                        key={pickSortableId(pick)}
+                        id={pickSortableId(pick)}
+                        pick={pick}
+                        index={index}
+                        totalPicks={picks.length}
+                        isOwnProfile={isOwnProfile}
+                        isDragActive={isDragging}
+                        disabled={interactionLocked}
+                        instructionsId={dragInstructionsId}
+                        onRemove={handleRemove}
+                      />
+                    );
+                  }
+                  return (
+                    <li key={`empty-${category}-${index}`} className="relative min-w-0">
+                      {isOwnProfile ? (
+                        <button
+                          type="button"
+                          aria-label={`Add pick ${index + 1}`}
+                          disabled={isPending || picks.length >= 5}
+                          onClick={openPicker}
+                          className="flex aspect-[2/3] w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-white/[0.14] bg-white/[0.025] text-violet-100/65 transition-colors hover:border-violet-100/35 hover:bg-white/[0.055] hover:text-violet-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
                         >
-                          <button
-                            type="button"
-                            aria-label={`Actions for ${pick.title}`}
-                            aria-expanded={actionIndex === index}
-                            disabled={isPending}
-                            onClick={() => setActionIndex(actionIndex === index ? null : index)}
-                            className="mt-1 inline-flex h-9 w-9 items-center justify-center rounded-md text-violet-100/75 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:opacity-35 motion-reduce:transition-none"
-                          >
-                            <Pencil size={14} aria-hidden="true" />
-                          </button>
-                          {actionIndex === index && (
-                            <div className={`absolute top-full z-30 mt-1 grid w-36 grid-cols-2 gap-1 rounded-xl border border-white/15 bg-[#30263b] p-1.5 shadow-xl ${index > 2 ? "right-0" : "left-0"}`}>
-                              <button type="button" aria-label={`Move ${pick.title} earlier`} disabled={isPending || index === 0}
-                                onClick={() => { setActionIndex(null); handleMove(index, -1); }}
-                                className="inline-flex min-h-10 items-center justify-center rounded-lg text-white/75 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:opacity-30 motion-reduce:transition-none">
-                                <ArrowUp size={15} aria-hidden="true" />
-                              </button>
-                              <button type="button" aria-label={`Move ${pick.title} later`} disabled={isPending || index === picks.length - 1}
-                                onClick={() => { setActionIndex(null); handleMove(index, 1); }}
-                                className="inline-flex min-h-10 items-center justify-center rounded-lg text-white/75 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:opacity-30 motion-reduce:transition-none">
-                                <ArrowDown size={15} aria-hidden="true" />
-                              </button>
-                              <button type="button" aria-label={`Replace ${pick.title}`} disabled={isPending}
-                                onClick={() => { setActionIndex(null); openPicker(index); }}
-                                className="inline-flex min-h-10 items-center justify-center rounded-lg text-white/75 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:opacity-30 motion-reduce:transition-none">
-                                <Pencil size={14} aria-hidden="true" />
-                              </button>
-                              <button type="button" aria-label={`Remove ${pick.title}`} disabled={isPending}
-                                onClick={() => { setActionIndex(null); handleRemove(index); }}
-                                className="inline-flex min-h-10 items-center justify-center rounded-lg text-white/70 transition-colors hover:bg-rose-300/10 hover:text-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:opacity-30 motion-reduce:transition-none">
-                                <Trash2 size={14} aria-hidden="true" />
-                              </button>
-                            </div>
-                          )}
+                          <Plus size={17} strokeWidth={1.8} aria-hidden="true" />
+                          <span className="text-xs">{index + 1}</span>
+                        </button>
+                      ) : (
+                        <div
+                          aria-label={`Empty Top 5 slot ${index + 1}`}
+                          className="flex aspect-[2/3] w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-white/[0.14] bg-white/[0.025] text-violet-100/55"
+                        >
+                          <span className="text-xs">{index + 1}</span>
                         </div>
                       )}
-                    </>
-                  ) : (
-                    isOwnProfile ? (
-                      <button
-                        type="button"
-                        aria-label={`Add pick ${index + 1}`}
-                        disabled={isPending || picks.length >= 5}
-                        onClick={() => {
-                          if (!isPending && picks.length < 5) openPicker(null);
-                        }}
-                        className="flex aspect-[2/3] w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-white/[0.14] bg-white/[0.025] text-violet-100/65 transition-colors hover:border-violet-100/35 hover:bg-white/[0.055] hover:text-violet-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
-                      >
-                        <Plus size={17} strokeWidth={1.8} aria-hidden="true" />
-                        <span className="text-xs">{index + 1}</span>
-                      </button>
-                    ) : (
-                      <div
-                        aria-label={`Empty Top 5 slot ${index + 1}`}
-                        className="flex aspect-[2/3] w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-white/[0.14] bg-white/[0.025] text-violet-100/55"
-                      >
-                        <span className="text-xs">{index + 1}</span>
-                      </div>
-                    )
-                  )}
-                </li>
-              );
-            })}
-          </ol>
+                    </li>
+                  );
+                })}
+              </ol>
+            </SortableContext>
+          </DndContext>
         </>
       )}
 
@@ -354,7 +333,7 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
           onOpenChange={setPickerOpen}
           category={category}
           categoryLabel={categoryLabel}
-          replaceIndex={replaceIndex}
+          replaceIndex={null}
           isPending={isPending}
           onChoose={chooseResult}
         />

@@ -1,6 +1,6 @@
 // Real Top 5 component with isolated stateful transports; no auth bypass or network writes.
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { build } from "esbuild";
 import { chromium } from "playwright";
 import postcss from "postcss";
@@ -58,7 +58,7 @@ const result = await build({
               };
             }`
           : path === "wouter"
-            ? 'import React from "react"; export const Link=props=><a {...props}/>;'
+            ? 'import React from "react"; export const Link=props=><a {...props} onClick={event=>{event.preventDefault();window.fixtureNavigation=props.href;}}/>;'
             : `import React,{useState} from "react";
               export function ProfileTopFivePicker(props){
                 const [error,setError]=useState("");
@@ -82,7 +82,9 @@ const result = await build({
   }],
 });
 const css = await postcss([tailwindcss({
-  content: [{ raw: readFileSync(component, "utf8"), extension: "tsx" }],
+  content: readdirSync("client/src/components")
+    .filter(name => name.startsWith("profile-top-five") && name.endsWith(".tsx"))
+    .map(name => ({ raw: readFileSync(`client/src/components/${name}`, "utf8"), extension: "tsx" })),
 })]).process("@tailwind base; @tailwind utilities;", { from: undefined });
 const browser = await chromium.launch({
   headless: true, args: ["--no-sandbox"],
@@ -91,23 +93,51 @@ const browser = await chromium.launch({
 const errors = [];
 try {
   for (const width of [320, 375, 390, 768]) {
-    const page = await browser.newPage({ viewport: { width, height: 850 } });
+    const page = await browser.newPage({ viewport: { width, height: 850 }, hasTouch: true });
     page.on("pageerror", error => errors.push(error.message));
     await page.setContent(`<style>${css.css}</style><main style="padding:32px;background:#241533"><div id="root"></div></main>`);
     await page.addScriptTag({ content: result.outputFiles[0].text });
-    const edit = page.getByRole("button", { name: "Edit Top 5", exact: true });
-    const openActions = async title => {
-      const trigger = page.getByRole("button", { name: `Actions for ${title}`, exact: true });
-      if (await trigger.getAttribute("aria-expanded") !== "true") await trigger.click();
+    const mouseReorder = async (from, to) => {
+      const source = await page.getByRole("button", { name: `Reorder ${from}`, exact: true }).boundingBox();
+      const target = await page.getByRole("button", { name: `Reorder ${to}`, exact: true }).boundingBox();
+      assert.equal(await page.evaluate(({ x, y }) =>
+        document.elementFromPoint(x, y)?.closest("button")?.getAttribute("aria-label"),
+      { x: source.x + source.width / 2, y: source.y + source.height / 2 }), `Reorder ${from}`, "Drag grip is not covered by another control");
+      await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 12 });
+      assert(await page.getByRole("combobox").isDisabled(), "Categories lock during drag");
+      assert(await page.getByRole("button", { name: /^Remove / }).evaluateAll(buttons => buttons.every(button => button.disabled)), "All removal controls lock during drag");
+      await page.mouse.up();
     };
-    await edit.waitFor();
+    const expectFirst = async title => {
+      try {
+        await page.waitForFunction(title => document.querySelector("ol a")?.getAttribute("aria-label") === `Open ${title} details`, title, { timeout: 5000 });
+        await page.waitForFunction(() => document.querySelector("select")?.disabled === false);
+      } catch (error) {
+        console.error(await page.evaluate(() => ({
+          titles: [...document.querySelectorAll("ol a")].map(a => a.getAttribute("aria-label")),
+          saves: window.fixtureSaves.length,
+          focused: document.activeElement?.getAttribute("aria-label"),
+          notices: [...document.querySelectorAll('[role="status"],[aria-live]')].map(el => el.textContent),
+        })));
+        throw error;
+      }
+    };
+    await page.getByRole("combobox").waitFor();
     const category = page.getByRole("combobox");
     assert.equal(await category.inputValue(), "book", "Keep first-populated category selection");
     assert.equal(await page.locator("ol li").count(), 5);
     assert.equal(await page.locator("ol a").count(), 2);
     assert.match(await page.locator("section").innerText(), /2 of 5 picks/);
     assert.doesNotMatch(await page.locator("section").innerText(), /TMDB|googlebooks|Author/i);
-    assert.equal(await page.getByRole("button", { name: /Move |Remove |Replace / }).count(), 0);
+    assert.equal(await page.getByRole("button", { name: /Edit Top 5|Actions for |Replace |Move / }).count(), 0);
+    assert.equal(await page.getByRole("button", { name: /^Remove / }).count(), 2);
+    assert.equal(await page.getByRole("button", { name: /^Reorder / }).count(), 2);
+    const removeBox = await page.getByRole("button", { name: "Remove Book 1", exact: true }).boundingBox();
+    const linkBox = await page.getByRole("link", { name: "Open Book 1 details", exact: true }).boundingBox();
+    assert(removeBox.width >= 24 && removeBox.height >= 24, "Remove has a usable hit area");
+    assert(removeBox.x >= linkBox.x && removeBox.y >= linkBox.y, "Remove stays on the poster, not below it");
     const slots = await page.locator("ol li").evaluateAll(items => items.map(item => {
       const box = item.getBoundingClientRect();
       return { left: box.left, right: box.right, top: box.top };
@@ -118,6 +148,8 @@ try {
     if (width === 390 && process.env.PROFILE_TOP_FIVE_SCREENSHOT) {
       await page.screenshot({ path: process.env.PROFILE_TOP_FIVE_SCREENSHOT });
     }
+    await page.getByRole("link", { name: "Open Book 1 details", exact: true }).click();
+    assert.equal(await page.evaluate(() => window.fixtureNavigation), "/media/book/googlebooks/1", "Poster still opens details");
 
     await page.locator("ol li").nth(2).getByRole("button").click();
     await page.getByRole("button", { name: "Choose duplicate", exact: true }).click();
@@ -127,27 +159,58 @@ try {
     await page.waitForFunction(() => document.querySelectorAll("ol a").length === 3);
     assert.equal(await page.evaluate(() => window.fixtureSaves[0].category), "book");
     assert.equal(await page.evaluate(() => window.fixtureSaves[0].revision), 1);
-    await edit.click();
-    await openActions("Book 1");
-    assert(await page.getByRole("button", { name: "Move Book 1 earlier", exact: true }).isDisabled());
+    let before = await page.evaluate(() => window.fixtureSaves.length);
+    await mouseReorder("Book 2", "Book 1");
+    await expectFirst("Book 2");
+    assert.equal(await page.evaluate(() => window.fixtureSaves.length), before + 1, "Drop saves exactly once");
+    const keyboardGrip = page.getByRole("button", { name: "Reorder Book 2", exact: true });
+    await keyboardGrip.focus();
+    await page.keyboard.press("Space");
+    await page.waitForFunction(() => document.querySelector("select")?.disabled === true);
+    await page.keyboard.press("ArrowRight");
+    await page.waitForFunction(() => document.body.textContent.includes("Moving Book 2 to position 2"));
+    await page.keyboard.press("Space");
+    await expectFirst("Book 1");
+    before = await page.evaluate(() => window.fixtureSaves.length);
+    await page.getByRole("button", { name: "Reorder Book 1", exact: true }).focus();
+    await page.keyboard.press("Space");
+    await page.waitForFunction(() => document.querySelector("select")?.disabled === true);
+    await page.keyboard.press("ArrowRight");
+    await page.waitForFunction(() => document.body.textContent.includes("Moving Book 1 to position 2"));
     await page.keyboard.press("Escape");
-    assert.equal(await page.getByRole("button", { name: "Actions for Book 1", exact: true }).getAttribute("aria-expanded"), "false");
-    await openActions("Book 2");
-    await page.getByRole("button", { name: "Move Book 2 earlier", exact: true }).click();
-    await page.waitForFunction(() => document.querySelector("ol a")?.getAttribute("aria-label") === "Open Book 2 details");
-    await openActions("Book 2");
-    await page.getByRole("button", { name: "Replace Book 2", exact: true }).click();
+    await expectFirst("Book 1");
+    assert.equal(await page.evaluate(() => window.fixtureSaves.length), before, "Cancel never saves");
+    await page.getByRole("button", { name: "Reorder Book 1", exact: true }).focus();
+    await page.keyboard.press("Space");
+    await page.waitForFunction(() => document.querySelector("select")?.disabled === true);
+    await page.keyboard.press("Space");
+    assert.equal(await page.evaluate(() => window.fixtureSaves.length), before, "Same-position drop never saves");
+    if (width === 390) {
+      const source = await page.getByRole("button", { name: "Reorder Book 2", exact: true }).boundingBox();
+      const target = await page.getByRole("button", { name: "Reorder Book 1", exact: true }).boundingBox();
+      const cdp = await page.context().newCDPSession(page);
+      const x = source.x + source.width / 2, y = source.y + source.height / 2;
+      const dx = target.x + target.width / 2 - x;
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y, id: 1 }] });
+      for (let step = 1; step <= 12; step++) {
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + dx * step / 12, y, id: 1 }] });
+      }
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await expectFirst("Book 2");
+      assert.equal(await page.evaluate(() => window.fixtureSaves.length), before + 1, "Touch drop saves once");
+      await cdp.detach();
+    }
+    await page.getByRole("button", { name: "Remove Book 2", exact: true }).click();
+    await page.waitForFunction(() => document.querySelectorAll("ol a").length === 2);
+    assert.equal(await page.evaluate(() => window.fixtureNavigation), "/media/book/googlebooks/1", "Drag and remove never activate poster navigation");
+    await page.locator("ol li").nth(2).getByRole("button").click();
     await page.getByRole("button", { name: "Choose test pick", exact: true }).click();
     await page.getByRole("link", { name: "Open Book 4 details", exact: true }).waitFor();
-    await openActions("Book 1");
     await page.getByRole("button", { name: "Remove Book 1", exact: true }).click();
     await page.waitForFunction(() => document.querySelectorAll("ol a").length === 2);
-    await page.getByRole("button", { name: "Finish editing Top 5", exact: true }).click();
-    assert.equal(await page.getByRole("button", { name: /Move |Remove |Replace / }).count(), 0);
 
-    await edit.click();
     await category.selectOption("movie");
-    assert.equal(await page.getByRole("button", { name: /Move |Remove |Replace / }).count(), 0);
+    assert.equal(await page.getByRole("button", { name: /^Reorder |^Remove / }).count(), 0);
     assert.equal(await page.locator("ol li").count(), 5);
     assert.equal(await page.locator("ol a").count(), 0);
     for (let count = 0; count < 5; count++) {
@@ -156,19 +219,21 @@ try {
       await page.waitForFunction(count => document.querySelectorAll("ol a").length === count, count + 1);
     }
     assert.match(await page.locator("section").innerText(), /5 of 5 picks/);
-    assert.equal(await page.locator("ol").getByRole("button").count(), 0, "No sixth add action");
+    assert.equal(await page.getByRole("button", { name: /^Add pick / }).count(), 0, "No sixth add action");
     await category.selectOption("book");
     assert.equal(await page.locator("ol a").count(), 2, "Other category picks survive");
     await page.evaluate(() => { window.fixtureSaveError = true; });
-    await edit.click();
-    await openActions("Book 4");
+    before = await page.evaluate(() => window.fixtureSaves.length);
+    await mouseReorder("Book 4", "Book 3");
+    await page.getByRole("alert").filter({ hasText: "Fixture save failed" }).waitFor();
+    await expectFirst("Book 3");
+    assert.equal(await page.evaluate(() => window.fixtureSaves.length), before, "Failed reorder never persists");
     await page.getByRole("button", { name: "Remove Book 4", exact: true }).click();
     await page.getByRole("alert").filter({ hasText: "Fixture save failed" }).waitFor();
     assert.equal(await page.locator("ol a").count(), 2, "Failed saves preserve visible picks");
     await page.evaluate(() => { window.fixtureSaveError = false; });
     if (width === 320) {
       await page.evaluate(() => { window.fixtureSaveDelay = 300; });
-      await openActions("Book 4");
       await page.getByRole("button", { name: "Remove Book 4", exact: true }).click();
       assert(await category.isDisabled(), "Categories stay locked while saving");
       assert(await page.locator("ol li").nth(2).getByRole("button").isDisabled(), "Adding waits for the active save");
@@ -178,7 +243,7 @@ try {
 
     await page.evaluate(() => window.mountTopFive(false));
     await page.getByRole("combobox").waitFor();
-    assert.equal(await page.getByRole("button", { name: /Edit Top 5|Move |Remove |Replace / }).count(), 0);
+    assert.equal(await page.getByRole("button", { name: /Edit Top 5|Reorder |Remove |Replace / }).count(), 0);
     assert.equal(await page.locator("ol").getByRole("button").count(), 0, "Visitors cannot add");
     await page.getByRole("combobox").selectOption("movie");
     assert.equal(await page.locator("ol li").count(), 5);
@@ -192,7 +257,7 @@ try {
     await page.getByRole("button", { name: "Retry", exact: true }).click();
     assert(await page.evaluate(() => window.retried));
     await page.close();
-    console.log(`PASS ${width}px: five slots, dropdown, count, add/duplicate, edit/reorder/replace/remove, category persistence, full list, failed save, visitor and loading/error states.`);
+    console.log(`PASS ${width}px: direct remove/add, mouse and keyboard sorting, cancel/no-op, category persistence, full list, failed save, visitor and loading/error states${width === 390 ? ", real touch sorting" : ""}.`);
   }
   assert.deepEqual(errors, []);
 } finally {

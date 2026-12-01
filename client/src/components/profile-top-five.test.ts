@@ -9,12 +9,15 @@ import { renderToStaticMarkup } from "react-dom/server";
 const bundle = await build({
   entryPoints: ["client/src/components/profile-top-five.tsx"],
   bundle: true, write: false, format: "cjs", platform: "node", jsx: "automatic",
-  external: ["react", "react/jsx-runtime", "lucide-react"],
+  external: ["react", "react/jsx-runtime", "lucide-react", "@dnd-kit/core", "@dnd-kit/sortable", "@dnd-kit/utilities"],
   plugins: [{
     name: "top-five-render-fixture",
     setup(builder) {
       builder.onResolve({ filter: /^@\/lib\/profile-top-five$/ }, () => ({
         path: `${process.cwd()}/client/src/lib/profile-top-five.ts`,
+      }));
+      builder.onResolve({ filter: /^@\/components\/profile-top-five-sortable-pick$/ }, () => ({
+        path: `${process.cwd()}/client/src/components/profile-top-five-sortable-pick.tsx`,
       }));
       builder.onResolve({ filter: /^(?:@\/hooks\/use-profile-top-fives|@\/components\/profile-top-five-picker|wouter)$/ }, args => ({
         path: args.path, namespace: "fixture",
@@ -35,11 +38,20 @@ const book = {
   media_subtype: null, external_source: "googlebooks", external_id: "book-id",
   image_url: "https://example.test/book.jpg",
 };
+const bookTwo = {
+  ...book, title: "The Left Hand of Darkness", external_id: "book-id-2",
+  image_url: "https://example.test/book-2.jpg",
+};
 const rows = [{ user_id: "owner", media_type: "book", picks: [book], revision: 3 }];
-function render(isOwnProfile = true, query: Record<string, unknown> = {}, dnaRefresh: Record<string, unknown> = {}) {
+function render(
+  isOwnProfile = true,
+  query: Record<string, unknown> = {},
+  dnaRefresh: Record<string, unknown> = {},
+  savePending = false,
+) {
   const fixture = {
     query: { data: rows, isSuccess: true, isError: false, isPending: false, ...query },
-    save: { isPending: false },
+    save: { isPending: savePending },
     dnaRefresh: { isPending: false, isError: false, isSuccess: false, ...dnaRefresh },
   };
   const module = { exports: {} as any };
@@ -59,32 +71,43 @@ test("renders the first populated category, a fluid five-slot row, artwork and t
   assert.match(html, /src="https:\/\/example.test\/book.jpg"/);
   assert.match(html, /1 of 5 picks/);
   assert.match(html, /grid-cols-5/);
-  assert.equal((html.match(/<li class="relative min-w-0">/g) || []).length, 5);
+  assert.equal((html.match(/<li\b/g) || []).length, 5);
   assert.doesNotMatch(html, /Example Author/);
 });
 
-test("owners can add through empty slots while existing pick actions wait for editing", () => {
+test("owners always have append slots and direct remove; visitors have no editing or add controls", () => {
   const owner = render();
-  assert.match(owner, /aria-label="Edit Top 5" aria-pressed="false"/);
-  assert.doesNotMatch(owner, /Actions for Example Book/);
   assert.match(owner, /aria-label="Add pick 2"/);
   assert.equal((owner.match(/aria-label="Add pick [2-5]"/g) || []).length, 4);
-  assert.doesNotMatch(render(false), /aria-label="Edit Top 5"|Add pick [1-5]|Actions for Example Book/);
-  for (const action of ["Replace Example Book", "Remove Example Book", "Move Example Book earlier", "Move Example Book later"]) {
-    assert.ok(!owner.includes(action), `${action} must wait for Edit`);
-  }
-  assert.match(owner, /aria-label="Edit Top 5" aria-pressed="false"/);
-  assert.match(owner, /h-11 w-11/);
+  assert.match(owner, /aria-label="Remove Example Book"/);
+  assert.doesNotMatch(owner, /aria-label="Reorder Example Book"/);
+  assert.doesNotMatch(owner, /Edit Top 5|Finish editing Top 5|Replace Example Book|Actions for Example Book/);
+  const visitor = render(false);
+  assert.match(visitor, /Open Example Book details/);
+  assert.doesNotMatch(visitor, /Add pick [1-5]|Remove Example Book|Reorder Example Book|Edit Top 5|Actions for/);
+});
+
+test("multiple owner picks expose grip-only drag handles for accessible reordering", () => {
+  const html = render(true, {
+    data: [{ user_id: "owner", media_type: "book", picks: [book, bookTwo], revision: 3 }],
+  });
+  assert.match(html, /aria-label="Reorder Example Book"/);
+  assert.match(html, /aria-label="Reorder The Left Hand of Darkness"/);
+  assert.match(html, /touch-none/);
+  assert.match(html, /press Space to lift it, use the arrow keys to move it/);
+  assert.match(html, /aria-label="Remove Example Book"/);
+  assert.match(html, /aria-label="Open Example Book details"/);
+  assert.doesNotMatch(html, /Edit Top 5|Finish editing Top 5|Replace Example Book|Actions for Example Book/);
 });
 
 test("empty, loading and unavailable states never invent saved picks", () => {
   const emptyOwner = render(true, { data: [] });
   assert.match(emptyOwner, /0 of 5 picks/);
-  assert.match(emptyOwner, /aria-label="Edit Top 5"/);
   assert.equal((emptyOwner.match(/aria-label="Add pick [1-5]"/g) || []).length, 5);
+  assert.doesNotMatch(emptyOwner, /Edit Top 5|Finish editing Top 5/);
   const emptyVisitor = render(false, { data: [] });
   assert.match(emptyVisitor, /0 of 5 picks/);
-  assert.doesNotMatch(emptyVisitor, /Add pick [1-5]|aria-label="Edit Top 5"/);
+  assert.doesNotMatch(emptyVisitor, /Add pick [1-5]|Edit Top 5/);
   assert.doesNotMatch(emptyVisitor, /<button[^>]*Empty Top 5 slot/);
   const loading = render(true, { data: undefined, isSuccess: false, isPending: true });
   assert.match(loading, /Loading Top 5/);
@@ -93,6 +116,21 @@ test("empty, loading and unavailable states never invent saved picks", () => {
   assert.match(unavailable, /Database setup required/);
   assert.match(unavailable, /Retry/);
   assert.doesNotMatch(unavailable, /Add pick [1-5]/);
+});
+
+test("pending saves and DNA refresh disable category, add, remove, and drag actions", () => {
+  const pendingSave = render(true, {
+    data: [{ user_id: "owner", media_type: "book", picks: [book, bookTwo], revision: 3 }],
+  }, {}, true);
+  assert.match(pendingSave, /<select[^>]*disabled=""/);
+  assert.match(pendingSave, /aria-label="Add pick 3" disabled=""/);
+  assert.match(pendingSave, /aria-label="Remove Example Book" disabled=""/);
+  assert.match(pendingSave, /aria-label="Reorder Example Book"[^>]*disabled=""/);
+
+  const pendingDna = render(true, {}, { isPending: true });
+  assert.match(pendingDna, /<select[^>]*disabled=""/);
+  assert.match(pendingDna, /aria-label="Remove Example Book" disabled=""/);
+  assert.match(pendingDna, /Picks saved\. Updating your DNA/);
 });
 
 test("the compact media dropdown retains all seven categories", () => {
