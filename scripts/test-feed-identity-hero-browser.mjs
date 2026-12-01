@@ -82,7 +82,7 @@ try {
       await page.evaluate(size => document.documentElement.style.fontSize = `${size}px`, fontSize);
       for (const label of ["The Comfort Rewatcher", "The Completionist", "The Emotional Binger", "The ExceptionallyLongEntertainmentCompletionist"]) {
         await page.evaluate(label => window.mountHero(label, "Heidi"), label);
-        await page.getByRole("button", { name: "View DNA ›" }).waitFor();
+        await page.getByTestId("feed-dna-title").waitFor();
         const geometry = await page.locator("h1").evaluate(heading => {
           const title = heading.getBoundingClientRect();
           const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
@@ -101,7 +101,7 @@ try {
         });
         assert.equal(geometry.fits, true, `${width}px/${fontSize}px/${label}: clipped text`);
         assert.equal(geometry.overflow, false);
-        if (width >= 375 && fontSize === 16 && label === "The Comfort Rewatcher") assert.equal(geometry.singleLine, true);
+        if (width >= 430 && fontSize === 16 && label === "The Comfort Rewatcher") assert.equal(geometry.singleLine, true, `${width}px: standard title and chevron should remain one line`);
         assert.equal(await page.getByText("with shades of", { exact: true }).count(), 0);
         assert.equal(await page.getByText("Tracked", { exact: true }).count(), 1);
         assert.equal(await page.getByText("934", { exact: true }).count(), 1);
@@ -112,22 +112,27 @@ try {
         const tracked = await page.getByText("Tracked", { exact: true }).boundingBox();
         const shareBox = await share.boundingBox();
         assert(shareBox.x > tracked.x, "Share follows Tracked");
-        assert.equal(await page.getByRole("button", { name: "View DNA ›" }).evaluate(el => getComputedStyle(el).fontStyle), "normal");
+        assert.equal(await page.getByTestId("feed-dna-title").locator("svg").count(), 1);
+        assert.equal(await page.getByText("View DNA ›", { exact: true }).count(), 0);
       }
     }
   }
-  await page.getByRole("button", { name: "View DNA ›" }).click();
+  await page.getByTestId("feed-dna-title").click();
+  assert.equal(await page.evaluate(() => window.destination), "/profile?tab=dna");
+  await page.evaluate(() => { window.destination = null; });
+  await page.getByTestId("feed-dna-title").focus();
+  await page.keyboard.press("Enter");
   assert.equal(await page.evaluate(() => window.destination), "/profile?tab=dna");
   await page.getByRole("button", { name: "Share DNA", exact: true }).click();
   await page.getByRole("button", { name: "Close share" }).click();
   await page.evaluate(() => window.mountHero(null, "Heidi"));
   await page.getByRole("heading", { name: "Welcome back Heidi" }).waitFor();
-  assert.equal(await page.getByRole("button", { name: "View DNA ›" }).count(), 0);
+  assert.equal(await page.getByTestId("feed-dna-title").count(), 0);
   assert.equal(await page.getByRole("button", { name: "Share DNA", exact: true }).count(), 0);
   await page.getByRole("button", { name: "Finish DNA" }).click();
   assert.equal(await page.evaluate(() => window.destination), "/onboarding?resume=dna");
   assert.deepEqual(errors, []);
-  console.log("PASS: 60 hero layouts, View DNA navigation, stats-row Share DNA, full-share entry point, and incomplete-DNA onboarding.");
+  console.log("PASS: 60 hero layouts, clickable title with chevron, mouse/keyboard DNA navigation, stats-row Share DNA, and incomplete-DNA onboarding.");
 } finally {
   await browser.close();
 }

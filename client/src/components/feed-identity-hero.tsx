@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { useLocation } from "wouter";
-import { Flame, Trophy, Library, CornerUpRight } from "lucide-react";
+import { Flame, Trophy, Library, CornerUpRight, ChevronRight } from "lucide-react";
 import { DnaShareExperience } from "@/components/dna-share-experience";
 import { resolveFirstName } from "@/components/feed-identity-name";
 import { DnaCompletionPrompt } from "@/components/dna-completion-prompt";
@@ -92,6 +92,25 @@ export function FeedIdentityHero() {
       ? (firstName ? `Welcome to Consumed, ${firstName}` : "Welcome to Consumed")
       : (firstName ? `Welcome back ${firstName}` : "Welcome back"));
   const headlineWords = headline.trim().split(/\s+/);
+  const headlineContent = headlineWords.map((word, index) => (
+    <span key={`${word}-${index}`}>
+      {index > 0 && " "}
+      <span
+        className="inline-block"
+        style={{ maxWidth: "100%", overflowWrap: "break-word" }}
+      >
+        {word}
+        {dna?.label && index === headlineWords.length - 1 && (
+          <ChevronRight
+            size={16}
+            strokeWidth={2}
+            className="ml-1 inline-block align-baseline text-violet-200/70"
+            aria-hidden="true"
+          />
+        )}
+      </span>
+    </span>
+  ));
 
   const purpleText: React.CSSProperties = {
     background: "linear-gradient(90deg, #a855f7 0%, #d946ef 100%)",
@@ -155,28 +174,18 @@ export function FeedIdentityHero() {
               )}
             </div>
             <h1 className={`font-bold tracking-tight leading-[1.12] text-white ${dna?.label ? "text-2xl sm:text-[28px]" : "text-[clamp(1.5rem,7vw,1.75rem)]"}`}>
-              {headlineWords.map((word, index) => (
-                <span key={`${word}-${index}`}>
-                  {index > 0 && " "}
-                  <span
-                    className="inline-block"
-                    style={{ maxWidth: "100%", overflowWrap: "break-word" }}
-                  >
-                    {word}
-                  </span>
-                </span>
-              ))}
+              {dna?.label ? (
+                <button
+                  type="button"
+                  onClick={() => setLocation("/profile?tab=dna")}
+                  aria-label={`${headline} — View your DNA`}
+                  data-testid="feed-dna-title"
+                  className="block max-w-full rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
+                >
+                  {headlineContent}
+                </button>
+              ) : headlineContent}
             </h1>
-
-            {dna?.label && (
-              <button
-                type="button"
-                onClick={() => setLocation("/profile?tab=dna")}
-                className="mt-0.5 flex min-h-8 w-fit items-start rounded-md pt-0.5 text-[11px] font-normal leading-4 text-violet-200/70 transition-colors hover:text-violet-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
-              >
-                View DNA ›
-              </button>
-            )}
           </div>
 
           {/* DNA completion nudge — finishing the integrated flow always generates a profile,
