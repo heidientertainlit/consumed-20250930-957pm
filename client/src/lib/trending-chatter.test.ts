@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { selectTrendingChatter, trendingChatterCandidates, trendingChatterPath, type ChatterReply } from "./trending-chatter";
+import { selectTrendingChatter, splitChatterOpening, trendingChatterCandidates, trendingChatterPath, type ChatterReply } from "./trending-chatter";
 
 const now = Date.parse("2026-11-30T20:00:00Z");
 const options = { now, visibilityReady: true };
@@ -23,7 +23,8 @@ test("selects two conversations by actual recent reply activity, not stale root 
   const result = selectTrendingChatter(posts, { ...options, threads });
   assert.deepEqual(result.map(item => item.id), ["busy", "mid"]);
   assert.equal(result[0].replies, 3);
-  assert.equal(result[0].excerpt, threads.busy[0].content);
+  assert.equal(result[0].excerpt, posts[1].content);
+  assert.notEqual(result[0].excerpt, threads.busy[0].content);
   assert.equal(result[0].imageUrl, "https://example.test/poster.jpg");
   assert.equal(JSON.stringify(posts), before);
 });
@@ -33,11 +34,35 @@ test("older roots with new replies qualify, but old, missing or future replies n
   assert.equal(selectTrendingChatter([old], { ...options, threads: { "old-root": [reply()] } }).length, 1);
   for (const entries of [
     [], [reply({ created_at: "invalid" })], [reply({ created_at: new Date(now + 1).toISOString() })],
-    [reply({ created_at: new Date(now - 8 * 86_400_000).toISOString() })], [reply({ content: "ok" })],
+    [reply({ created_at: new Date(now - 8 * 86_400_000).toISOString() })],
   ]) {
     assert.deepEqual(selectTrendingChatter([post("x")], { ...options, threads: { x: entries } }), []);
   }
   assert.deepEqual(selectTrendingChatter([post("x")], { ...options, threads: {} }), []);
+});
+
+test("features the original starter, never the newest response, even when replies are short", () => {
+  const root = post("guarding-stars", { content: "  Who else loved the ending? \n I still have questions.  " });
+  const result = selectTrendingChatter([root], {
+    ...options, threads: { "guarding-stars": [reply({ content: "You read it too close to watching." }), reply({ content: "Yes!" })] },
+  });
+  assert.equal(result[0].excerpt, "Who else loved the ending? I still have questions.");
+  assert.equal(result[0].id, root.id);
+  assert.equal(result[0].replies, 2);
+  assert.deepEqual(selectTrendingChatter([post("empty", { content: " \n " })], {
+    ...options, threads: { empty: [reply()] },
+  }), []);
+});
+
+test("opening emphasis preserves original words, punctuation and remaining text", () => {
+  for (const [text, opening, remainder] of [
+    ["What an ending! I loved it. Did you?", "What an ending!", "I loved it. Did you?"],
+    ['“Was that real?” The last scene surprised me.', '“Was that real?”', "The last scene surprised me."],
+    ["I gave it 3.75 stars. Would watch again.", "I gave it 3.75 stars.", "Would watch again."],
+    ["No punctuation needed", "No punctuation needed", ""],
+    ["  One thought. \n Another thought. ", "One thought.", "Another thought."],
+    ["", "", ""],
+  ]) assert.deepEqual(splitChatterOpening(text), { opening, remainder });
 });
 
 test("spoilers, blocked authors, dismissed posts and unresolved visibility are excluded", () => {

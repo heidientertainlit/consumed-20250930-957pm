@@ -31,6 +31,14 @@ const CONVERSATION_TYPES = new Set([
 ]);
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
+/** Preserve the author's words; this is emphasis, not a generated headline. */
+export function splitChatterOpening(text: string): { opening: string; remainder: string } {
+  const normalized = text.replace(/\s+/g, " ").trim();
+  const boundary = /[.!?]+["'”’)\]]*(?=\s|$)/.exec(normalized);
+  const end = boundary ? boundary.index + boundary[0].length : normalized.length;
+  return { opening: normalized.slice(0, end), remainder: normalized.slice(end).trim() };
+}
+
 type ChatterOptions = {
   now: number;
   visibilityReady: boolean;
@@ -79,13 +87,14 @@ export function selectTrendingChatter(
     visit(options.threads[post.id] || []);
     const recent = visible.filter(reply => options.now - Date.parse(reply.created_at) <= WEEK_MS)
       .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
-    const preview = recent.find(reply => reply.content?.trim().length >= 20);
-    if (!preview) continue;
+    const excerpt = post.content?.replace(/\s+/g, " ").trim();
+    // Replies establish activity, but never replace the conversation starter.
+    if (!recent.length || !excerpt) continue;
     const timestamp = Date.parse(recent[0].created_at);
     const age = options.now - timestamp;
     candidates.push({
       id: post.id, title: post.mediaItems![0].title.trim(),
-      excerpt: preview.content.replace(/\s+/g, " ").trim(),
+      excerpt,
       imageUrl: post.mediaItems![0].imageUrl, replies: visible.length, timestamp,
       score: recent.length / Math.pow(12 + age / 3_600_000, 0.7),
     });
