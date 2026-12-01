@@ -15,7 +15,7 @@ function visit(node) {
   if (ts.isJsxElement(node) && node.openingElement.tagName.getText(parsed) === "h2" && node.getText(parsed).includes("{archetypeName}")) {
     heading = node.getText(parsed);
   }
-  if (ts.isJsxElement(node) && node.openingElement.tagName.getText(parsed) === "div" && node.getText(parsed).includes(">with shades of</p>")) {
+  if (ts.isJsxElement(node) && node.openingElement.getText(parsed).includes('data-testid="dna-secondary-archetypes"')) {
     subtitle = node.getText(parsed);
   }
   ts.forEachChild(node, visit);
@@ -26,7 +26,7 @@ const compiled = await build({
   stdin: {
     contents: `import React,{useState} from "react";
       import {createRoot} from "react-dom/client";
-      import {ChevronDown,ChevronUp} from "lucide-react";
+      import {ChevronDown,ChevronUp,MessageCircle,Sparkles} from "lucide-react";
       ${description}
       function Fixture({text,name}){const archetypeName=name;const names=["Comfort Rewatcher","Story Sharer"];return <>{${heading}}{${subtitle}}<ExpandableProfileText text={text} dark/></>;}
       let root;
@@ -72,7 +72,12 @@ try {
     assert(await title.evaluate(el => parseFloat(getComputedStyle(el).fontSize) > Math.min(30, Math.max(20, innerWidth * .064))), "Archetype is larger than the previous heading");
     const titleBox = await title.boundingBox();
     const subtitleBox = await page.getByText("with shades of", { exact: true }).boundingBox();
-    assert(subtitleBox.y - titleBox.y - titleBox.height >= 4 && subtitleBox.y - titleBox.y - titleBox.height < 12, "Subtitle sits directly beneath the archetype");
+    assert(Math.abs(subtitleBox.y - titleBox.y - titleBox.height - 12) < 1, "Divider sits closely beneath the archetype");
+    const divider = page.getByTestId("dna-secondary-archetypes");
+    const dividerBox = await divider.boundingBox();
+    assert(Math.abs(subtitleBox.x + subtitleBox.width / 2 - dividerBox.x - dividerBox.width / 2) < 1, "With shades of is centered");
+    assert.equal(await divider.locator('span[aria-hidden="true"]').count(), 2, "Thin lines frame both sides of the divider");
+    assert.equal(await page.getByText("with shades of", { exact: true }).evaluate(el => getComputedStyle(el).textTransform), "uppercase");
     const secondary = page.getByRole("list", { name: "Secondary archetypes" });
     assert.deepEqual(await secondary.getByRole("listitem").allTextContents(), ["Comfort Rewatcher", "Story Sharer"]);
     assert.equal(await secondary.getByRole("button").count(), 0, "Archetype labels are not pretend buttons");
@@ -82,8 +87,10 @@ try {
     }));
     assert(labels.every(label => label.radius > 20 && label.border === 1 && label.background !== "rgba(0, 0, 0, 0)"), "Secondary archetypes have subtle rounded backgrounds and outlines");
     assert(labels.every(label => label.x >= 0 && label.right <= width), "Labels fit without horizontal overflow");
-    assert(Math.abs(labels[0].y + labels[0].height / 2 - subtitleBox.y - subtitleBox.height / 2) < 1, "First archetype shares the line with with shades of");
-    if (width >= 768) assert(Math.abs(labels[0].y - labels[1].y) < 1, "Both archetypes share the label row when space permits");
+    assert(labels.every(label => label.y > subtitleBox.y + subtitleBox.height), "Pills sit below the centered divider");
+    assert.equal(await secondary.locator("svg.lucide-sparkles").count(), 1);
+    assert.equal(await secondary.locator("svg.lucide-message-circle").count(), 1);
+    if (width >= 390) assert(Math.abs(labels[0].y - labels[1].y) < 1, "Both icon pills share one row when space permits");
     assert(await title.evaluate(el => el.getBoundingClientRect().height <= parseFloat(getComputedStyle(el).lineHeight) + 1), "Theory Crafter fits on one line");
     assert.equal(await readMore.evaluate(el => el.parentElement.tagName), "P", "Read more belongs to the same paragraph");
     assert.equal(await readMore.evaluate(el => getComputedStyle(el).display), "inline-flex");

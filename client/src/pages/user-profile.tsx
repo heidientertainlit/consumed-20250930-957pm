@@ -3407,11 +3407,18 @@ export default function UserProfile() {
               const fmtArch = (k: string) => k.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase());
               const names = (dnaProfile.secondary_archetypes as string[]).slice(0, 2).map(fmtArch);
               return (
-                <div className="relative mt-1 flex flex-wrap items-center gap-1.5">
-                  <p className="shrink-0 text-[11px] italic" style={{ color: 'rgba(255,255,255,0.4)' }}>with shades of</p>
-                  <ul className="contents" role="list" aria-label="Secondary archetypes">
+                <div className="relative mt-3" data-testid="dna-secondary-archetypes">
+                  <div className="mx-auto flex max-w-md items-center gap-3">
+                    <span className="h-px flex-1 bg-violet-300/40" aria-hidden="true" />
+                    <p className="shrink-0 text-[10px] italic uppercase tracking-[0.2em] text-violet-200/80">with shades of</p>
+                    <span className="h-px flex-1 bg-violet-300/40" aria-hidden="true" />
+                  </div>
+                  <ul className="mt-2 flex flex-wrap justify-center gap-2" aria-label="Secondary archetypes">
                     {names.map((name) => (
-                      <li key={name} className="whitespace-nowrap rounded-full border border-violet-200/15 bg-violet-300/[0.08] px-2.5 py-1 text-xs font-medium leading-4 text-violet-100/85">
+                      <li key={name} className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-violet-200/25 bg-violet-400/15 px-3 py-1.5 text-xs font-medium leading-4 text-violet-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+                        {name === 'Story Sharer'
+                          ? <MessageCircle size={16} strokeWidth={1.7} className="shrink-0 text-violet-200" aria-hidden="true" />
+                          : <Sparkles size={16} strokeWidth={1.7} className="shrink-0 text-violet-200" aria-hidden="true" />}
                         {name}
                       </li>
                     ))}
