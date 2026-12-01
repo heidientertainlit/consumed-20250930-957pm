@@ -453,7 +453,7 @@ export default function LoginPage() {
             
             <TabsContent value="signup">
               <form onSubmit={handleSignUp} noValidate className="space-y-3">
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3">
                   <div className="relative">
                     <User className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                     <input
