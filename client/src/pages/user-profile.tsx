@@ -90,13 +90,8 @@ const DNA_ARCHETYPE_MAP: Record<string, { displayName: string; oneLiner: string 
 function ExpandableProfileText({ text, dark = false }: { text: string; dark?: boolean }) {
   const [expanded, setExpanded] = useState(false);
   const fullText = text.trim();
-  const firstSentence = fullText.match(/^.*?[.!?](?:\s|$)/s)?.[0].trim();
-  const preview = firstSentence && firstSentence.length < fullText.length
-    ? firstSentence
-    : fullText.length > 90
-      ? `${fullText.slice(0, 90).replace(/\s+\S*$/, '')}…`
-      : fullText;
-  const hasMore = preview !== fullText;
+  const preview = 'You thrive on...';
+  const hasMore = fullText.length > 0;
   return (
       <p
         className={dark ? 'text-xs leading-relaxed' : 'text-gray-400 text-xs leading-relaxed'}
@@ -115,7 +110,7 @@ function ExpandableProfileText({ text, dark = false }: { text: string; dark?: bo
           }
           style={dark ? { color: 'rgba(196,181,253,0.9)' } : undefined}
         >
-          {expanded ? 'Show less' : 'Read more'}
+          {expanded ? 'Show less' : 'Read More'}
           {expanded ? <ChevronUp size={12} aria-hidden="true" /> : <ChevronDown size={12} aria-hidden="true" />}
         </button>
       )}
@@ -3392,7 +3387,7 @@ export default function UserProfile() {
                     </div>
                   );
                   return (
-                    <h2 className="text-[clamp(1.25rem,6.4vw,1.875rem)] font-bold tracking-tight leading-[1.08] text-white">
+                    <h2 className="font-fraunces text-[clamp(1.25rem,6.4vw,1.875rem)] font-bold tracking-tight leading-[1.08] text-white">
                       {archetypeName}
                     </h2>
                   );
@@ -3409,11 +3404,15 @@ export default function UserProfile() {
               const fmtArch = (k: string) => k.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase());
               const names = (dnaProfile.secondary_archetypes as string[]).slice(0, 2).map(fmtArch);
               return (
-                <div className="relative mt-4">
+                <div className="relative mt-1">
                   <p className="text-[11px] italic" style={{ color: 'rgba(255,255,255,0.4)' }}>with shades of</p>
-                  <p className="text-[13px] font-medium mt-1" style={{ color: 'rgba(255,255,255,0.7)' }}>
-                    {names.join('  •  ')}
-                  </p>
+                  <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label="Secondary archetypes">
+                    {names.map((name) => (
+                      <li key={name} className="rounded-full border border-violet-200/15 bg-violet-300/[0.08] px-2.5 py-1 text-xs font-medium leading-4 text-violet-100/85">
+                        {name}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               );
             })()}
