@@ -3276,7 +3276,7 @@ export default function UserProfile() {
 
         {/* ── Dark hero — DNA identity card ── */}
         <div className="-mt-px" style={{ background: 'linear-gradient(to right, #0a0a0f, #12121f, #2d1f4e)' }}>
-          <div className="max-w-4xl mx-auto px-4 pt-4 pb-5">
+          <div className="max-w-4xl mx-auto px-4 pt-2 pb-5">
             <div
               ref={profileHeroRef}
               className="relative overflow-hidden rounded-3xl px-6 pt-6 pb-2"

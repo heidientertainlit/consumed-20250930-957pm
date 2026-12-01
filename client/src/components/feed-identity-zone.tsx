@@ -5,7 +5,7 @@ export function FeedIdentityZone({ isGuestMode }: { isGuestMode: boolean }) {
   if (isGuestMode) {
     return (
       <div className="bg-gradient-to-r from-[#0a0a0f] via-[#12121f] to-[#2d1f4e] pb-4 -mt-px">
-        <div className="max-w-4xl mx-auto px-4 pt-4">
+        <div className="max-w-4xl mx-auto px-4 pt-2">
           <div className="rounded-2xl border border-purple-500/25 bg-white/[0.04] p-5" data-testid="guest-dna-teaser">
             <div className="min-w-0">
               <div className="min-w-0">
@@ -52,7 +52,7 @@ export function FeedIdentityZone({ isGuestMode }: { isGuestMode: boolean }) {
 
   return (
     <div className="-mt-px" style={{ background: "linear-gradient(to right, #0a0a0f, #12121f, #2d1f4e)" }}>
-      <div className="max-w-4xl mx-auto px-4 pt-3 pb-5">
+      <div className="max-w-4xl mx-auto px-4 pt-1 pb-5">
         <div>
           <FeedIdentityHero />
           <div className="mt-4">
