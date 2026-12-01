@@ -3356,11 +3356,18 @@ export default function UserProfile() {
 
             {isOwnProfile && (
               <p
-                className="relative mb-2 text-[11px] sm:text-[12px] font-bold uppercase leading-snug tracking-[0.08em]"
-                style={{ color: 'rgba(192,160,255,0.9)' }}
+                className="relative mb-1 text-[11px] sm:text-[12px] font-bold uppercase leading-snug tracking-[0.08em]"
+                style={{ color: 'rgba(192,160,255,0.9)', overflowWrap: 'anywhere' }}
                 data-testid="dna-profile-label"
               >
-                Your Entertainment DNA<sup className="text-[0.65em] leading-none">™</sup> Profile
+                <span style={{
+                  backgroundImage: 'linear-gradient(90deg, #60a5fa 0%, #a78bfa 55%, #c084fc 100%)',
+                  backgroundClip: 'text',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                }}>
+                  Your Entertainment DNA<sup className="text-[0.65em] leading-none">™</sup> Profile
+                </span>
               </p>
             )}
 
@@ -3389,8 +3396,7 @@ export default function UserProfile() {
                   );
                   return (
                     <h2
-                      className="text-[clamp(1.375rem,7.2vw,2rem)] font-semibold tracking-tight leading-[1.08] text-white"
-                      style={{ fontFamily: 'Poppins, sans-serif' }}
+                      className="text-2xl font-bold tracking-tight leading-[1.12] text-white sm:text-[28px]"
                     >
                       {archetypeName}
                     </h2>

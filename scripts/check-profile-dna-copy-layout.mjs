@@ -70,9 +70,8 @@ try {
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await readMore.getAttribute("aria-expanded"), "false");
     const title = page.getByRole("heading", { name: "The Theory Crafter", exact: true });
-    assert((await title.evaluate(el => getComputedStyle(el).fontFamily)).includes("Poppins"), "Archetype matches the People heading font");
-    assert.equal(await title.evaluate(el => getComputedStyle(el).fontWeight), "600");
-    assert(await title.evaluate(el => parseFloat(getComputedStyle(el).fontSize) > Math.min(30, Math.max(20, innerWidth * .064))), "Archetype is larger than the previous heading");
+    assert.equal(await title.evaluate(el => getComputedStyle(el).fontWeight), "700", "Archetype matches the Chatter heading weight");
+    assert.equal(await title.evaluate(el => parseFloat(getComputedStyle(el).fontSize)), width < 640 ? 24 : 28, "Archetype matches the Chatter heading size");
     const titleBox = await title.boundingBox();
     const subtitleBox = await page.getByText("with shades of", { exact: true }).boundingBox();
     assert(Math.abs(subtitleBox.y - titleBox.y - titleBox.height - 12) < 1, "Divider sits closely beneath the archetype");
