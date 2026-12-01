@@ -4,7 +4,6 @@ import { useAuth } from "@/lib/auth";
 import { useLocation } from "wouter";
 import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
-import { IdentityFace } from "@/components/feed-identity-hero";
 import { useToast } from "@/hooks/use-toast";
 import { Eye, EyeOff, Mail, Lock, User, AtSign } from "lucide-react";
 import { SiApple, SiGoogle } from "react-icons/si";
@@ -346,14 +345,26 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#09060f] via-[#180d2d] to-[#32194f] overflow-y-auto flex flex-col">
       <div className="max-w-md w-full mx-auto px-4 flex-1 pb-10">
-        <div className="text-center mb-8 mt-24">
-          <div className="flex items-center justify-center gap-1 mb-2">
+        <div className="text-center mb-6 mt-10">
+          <div className="flex items-center justify-center gap-2 mb-2">
             <img
               src="/consumed-logo-new.png"
               alt="Consumed"
-              className="h-14 w-auto"
+              className="h-14 w-auto max-w-[calc(100%-3rem)] object-contain"
             />
-            <IdentityFace size={46} variant="outline" className="identity-face-float" />
+            <svg
+              aria-hidden="true"
+              focusable="false"
+              viewBox="0 0 36 30"
+              className="h-9 w-11 shrink-0"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              data-testid="login-brand-face"
+            >
+              <path d="M3 8Q8.5 1 14 8" stroke="#c084fc" strokeWidth="3.2" strokeLinecap="round" style={{ filter: "drop-shadow(0 0 1px rgba(192,132,252,0.9))" }} />
+              <path d="M22 8Q27.5 1 33 8" stroke="#c084fc" strokeWidth="3.2" strokeLinecap="round" style={{ filter: "drop-shadow(0 0 1px rgba(192,132,252,0.9))" }} />
+              <path d="M8 19Q18 30 28 19" stroke="#c084fc" strokeWidth="3.5" strokeLinecap="round" style={{ filter: "drop-shadow(0 0 1px rgba(192,132,252,0.9))" }} />
+            </svg>
           </div>
         </div>
 
@@ -492,7 +503,7 @@ export default function LoginPage() {
                     onChange={(e) => setUsername(e.target.value)}
                     required
                     autoComplete="username"
-                    placeholder="Username"
+                    placeholder="Choose a username"
                     data-testid="input-signup-username"
                     className={inputClasses}
                   />
