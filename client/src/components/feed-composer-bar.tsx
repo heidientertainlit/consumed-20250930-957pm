@@ -234,11 +234,14 @@ function MediaRow({
 export default function FeedComposerBar({
   pageMode = false,
   startExpanded = false,
+  requireMedia = false,
   onExternalClose,
   onReturnToNow,
 }: {
   pageMode?: boolean;
   startExpanded?: boolean;
+  /** Say Something requires a title attachment, but never a tracking action. */
+  requireMedia?: boolean;
   onExternalClose?: () => void;
   onReturnToNow?: () => void;
 }) {
@@ -773,6 +776,7 @@ export default function FeedComposerBar({
   const handleComposeSubmit = async ({ title, body, tag }: { title: string; body: string; tag: string }): Promise<boolean> => {
     if (!session?.access_token || isPosting) return false;
     const text = [title, body].map((s) => s.trim()).filter(Boolean).join("\n\n");
+    if (requireMedia && (!selectedMedia || !text)) return false;
     setIsPosting(true);
     const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "https://mahpgcogwpawvviapqza.supabase.co";
     try {
@@ -928,9 +932,9 @@ export default function FeedComposerBar({
             )}
 
             <RoomComposer
-              key={selectedMedia ? (selectedMedia.external_id || selectedMedia.id || 'media') : 'none'}
+              key={requireMedia ? 'say-something' : selectedMedia ? (selectedMedia.external_id || selectedMedia.id || 'media') : 'none'}
               tags={MEDIA_TAGS}
-              defaultTag={selectedMedia ? 'rate' : 'discussion'}
+              defaultTag={requireMedia ? 'discussion' : selectedMedia ? 'rate' : 'discussion'}
               compactTags
               hideTitle
               hideTags
@@ -940,11 +944,14 @@ export default function FeedComposerBar({
               onSubmit={handleComposeSubmit}
               canSubmit={({ title, body }) => {
                 const hasText = !!(title.trim() || body.trim());
+                if (requireMedia) return !!selectedMedia && hasText;
                 if (selectedMedia) return hasText || ratingValue > 0;
                 if (ratingValue > 0) return false;
                 return hasText;
               }}
-              footerExtra={<StarRater value={ratingValue} onChange={setRatingValue} />}
+              footerExtra={requireMedia
+                ? <p className="text-xs text-gray-500">{selectedMedia ? "Talk about it anytime — no need to finish it." : "Attach media to share what’s on your mind."}</p>
+                : <StarRater value={ratingValue} onChange={setRatingValue} />}
               renderExtra={() => {
                 return (
                   <>
