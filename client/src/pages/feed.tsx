@@ -15,7 +15,6 @@ import MediaCarousel from "@/components/media-carousel";
 import FeedHero from "@/components/feed-hero";
 import { DailyChallengeCard } from "@/components/daily-challenge-card";
 import { EntertainmentDNAStrip } from "@/components/entertainment-dna-strip";
-import { OnboardingResumePrompt } from "@/components/onboarding-resume-prompt";
 import CastApprovalCard from "@/components/cast-approval-card";
 
 import { LeaderboardGlimpse } from "@/components/leaderboard-glimpse";
@@ -9268,8 +9267,6 @@ export default function Feed() {
       <FeedIdentityZone isGuestMode={isGuestMode} />
 
       <div className="max-w-4xl mx-auto px-4 pt-4 pb-6" data-feed-content>
-        {!isGuestMode && <OnboardingResumePrompt userId={user?.id} />}
-
         {/* ── What's Happening ── */}
         {/* HIDDEN for now — soft-hidden via `false &&`. Change `false` back to remove the flag and restore. */}
         {false && whatHappeningPosts.length > 0 && (

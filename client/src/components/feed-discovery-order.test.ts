@@ -19,6 +19,13 @@ const composer = readFileSync(new URL("./feed-composer-bar.tsx", import.meta.url
 const styles = readFileSync(new URL("../index.css", import.meta.url), "utf8");
 const ratingHeader = readFileSync(new URL("./rating-card-header-controls.tsx", import.meta.url), "utf8");
 
+test("Chatter keeps DNA setup in the hero without a duplicate lower setup card", () => {
+  assert.doesNotMatch(feed, /OnboardingResumePrompt|onboarding-resume-prompt/);
+  assert.match(feed, /<FeedIdentityZone isGuestMode=\{isGuestMode\} \/>/);
+  assert.match(identityHero, /!dna\?\.label && \(\s*<DnaCompletionPrompt/);
+  assert.match(identityHero, /setLocation\("\/onboarding\?resume=dna"\)/);
+});
+
 test("DNA stays above the feed; trending and reviews lead only feed content", () => {
   const trendingHeading = feed.indexOf("<TopTrendingCarousel");
   const reviewHeading = feed.indexOf('data-testid="what-people-are-saying"');

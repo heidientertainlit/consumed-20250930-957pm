@@ -129,7 +129,7 @@ try {
   await page.getByRole("heading", { name: "Welcome back Heidi" }).waitFor();
   assert.equal(await page.getByTestId("feed-dna-title").count(), 0);
   assert.equal(await page.getByRole("button", { name: "Share DNA", exact: true }).count(), 0);
-  const completion = page.getByRole("button", { name: /Finish your Entertainment DNA™ Profile to unlock your full entertainment identity\. Start/ });
+  const completion = page.getByRole("button", { name: /Finish setting up your Entertainment DNA™ Profile to unlock your full entertainment identity\. Start/ });
   await completion.waitFor();
   for (const width of [320, 375, 390, 430, 768]) {
     await page.setViewportSize({ width, height: 1100 });
