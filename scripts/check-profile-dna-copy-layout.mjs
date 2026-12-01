@@ -9,7 +9,7 @@ import ts from "typescript";
 
 const source = readFileSync("client/src/pages/user-profile.tsx", "utf8");
 const parsed = ts.createSourceFile("profile.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-let description, heading, subtitle;
+let description, heading, subtitle, groupOpening;
 function visit(node) {
   if (ts.isFunctionDeclaration(node) && node.name?.text === "ExpandableProfileText") description = node.getText(parsed);
   if (ts.isJsxElement(node) && node.openingElement.tagName.getText(parsed) === "h2" && node.getText(parsed).includes("{archetypeName}")) {
@@ -18,17 +18,20 @@ function visit(node) {
   if (ts.isJsxElement(node) && node.openingElement.getText(parsed).includes('data-testid="dna-secondary-archetypes"')) {
     subtitle = node.getText(parsed);
   }
+  if (ts.isJsxElement(node) && node.openingElement.getText(parsed).includes('data-testid="dna-archetype-group"')) {
+    groupOpening = node.openingElement.getText(parsed);
+  }
   ts.forEachChild(node, visit);
 }
 visit(parsed);
-assert(description && heading && subtitle, "Use the production description, archetype and subtitle JSX");
+assert(description && heading && subtitle && groupOpening, "Use the production description, archetype and subtitle JSX");
 const compiled = await build({
   stdin: {
     contents: `import React,{useState} from "react";
       import {createRoot} from "react-dom/client";
       import {ChevronDown,ChevronUp,MessageCircle,Sparkles} from "lucide-react";
       ${description}
-      function Fixture({text,name}){const archetypeName=name;const names=["Comfort Rewatcher","Story Sharer"];return <>{${heading}}{${subtitle}}<ExpandableProfileText text={text} dark/></>;}
+      function Fixture({text,name}){const archetypeName=name;const names=name==="The Comfort Rewatcher"?["Theory Crafter","Story Sharer"]:["Comfort Rewatcher","Story Sharer"];return <>${groupOpening}{${heading}}{${subtitle}}</div><ExpandableProfileText text={text} dark/></>;}
       let root;
       window.mount=(text,name="The Theory Crafter")=>{
         root?.unmount();root=createRoot(document.getElementById("root"));
@@ -39,7 +42,7 @@ const compiled = await build({
   bundle: true, write: false, format: "iife", jsx: "automatic",
 });
 const css = await postcss([tailwindcss({
-  content: [{ raw: `${description}\n${heading}\n${subtitle}`, extension: "tsx" }],
+  content: [{ raw: `${description}\n${heading}\n${subtitle}\n${groupOpening}`, extension: "tsx" }],
 })]).process("@tailwind base;@tailwind utilities;", { from: undefined });
 const font = readFileSync("server/assets/Poppins-SemiBold.ttf").toString("base64");
 const browser = await chromium.launch({
@@ -75,9 +78,11 @@ try {
     assert(Math.abs(subtitleBox.y - titleBox.y - titleBox.height - 12) < 1, "Divider sits closely beneath the archetype");
     const divider = page.getByTestId("dna-secondary-archetypes");
     const dividerBox = await divider.boundingBox();
+    assert(Math.abs(dividerBox.x + dividerBox.width - titleBox.x - titleBox.width) < 1, "Divider ends at the end of the archetype title");
     assert(Math.abs(subtitleBox.x + subtitleBox.width / 2 - dividerBox.x - dividerBox.width / 2) < 1, "With shades of is centered");
     assert.equal(await divider.locator('span[aria-hidden="true"]').count(), 2, "Thin lines frame both sides of the divider");
     assert.equal(await page.getByText("with shades of", { exact: true }).evaluate(el => getComputedStyle(el).textTransform), "uppercase");
+    assert.equal(await page.getByText("with shades of", { exact: true }).evaluate(el => getComputedStyle(el).fontSize), "8px", "Divider caption is much smaller");
     const secondary = page.getByRole("list", { name: "Secondary archetypes" });
     assert.deepEqual(await secondary.getByRole("listitem").allTextContents(), ["Comfort Rewatcher", "Story Sharer"]);
     assert.equal(await secondary.getByRole("button").count(), 0, "Archetype labels are not pretend buttons");
@@ -88,9 +93,9 @@ try {
     assert(labels.every(label => label.radius > 20 && label.border === 1 && label.background !== "rgba(0, 0, 0, 0)"), "Secondary archetypes have subtle rounded backgrounds and outlines");
     assert(labels.every(label => label.x >= 0 && label.right <= width), "Labels fit without horizontal overflow");
     assert(labels.every(label => label.y > subtitleBox.y + subtitleBox.height), "Pills sit below the centered divider");
+    assert(Math.abs(labels[0].x - titleBox.x) < 1, "Pills align to the left edge of the title");
     assert.equal(await secondary.locator("svg.lucide-sparkles").count(), 1);
     assert.equal(await secondary.locator("svg.lucide-message-circle").count(), 1);
-    if (width >= 390) assert(Math.abs(labels[0].y - labels[1].y) < 1, "Both icon pills share one row when space permits");
     assert(await title.evaluate(el => el.getBoundingClientRect().height <= parseFloat(getComputedStyle(el).lineHeight) + 1), "Theory Crafter fits on one line");
     assert.equal(await readMore.evaluate(el => el.parentElement.tagName), "P", "Read more belongs to the same paragraph");
     assert.equal(await readMore.evaluate(el => getComputedStyle(el).display), "inline-flex");
@@ -113,6 +118,15 @@ try {
       await page.locator("main").screenshot({ path: process.env.PROFILE_DNA_COPY_SCREENSHOT });
     }
   }
+  await page.setViewportSize({ width: 390, height: 600 });
+  await page.evaluate(text => window.mount(text, "The Comfort Rewatcher"), text);
+  await page.getByRole("heading", { name: "The Comfort Rewatcher", exact: true }).waitFor();
+  const rewatcherBox = await page.getByRole("heading").boundingBox();
+  const rewatcherDivider = await page.getByTestId("dna-secondary-archetypes").boundingBox();
+  assert(Math.abs(rewatcherBox.x + rewatcherBox.width - rewatcherDivider.x - rewatcherDivider.width) < 1, "Right divider ends with Rewatcher");
+  const currentPills = await page.getByRole("listitem").evaluateAll(items => items.map(el => ({ x: el.getBoundingClientRect().x, y: el.getBoundingClientRect().y })));
+  assert(Math.abs(currentPills[0].x - rewatcherBox.x) < 1 && Math.abs(currentPills[0].y - currentPills[1].y) < 1, "Theory Crafter and Story Sharer stay left-aligned together");
+  if (process.env.PROFILE_DNA_COPY_SCREENSHOT) await page.locator("main").screenshot({ path: process.env.PROFILE_DNA_COPY_SCREENSHOT });
   await page.evaluate(() => window.mount("You thrive on mysteries."));
   await page.getByRole("heading").waitFor();
   await page.getByRole("button", { name: "Read More", exact: true }).click();

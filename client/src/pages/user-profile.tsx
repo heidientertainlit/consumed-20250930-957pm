@@ -3365,6 +3365,7 @@ export default function UserProfile() {
             )}
 
             {/* Full-width archetype */}
+            <div className="grid w-fit max-w-full" data-testid="dna-archetype-group">
             <div className="relative min-w-0">
               <div className="flex-1 min-w-0">
                 {dnaProfile ? (() => {
@@ -3407,13 +3408,13 @@ export default function UserProfile() {
               const fmtArch = (k: string) => k.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase());
               const names = (dnaProfile.secondary_archetypes as string[]).slice(0, 2).map(fmtArch);
               return (
-                <div className="relative mt-3" data-testid="dna-secondary-archetypes">
-                  <div className="mx-auto flex max-w-md items-center gap-3">
+                <div className="relative mt-3 min-w-0 [contain:inline-size]" data-testid="dna-secondary-archetypes">
+                  <div className="flex items-center gap-2">
                     <span className="h-px flex-1 bg-violet-300/40" aria-hidden="true" />
-                    <p className="shrink-0 text-[10px] italic uppercase tracking-[0.2em] text-violet-200/80">with shades of</p>
+                    <p className="shrink-0 text-[8px] italic uppercase tracking-[0.16em] text-violet-200/80">with shades of</p>
                     <span className="h-px flex-1 bg-violet-300/40" aria-hidden="true" />
                   </div>
-                  <ul className="mt-2 flex flex-wrap justify-center gap-2" aria-label="Secondary archetypes">
+                  <ul className="mt-2 flex flex-wrap justify-start gap-2" aria-label="Secondary archetypes">
                     {names.map((name) => (
                       <li key={name} className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-violet-200/25 bg-violet-400/15 px-3 py-1.5 text-xs font-medium leading-4 text-violet-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
                         {name === 'Story Sharer'
@@ -3426,6 +3427,7 @@ export default function UserProfile() {
                 </div>
               );
             })()}
+            </div>
 
             {/* DNA profile description — tease + dropdown */}
             {dnaProfile?.profile_text && (
