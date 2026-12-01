@@ -849,6 +849,81 @@ export default function FeedComposerBar({
     }
   };
 
+  const mediaAndScopeControls = (
+    <>
+      {/* Selected media chip */}
+      {selectedMedia && (
+        <div className={`mb-2 flex items-center gap-2 rounded-2xl p-2 ${postAddFollowUp ? "bg-white" : "bg-white border border-gray-200 shadow-sm"}`}>
+          {selectedMedia.image_url && (
+            <img src={selectedMedia.image_url} alt="" className="w-8 h-11 object-cover rounded flex-shrink-0" />
+          )}
+          <div className="flex-1 min-w-0">
+            <p className="text-xs font-semibold text-gray-800 truncate">{selectedMedia.title}</p>
+            <p className="text-[10px] text-gray-400">{typeLabel(selectedMedia.type)}{selectedMedia.year ? ` · ${selectedMedia.year}` : ""}</p>
+          </div>
+          {!postAddFollowUp && (
+            <button onClick={() => setSelectedMedia(null)} className="text-gray-300 hover:text-red-400 p-1">
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Season / episode pills (TV only, optional) */}
+      {selectedMedia?.type === "tv" && (isLoadingSeasons || seasons.length > 0) && (
+        <div className="mb-2 space-y-1.5">
+          {isLoadingSeasons ? (
+            <div className="flex items-center gap-2 text-xs text-gray-400 py-1">
+              <Loader2 className="animate-spin" size={12} /> Loading seasons…
+            </div>
+          ) : (
+            <div className="flex gap-1.5 overflow-x-auto scrollbar-hide pb-0.5">
+              <button type="button" onClick={() => setSelectedSeason(null)}
+                className={`shrink-0 px-3 py-1 rounded-full text-xs font-medium border transition-colors ${selectedSeason === null ? "bg-purple-600 border-purple-600 text-white" : "bg-white border-gray-200 text-gray-600"}`}>
+                Whole series
+              </button>
+              {seasons.map((se: any) => {
+                const n = se.seasonNumber ?? se.season_number;
+                return (
+                  <button key={n} type="button" onClick={() => setSelectedSeason(selectedSeason === n ? null : n)}
+                    className={`shrink-0 px-3 py-1 rounded-full text-xs font-medium border transition-colors ${selectedSeason === n ? "bg-purple-600 border-purple-600 text-white" : "bg-white border-gray-200 text-gray-600"}`}>
+                    Season {n}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {selectedSeason !== null && (
+            <div className="flex gap-1.5 overflow-x-auto scrollbar-hide pb-0.5">
+              {isLoadingEpisodes ? (
+                <div className="flex items-center gap-2 text-xs text-gray-400 py-1">
+                  <Loader2 className="animate-spin" size={12} /> Loading episodes…
+                </div>
+              ) : (
+                <>
+                  <button type="button" onClick={() => setSelectedEpisode(null)}
+                    className={`shrink-0 px-3 py-1 rounded-full text-xs font-medium border transition-colors ${selectedEpisode === null ? "bg-purple-100 border-purple-300 text-purple-700" : "bg-white border-gray-200 text-gray-600"}`}>
+                    All episodes
+                  </button>
+                  {episodes.map((ep: any) => {
+                    const n = ep.episodeNumber ?? ep.episode_number;
+                    return (
+                      <button key={n} type="button" onClick={() => setSelectedEpisode(selectedEpisode === n ? null : n)}
+                        title={ep.name || undefined}
+                        className={`shrink-0 px-3 py-1 rounded-full text-xs font-medium border transition-colors ${selectedEpisode === n ? "bg-purple-100 border-purple-300 text-purple-700" : "bg-white border-gray-200 text-gray-600"}`}>
+                        Ep {n}
+                      </button>
+                    );
+                  })}
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  );
+
   return (
     <>
       {/* Collapsed trigger — hidden when opened externally via startExpanded, and in
@@ -878,7 +953,7 @@ export default function FeedComposerBar({
           {/* ── Composer card (matches the media-detail composer) ── */}
           <div
             className={`absolute left-4 right-4 ${postAddFollowUp ? "max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-2xl bg-white shadow-xl" : ""}`}
-            style={postAddFollowUp ? { top: "1rem", maxHeight: "calc(100dvh - 2rem)" } : { top: "16%" }}
+            style={postAddFollowUp ? { top: "50%", transform: "translateY(-50%)", maxHeight: "calc(100dvh - 2rem)" } : { top: "16%" }}
             data-testid={postAddFollowUp ? "post-add-conversation-panel" : undefined}
           >
             <div className="flex items-center justify-end mb-2 px-1">
@@ -899,83 +974,14 @@ export default function FeedComposerBar({
                   type="button"
                   onClick={() => resetForm()}
                   disabled={isPosting}
-                  className="shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold text-gray-600 transition-colors hover:bg-gray-100 disabled:opacity-40"
+                  className="shrink-0 rounded-full border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm font-semibold text-gray-600 transition-colors hover:bg-gray-100 disabled:opacity-40"
                 >
                   Not now
                 </button>
               </div>
             )}
 
-            {/* Selected media chip */}
-            {selectedMedia && (
-              <div className={`mb-2 flex items-center gap-2 rounded-2xl p-2 ${postAddFollowUp ? "bg-white" : "bg-white border border-gray-200 shadow-sm"}`}>
-                {selectedMedia.image_url && (
-                  <img src={selectedMedia.image_url} alt="" className="w-8 h-11 object-cover rounded flex-shrink-0" />
-                )}
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-semibold text-gray-800 truncate">{selectedMedia.title}</p>
-                  <p className="text-[10px] text-gray-400">{typeLabel(selectedMedia.type)}{selectedMedia.year ? ` · ${selectedMedia.year}` : ""}</p>
-                </div>
-                {!postAddFollowUp && (
-                  <button onClick={() => setSelectedMedia(null)} className="text-gray-300 hover:text-red-400 p-1">
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-            )}
-
-            {/* Season / episode pills (TV only, optional) */}
-            {selectedMedia?.type === "tv" && (isLoadingSeasons || seasons.length > 0) && (
-              <div className="mb-2 space-y-1.5">
-                {isLoadingSeasons ? (
-                  <div className="flex items-center gap-2 text-xs text-gray-400 py-1">
-                    <Loader2 className="animate-spin" size={12} /> Loading seasons…
-                  </div>
-                ) : (
-                  <div className="flex gap-1.5 overflow-x-auto scrollbar-hide pb-0.5">
-                    <button type="button" onClick={() => setSelectedSeason(null)}
-                      className={`shrink-0 px-3 py-1 rounded-full text-xs font-medium border transition-colors ${selectedSeason === null ? "bg-purple-600 border-purple-600 text-white" : "bg-white border-gray-200 text-gray-600"}`}>
-                      Whole series
-                    </button>
-                    {seasons.map((se: any) => {
-                      const n = se.seasonNumber ?? se.season_number;
-                      return (
-                        <button key={n} type="button" onClick={() => setSelectedSeason(selectedSeason === n ? null : n)}
-                          className={`shrink-0 px-3 py-1 rounded-full text-xs font-medium border transition-colors ${selectedSeason === n ? "bg-purple-600 border-purple-600 text-white" : "bg-white border-gray-200 text-gray-600"}`}>
-                          Season {n}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-                {selectedSeason !== null && (
-                  <div className="flex gap-1.5 overflow-x-auto scrollbar-hide pb-0.5">
-                    {isLoadingEpisodes ? (
-                      <div className="flex items-center gap-2 text-xs text-gray-400 py-1">
-                        <Loader2 className="animate-spin" size={12} /> Loading episodes…
-                      </div>
-                    ) : (
-                      <>
-                        <button type="button" onClick={() => setSelectedEpisode(null)}
-                          className={`shrink-0 px-3 py-1 rounded-full text-xs font-medium border transition-colors ${selectedEpisode === null ? "bg-purple-100 border-purple-300 text-purple-700" : "bg-white border-gray-200 text-gray-600"}`}>
-                          All episodes
-                        </button>
-                        {episodes.map((ep: any) => {
-                          const n = ep.episodeNumber ?? ep.episode_number;
-                          return (
-                            <button key={n} type="button" onClick={() => setSelectedEpisode(selectedEpisode === n ? null : n)}
-                              title={ep.name || undefined}
-                              className={`shrink-0 px-3 py-1 rounded-full text-xs font-medium border transition-colors ${selectedEpisode === n ? "bg-purple-100 border-purple-300 text-purple-700" : "bg-white border-gray-200 text-gray-600"}`}>
-                              Ep {n}
-                            </button>
-                          );
-                        })}
-                      </>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
+            {!postAddFollowUp && mediaAndScopeControls}
 
             <RoomComposer
               key={requireMedia ? 'say-something' : selectedMedia ? (selectedMedia.external_id || selectedMedia.id || 'media') : 'none'}
@@ -1015,6 +1021,7 @@ export default function FeedComposerBar({
               renderExtra={() => {
                 return (
                   <>
+                    {postAddFollowUp && mediaAndScopeControls}
                     {/* ── Add media (inline search, inside the composer) ── */}
                     {!selectedMedia && !postAddFollowUp && (
                       <div className="mt-3">

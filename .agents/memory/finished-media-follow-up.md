@@ -25,10 +25,14 @@ to Finished, not to these conversation-only follow-ups.
 
 Keep the conversation follow-up on one solid white surface, including the media
 and TV scope controls. Its top invitation is “Want to say anything about it?”
-with Not now alongside, not down by Post.
+with Not now alongside as a visibly bordered, light-filled button, not down by
+Post. Center the panel vertically on mobile. Writing comes before the selected
+media and whole-series/season/episode controls, with spoilers and Post last.
 
 **Why:** The user wanted the optional invitation and skip together, and disliked
 seeing the underlying page through the gaps behind the show and series controls.
+They then asked to bring the writing above those controls and move the panel
+into the middle of the phone screen.
 
 Use the same bouncing purple Now happy face and unboxed dark page overlay across
 **all add-media flows**, with **“Logged!”** except **Finished shows “Consumed”
