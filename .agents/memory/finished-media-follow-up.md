@@ -1,9 +1,27 @@
 ---
 name: Post-add feedback and Finished reactions
-description: Finished quick-add opens the shared optional review after Consumed; other saves keep brief acknowledgments.
+description: Individual quick-adds offer optional conversation after saving; Finished retains its shared review.
 ---
 
 ## Current post-add policy
+
+Individual poster/list-picker adds to Currently, Want To, Did Not Finish, or
+Favorites save first, then offer the same simple Say Something composer with
+the saved media attached, Contains spoilers, Post, and Not now. No second list
+picker or rating in this conversation follow-up. Closing/skipping leaves the
+library save intact; posting is separate and never marks it Finished.
+Do not suppress this opportunity merely because the person rated the title
+before. Batches, imports, and saves already containing review text stay
+acknowledgment-only. Finished retains the existing optional rating/review flow.
+
+**Why:** The user approved trying a simple follow-up because people need to
+talk about things they are currently consuming, planning to consume, or love,
+without having to finish them. This supersedes the earlier Finished-only scope.
+
+**How to apply:** Reuse the existing media-attached conversation composer;
+never infer completion from a conversation or make a library save depend on
+posting. The historical Finished-specific presentation below still applies
+to Finished, not to these conversation-only follow-ups.
 
 Use the same bouncing purple Now happy face and unboxed dark page overlay across
 **all add-media flows**, with **“Logged!”** except **Finished shows “Consumed”
@@ -19,7 +37,7 @@ Consumed/Added to Finished/DNA strip at the top. The selected Finished row
 already communicates where the item was saved. Include **Not now**;
 skipping leaves Finished saved. Do not track it again or repeat the prompt after
 the person has already supplied a rating/review.
-Other destinations, batches, imports, and saves that already included a
+Batches, imports, and saves that already included a
 rating/review retain acknowledgment-only behavior. Do not add automatic
 recommendation, sharing, or progress dialogs.
 
@@ -190,6 +208,8 @@ For scoped completion, the user leaned toward marking only the selected season f
 
 **Why:** They want season/series/book/podcast scope choices to represent what was actually consumed, not merely change the reaction label.
 
-**Why:** The user wants people to say what they thought, not merely leave stars, and explicitly limited this change to Finished rather than all lists.
+**Why:** The user originally limited the rating/review form to Finished.
+The current conversation-only follow-up approval above supersedes that older
+destination restriction without extending this full rating/review form.
 
-**How to apply:** Preserve other lists' behavior and public posting behavior without restoring the removed explanatory copy. Keep both user-identified entry paths consistent; do not rewrite unrelated Currently Consuming flows. Never create real posts or library entries merely to verify the dialog.
+**How to apply:** Keep public posting behavior without restoring the removed explanatory copy. Keep both user-identified entry paths consistent; do not rewrite unrelated Currently Consuming flows. Never create real posts or library entries merely to verify the dialog.

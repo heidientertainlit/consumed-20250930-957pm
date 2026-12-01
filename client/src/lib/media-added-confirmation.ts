@@ -2,6 +2,9 @@ export interface FinishedReviewRequest {
   userId: string;
   listItemId: string;
   hasSavedReview?: boolean;
+  /** Other system lists offer a conversation, not another tracking form. */
+  conversationOnly?: boolean;
+  listName?: string;
   media: {
     title: string;
     type: string;
@@ -18,7 +21,7 @@ export interface MediaAddedInput {
   title?: string;
   listName?: string;
   count?: number;
-  /** Only the already-saved poster + → Finished path opts into a review. */
+  /** Already-saved individual additions may opt into a review or conversation. */
   finishedReview?: FinishedReviewRequest;
 }
 
@@ -58,10 +61,12 @@ export function showMediaAdded(input: MediaAddedInput) {
     /^[\da-f]{8}-[\da-f-]{27}$/i.test(rawList)
     ? undefined : labels[rawList.toLowerCase()] || rawList;
   const id = ++sequence;
-  if (count === 1 && listName === "Finished" && input.finishedReview && !input.finishedReview.hasSavedReview) {
+  const conversationDestination = input.finishedReview?.conversationOnly &&
+    ["Currently", "Want To", "Did Not Finish", "Favorites"].includes(listName || "");
+  if (count === 1 && (listName === "Finished" || conversationDestination) && input.finishedReview && !input.finishedReview.hasSavedReview) {
     // The form owns the confirmation now: no separate stamp/backdrop or timer.
     notice = null;
-    finishedReview = { ...input.finishedReview, id };
+    finishedReview = { ...input.finishedReview, listName, conversationOnly: listName !== "Finished", id };
   } else {
     notice = { ...input, listName, count, id };
   }

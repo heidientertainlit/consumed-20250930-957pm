@@ -235,6 +235,8 @@ export default function FeedComposerBar({
   pageMode = false,
   startExpanded = false,
   requireMedia = false,
+  initialAttachedMedia,
+  postAddFollowUp = false,
   onExternalClose,
   onReturnToNow,
 }: {
@@ -242,6 +244,10 @@ export default function FeedComposerBar({
   startExpanded?: boolean;
   /** Say Something requires a title attachment, but never a tracking action. */
   requireMedia?: boolean;
+  /** Media already saved to the library, attached for a conversation-only follow-up. */
+  initialAttachedMedia?: any;
+  /** Locks the saved attachment and adds the lightweight spoiler/dismiss controls. */
+  postAddFollowUp?: boolean;
   onExternalClose?: () => void;
   onReturnToNow?: () => void;
 }) {
@@ -262,12 +268,18 @@ export default function FeedComposerBar({
   const [inlineSearchOpen, setInlineSearchOpen] = useState(false);
   const [ratingValue, setRatingValue] = useState(0);
   const [hoverRating, setHoverRating] = useState(0);
-  const [selectedMedia, setSelectedMedia] = useState<any>(null);
+  const [selectedMedia, setSelectedMedia] = useState<any>(() => initialAttachedMedia ? {
+    ...initialAttachedMedia,
+    image_url: initialAttachedMedia.image_url || initialAttachedMedia.image || "",
+  } : null);
   const [trackSheetMedia, setTrackSheetMedia] = useState<QuickTrackMedia | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [isPosting, setIsPosting] = useState(false);
+  const postingRef = useRef(false);
+  const [containsSpoilers, setContainsSpoilers] = useState(false);
+  const [postError, setPostError] = useState<string | null>(null);
   const [mediaFilter, setMediaFilter] = useState<MediaFilter>("all");
   const [correctedQuery, setCorrectedQuery] = useState<string | null>(null);
   // Season/episode picker (TV only, optional)
@@ -531,10 +543,13 @@ export default function FeedComposerBar({
     }
   };
 
-  const resetForm = () => {
+  const resetForm = (force = false) => {
+    if (postAddFollowUp && postingRef.current && !force) return;
     setRatingValue(0);
     setHoverRating(0);
-    setSelectedMedia(null);
+    if (!postAddFollowUp) setSelectedMedia(null);
+    setContainsSpoilers(false);
+    setPostError(null);
     setSearchQuery("");
     setSearchResults([]);
     setMediaFilter("all");
@@ -774,10 +789,12 @@ export default function FeedComposerBar({
   } : {};
 
   const handleComposeSubmit = async ({ title, body, tag }: { title: string; body: string; tag: string }): Promise<boolean> => {
-    if (!session?.access_token || isPosting) return false;
+    if (!session?.access_token || postingRef.current) return false;
     const text = [title, body].map((s) => s.trim()).filter(Boolean).join("\n\n");
     if (requireMedia && (!selectedMedia || !text)) return false;
+    postingRef.current = true;
     setIsPosting(true);
+    setPostError(null);
     const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "https://mahpgcogwpawvviapqza.supabase.co";
     try {
       if (tag === "rate") {
@@ -806,20 +823,28 @@ export default function FeedComposerBar({
         const res = await fetch(`${supabaseUrl}/functions/v1/inline-post`, {
           method: "POST",
           headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ content: text, type: tag || "thought", visibility: "public", ...buildMediaFields() }),
+          body: JSON.stringify({
+            content: text,
+            type: tag || "thought",
+            visibility: "public",
+            ...(postAddFollowUp ? { contains_spoilers: containsSpoilers } : {}),
+            ...buildMediaFields(),
+          }),
         });
         if (!res.ok) throw new Error("Failed to post");
-        toast({ title: "Posted!" });
+        if (!postAddFollowUp) toast({ title: "Posted!" });
       }
       setTimeout(() => queryClient.refetchQueries({ queryKey: ["social-feed"] }), 800);
       setRatingValue(0);
       setHoverRating(0);
-      resetForm();
+      resetForm(true);
       return true;
     } catch (err: any) {
-      toast({ title: "Something went wrong", description: err.message || "Please try again.", variant: "destructive" });
+      if (postAddFollowUp) setPostError(err.message || "Something went wrong. Please try again.");
+      else toast({ title: "Something went wrong", description: err.message || "Please try again.", variant: "destructive" });
       return false;
     } finally {
+      postingRef.current = false;
       setIsPosting(false);
     }
   };
@@ -848,15 +873,16 @@ export default function FeedComposerBar({
             </div>
           )}
           {/* Dimmed backdrop */}
-          <div className="absolute inset-0 bg-black/65" onClick={resetForm} />
+          <div className="absolute inset-0 bg-black/65" onClick={() => resetForm()} />
 
           {/* ── Composer card (matches the media-detail composer) ── */}
           <div className="absolute left-4 right-4" style={{ top: '16%' }}>
             <div className="flex items-center justify-end mb-2 px-1">
               <button
-                onClick={resetForm}
+                onClick={() => resetForm()}
+                disabled={postAddFollowUp && isPosting}
                 aria-label="Close"
-                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors"
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors disabled:opacity-40"
               >
                 <X size={18} className="text-white" />
               </button>
@@ -872,9 +898,11 @@ export default function FeedComposerBar({
                   <p className="text-xs font-semibold text-gray-800 truncate">{selectedMedia.title}</p>
                   <p className="text-[10px] text-gray-400">{typeLabel(selectedMedia.type)}{selectedMedia.year ? ` · ${selectedMedia.year}` : ""}</p>
                 </div>
-                <button onClick={() => setSelectedMedia(null)} className="text-gray-300 hover:text-red-400 p-1">
-                  <X className="w-3.5 h-3.5" />
-                </button>
+                {!postAddFollowUp && (
+                  <button onClick={() => setSelectedMedia(null)} className="text-gray-300 hover:text-red-400 p-1">
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
             )}
 
@@ -935,12 +963,12 @@ export default function FeedComposerBar({
               key={requireMedia ? 'say-something' : selectedMedia ? (selectedMedia.external_id || selectedMedia.id || 'media') : 'none'}
               tags={MEDIA_TAGS}
               defaultTag={requireMedia ? 'discussion' : selectedMedia ? 'rate' : 'discussion'}
+              bodyPlaceholder={postAddFollowUp ? "Say something..." : "What do you think?"}
               compactTags
               hideTitle
               hideTags
               bodyRows={7}
               posting={isPosting}
-              bodyPlaceholder="What do you think?"
               onSubmit={handleComposeSubmit}
               canSubmit={({ title, body }) => {
                 const hasText = !!(title.trim() || body.trim());
@@ -950,13 +978,35 @@ export default function FeedComposerBar({
                 return hasText;
               }}
               footerExtra={requireMedia
-                ? <p className="text-xs text-gray-500">{selectedMedia ? "Talk about it anytime — no need to finish it." : "Attach media to share what’s on your mind."}</p>
+                ? postAddFollowUp ? (
+                  <>
+                    <label className="inline-flex items-center gap-2 text-xs text-gray-600 mr-auto">
+                      <input
+                        type="checkbox"
+                        checked={containsSpoilers}
+                        onChange={(event) => setContainsSpoilers(event.target.checked)}
+                        disabled={isPosting}
+                        className="h-4 w-4 rounded border-gray-300 accent-purple-600"
+                      />
+                      Contains spoilers
+                    </label>
+                    {postError && <p role="alert" className="w-full text-xs text-red-600">{postError}</p>}
+                    <button
+                      type="button"
+                      onClick={() => resetForm()}
+                      disabled={isPosting}
+                      className="inline-flex items-center justify-center rounded-full px-4 py-2 text-[14px] font-semibold text-gray-600 transition-colors hover:bg-gray-100 disabled:opacity-40"
+                    >
+                      Not now
+                    </button>
+                  </>
+                ) : <p className="text-xs text-gray-500">{selectedMedia ? "Talk about it anytime — no need to finish it." : "Attach media to share what’s on your mind."}</p>
                 : <StarRater value={ratingValue} onChange={setRatingValue} />}
               renderExtra={() => {
                 return (
                   <>
                     {/* ── Add media (inline search, inside the composer) ── */}
-                    {!selectedMedia && (
+                    {!selectedMedia && !postAddFollowUp && (
                       <div className="mt-3">
                         {!inlineSearchOpen ? (
                           <button

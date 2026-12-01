@@ -242,8 +242,7 @@ export function QuickAddListSheet({ isOpen, onClose, media, elevated }: QuickAdd
       for (const key of ['user-lists-with-media', 'lists-containing-media', 'social-feed', 'feed']) {
         queryClient.invalidateQueries({ queryKey: [key] });
       }
-      const opensCombinedReview = listName.trim().toLowerCase() === 'finished' &&
-        !!savedItem?.id && !!effectiveMedia.externalId &&
+      const opensCombinedReview = !!savedItem?.id && !!effectiveMedia.externalId &&
         !/(^|\n)Review(?: \(contains spoilers\))?: /.test(savedItem.notes || "");
       // Remove the picker portal immediately when the combined form takes
       // over, rather than leaving its exit overlay above the usable form.
@@ -251,10 +250,12 @@ export function QuickAddListSheet({ isOpen, onClose, media, elevated }: QuickAdd
       showMediaAdded({
         title: effectiveMedia.title,
         listName,
-        ...(listName.trim().toLowerCase() === 'finished' && savedItem?.id && effectiveMedia.externalId ? {
+        ...(savedItem?.id && effectiveMedia.externalId ? {
           finishedReview: {
             userId: session.user.id,
             listItemId: savedItem.id,
+            conversationOnly: listName.trim().toLowerCase() !== 'finished',
+            listName,
             hasSavedReview: /(^|\n)Review(?: \(contains spoilers\))?: /.test(savedItem.notes || ""),
             media: {
               title: effectiveMedia.title, type: effectiveMedia.mediaType,

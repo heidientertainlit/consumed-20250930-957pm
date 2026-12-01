@@ -75,6 +75,36 @@ test("a newer save supersedes the older combined review without stale navigation
   assert.equal(getFinishedReview(), null);
 });
 
+test("individual saves to other system lists offer one optional conversation with their saved media", () => {
+  for (const listName of ["Currently", "Want To", "Did Not Finish", "Favorites", "queue", "dnf"]) {
+    showMediaAdded({ listName, finishedReview: { ...reviewRequest, conversationOnly: true } });
+    const request = getFinishedReview()!;
+    assert.equal(request.conversationOnly, true);
+    assert.equal(request.media.external_id, "123");
+    assert.equal(request.listItemId, "saved-item");
+    assert.equal(getMediaAddedNotice(), null);
+    let returns = 0;
+    assert.equal(deferReturnUntilFinishedReview(() => returns++), true);
+    dismissFinishedReview(request.id);
+    dismissFinishedReview(request.id);
+    assert.equal(returns, 1);
+    assert.equal(getFinishedReview(), null);
+  }
+});
+
+test("imports, batches, existing reactions and unsupported lists do not open conversation follow-ups", () => {
+  for (const input of [
+    { listName: "Currently", count: 2, finishedReview: { ...reviewRequest, conversationOnly: true } },
+    { listName: "Currently", finishedReview: { ...reviewRequest, conversationOnly: true, hasSavedReview: true } },
+    { listName: "Custom", finishedReview: { ...reviewRequest, conversationOnly: true } },
+    { listName: "Currently", count: 1 },
+  ]) {
+    showMediaAdded(input);
+    assert.equal(getFinishedReview(), null);
+    dismissMediaAdded(getMediaAddedNotice()!.id);
+  }
+});
+
 test("batch confirmation excludes empty or invalid batches", () => {
   for (const count of [0, -1, 1.5, Infinity, NaN]) showMediaAdded({ count });
   assert.equal(getMediaAddedNotice(), null);

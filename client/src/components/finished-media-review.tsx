@@ -8,6 +8,7 @@ import { hasExistingFinishedReaction } from "@/lib/save-finished-review";
 import { supabase } from "@/lib/supabase";
 import { createPortal } from "react-dom";
 import { FinishedReviewCompletion } from "./finished-review-completion";
+import FeedComposerBar from "./feed-composer-bar";
 
 /** Stable authenticated host: returning from Add must not lose the saved title. */
 export function FinishedMediaReview() {
@@ -21,13 +22,20 @@ export function FinishedMediaReview() {
       dismissFinishedReview(request.id);
       return;
     }
+    // A prior rating must not stop someone talking about a favorite or a
+    // title they're still consuming. The save producer excludes text already
+    // supplied with this addition; Finished keeps its existing review gate.
+    if (request.conversationOnly) {
+      setEligibleId(request.id);
+      return;
+    }
     let active = true;
     setEligibleId(null);
     const skipReview = () => {
       // Already-reviewed/uncheckable titles still get confirmation, but never
       // a second review. Settle the source-page return before showing feedback.
       dismissFinishedReview(request.id);
-      showMediaAdded({ title: request.media.title, listName: "Finished" });
+      showMediaAdded({ title: request.media.title, listName: request.listName || "Finished" });
     };
     void (async () => {
       try {
@@ -54,6 +62,18 @@ export function FinishedMediaReview() {
     );
   }
   if (!request || session?.user?.id !== request.userId || eligibleId !== request.id) return null;
+  if (request.conversationOnly) {
+    return (
+      <FeedComposerBar
+        key={request.id}
+        startExpanded
+        requireMedia
+        initialAttachedMedia={request.media}
+        postAddFollowUp
+        onExternalClose={() => dismissFinishedReview(request.id)}
+      />
+    );
+  }
   return (
     <QuickTrackSheet
       key={request.id}
