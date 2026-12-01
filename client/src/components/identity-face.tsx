@@ -7,31 +7,36 @@ export function IdentityFace({
 }: {
   size?: number;
   className?: string;
-  variant?: "filled" | "outline";
+  variant?: "filled" | "outline" | "frameless";
   content?: React.ReactNode;
 }) {
   const isOutline = variant === "outline";
+  const isFrameless = variant === "frameless";
 
   return (
     <div className={`relative flex-shrink-0 ${className}`} style={{ width: size, height: size }}>
-      <div
-        className="absolute inset-0 rounded-full"
-        style={{
-          background: isOutline
-            ? "radial-gradient(circle, rgba(168,85,247,0.15), transparent 72%)"
-            : "radial-gradient(circle, rgba(168,85,247,0.35), transparent 72%)",
-        }}
-      />
-      <div
-        className="absolute inset-0 rounded-full"
-        style={{
-          border: isOutline ? "2px solid rgba(192,132,252,0.8)" : "2px solid rgba(168,85,247,0.55)",
-          boxShadow: isOutline
-            ? "0 0 22px rgba(168,85,247,0.55), inset 0 0 12px rgba(168,85,247,0.08)"
-            : "0 0 22px rgba(168,85,247,0.5), inset 0 0 22px rgba(168,85,247,0.22)",
-          background: isOutline ? "rgba(24,15,45,0.12)" : "radial-gradient(circle at 50% 38%, rgba(64,44,98,0.6), rgba(20,15,35,0.85))",
-        }}
-      />
+      {!isFrameless && (
+        <>
+          <div
+            className="absolute inset-0 rounded-full"
+            style={{
+              background: isOutline
+                ? "radial-gradient(circle, rgba(168,85,247,0.15), transparent 72%)"
+                : "radial-gradient(circle, rgba(168,85,247,0.35), transparent 72%)",
+            }}
+          />
+          <div
+            className="absolute inset-0 rounded-full"
+            style={{
+              border: isOutline ? "2px solid rgba(192,132,252,0.8)" : "2px solid rgba(168,85,247,0.55)",
+              boxShadow: isOutline
+                ? "0 0 22px rgba(168,85,247,0.55), inset 0 0 12px rgba(168,85,247,0.08)"
+                : "0 0 22px rgba(168,85,247,0.5), inset 0 0 22px rgba(168,85,247,0.22)",
+              background: isOutline ? "rgba(24,15,45,0.12)" : "radial-gradient(circle at 50% 38%, rgba(64,44,98,0.6), rgba(20,15,35,0.85))",
+            }}
+          />
+        </>
+      )}
       {content ? (
         <div
           className="absolute inset-0 grid place-items-center"

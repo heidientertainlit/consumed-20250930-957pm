@@ -461,18 +461,15 @@ export function QuickTrackSheet({ isOpen, onClose, initialStep = "search", initi
 
   const ratingControl = (
     <div>
-      <p className="text-sm font-semibold text-gray-700">
-        Add a rating?
-      </p>
       <div className="mt-1.5">
-        <StarRatingControl value={rating} onChange={setRating} disabled={isSaving} />
+        <StarRatingControl value={rating} onChange={setRating} disabled={isSaving} label="Add a rating?" />
       </div>
     </div>
   );
 
   const reactionControl = (
     <div>
-      <label htmlFor={finishedReview ? "finished-review-reaction" : "quick-track-take"} className="block text-sm font-semibold text-gray-700 mb-2">
+      <label htmlFor={finishedReview ? "finished-review-reaction" : "quick-track-take"} className="sr-only">
         Want to say something?
       </label>
       <textarea
@@ -692,26 +689,21 @@ export function QuickTrackSheet({ isOpen, onClose, initialStep = "search", initi
         {step === "compose" && selectedMedia && (
           <>
             {finishedReview ? (
-              <div data-testid="finished-review-header" className="relative flex shrink-0 items-center gap-3 bg-[linear-gradient(155deg,#302452_0%,#1c1630_100%)] px-4 py-4 pr-12 text-white sm:gap-4 sm:px-6 sm:py-[18px]">
+              <div data-testid="finished-review-header" className="relative flex shrink-0 items-center justify-end gap-2 bg-white px-4 py-2.5 text-gray-500">
                 <div className="relative shrink-0" data-testid="finished-review-face" aria-hidden="true">
-                  <IdentityFace size={60} />
+                  <IdentityFace size={32} variant="frameless" />
                   <svg
                     aria-hidden="true"
                     data-testid="finished-review-comment-bubble"
                     viewBox="0 0 32 30"
-                    className="absolute -bottom-1 -right-2 h-7 w-7"
-                    style={{ filter: "drop-shadow(0 0 4px rgba(192,132,252,0.9))" }}
+                    className="absolute -right-1.5 -top-1 h-4 w-4"
                   >
-                    <path d="M5 4.5h19a3.5 3.5 0 0 1 3.5 3.5v9a3.5 3.5 0 0 1-3.5 3.5h-8l-6.5 5v-5h-4A3.5 3.5 0 0 1 2 17V8a3.5 3.5 0 0 1 3-3.5Z" fill="#302452" stroke="#c084fc" strokeWidth="2" strokeLinejoin="round" />
-                    <path d="M8 12h.1M14 12h.1M20 12h.1" stroke="#c084fc" strokeWidth="2.5" strokeLinecap="round" />
+                    <path d="M7 4.5h17a3.5 3.5 0 0 1 3.5 3.5v8a3.5 3.5 0 0 1-3.5 3.5h-7l-6 4v-4H7A3.5 3.5 0 0 1 3.5 16V8A3.5 3.5 0 0 1 7 4.5Z" fill="white" stroke="#8b5cf6" strokeWidth="2" strokeLinejoin="round" />
+                    <path d="M9 12h.1M15 12h.1M21 12h.1" stroke="#8b5cf6" strokeWidth="2" strokeLinecap="round" />
                   </svg>
                 </div>
-                <div className="min-w-0">
-                  <h2 className="text-[clamp(1.3rem,6vw,1.75rem)] font-semibold leading-[1.08] tracking-[-0.04em] text-white" data-testid="finished-review-reminder">Okay, let's hear it.</h2>
-                  <p className="mt-1 text-sm font-medium text-[#dec9ff] sm:text-base">You've got thoughts.</p>
-                </div>
                 <button type="button" aria-label="Close Track" onClick={handleClose} disabled={isSaving}
-                  className="absolute right-2 top-2 rounded-full p-2 text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-40 sm:right-3 sm:top-3">
+                  className="rounded-full p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-800 disabled:opacity-40">
                   <X size={20} />
                 </button>
               </div>

@@ -108,15 +108,18 @@ entry intact, and omitting stars must not delete an existing rating.
 Keep the implementation shared, but give the Finished follow-up a rounded
 white dialog with a nearly opaque black backdrop, narrow phone margins, and a
 centered, content-sized layout. Keep it slightly shorter rather than narrower.
-Use the app's existing darker purple header, not bright medium purple, and match
-Save to the Now-page Add Media button. Do not restore the inner reaction box.
-The purple header contains large white **“Okay, let's hear it.”**
-and smaller lavender **“You've got thoughts.”**, alongside the exact Now-page
-happy face and a matching outlined comment bubble, not an emoji or substitute
-smiley. Preserve the existing face's appearance on Now.
-Put a compact, open paragraph-style **Want to say something?** writing area
-with **Say something...** placeholder above **Add a rating?**. Do not append
-“(optional)” to either prompt; their question wording conveys optionality.
+Match Save to the Now-page Add Media button. Do not restore the inner reaction box.
+Keep the Finished review white and simple, without the purple banner or
+“Okay, let's hear it.” / “You've got thoughts.” instructions. Use only a small
+unboxed existing smiley with no circular frame and a tiny outlined conversation
+bubble at its upper right. Preserve the face's appearance elsewhere.
+Put a compact, open paragraph-style writing area with **Say something...**
+placeholder above the stars. No visible writing/rating headings or “(optional)”
+suffixes; keep programmatic accessible labels.
+
+**Why:** After seeing the full dialog, the user approved removing the large
+header and repeated instructions to match the simplified composer. This
+supersedes the earlier purple-header and question-label preferences below.
 The default movie and TV review should fit without scrolling on a typical phone;
 retain scrolling for short screens, the keyboard, or expanded list choices.
 Move poster/title/year and TV scope below the reaction, near Add to a list.
@@ -125,7 +128,7 @@ follow-up only. Its order is **writing → rating → media/scope → list → S
 The selected list starts as Finished, with
 **Change** expanding the existing list choices; apply changes only on Save.
 Share to NOW is positive wording (checked means sharing on), followed by Save
-and Not now. The normal shared form also uses writing before rating with these prompts.
+and Not now. The normal shared form also uses writing before rating without visible field headings.
 
 **Why:** The user explicitly asked to move writing above stars and replace “Your reaction” and “Your rating (optional)” with cleaner question prompts.
 
