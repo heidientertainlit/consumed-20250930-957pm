@@ -114,17 +114,20 @@ The purple header contains large white **“Okay, let's hear it.”**
 and smaller lavender **“You've got thoughts.”**, alongside the exact Now-page
 happy face and a matching outlined comment bubble, not an emoji or substitute
 smiley. Preserve the existing face's appearance on Now.
-Put **Your rating (optional)** above a compact,
-open paragraph-style **Your reaction (optional)** writing area, not a gray box.
+Put a compact, open paragraph-style **Want to say something?** writing area
+with **Say something...** placeholder above **Add a rating?**. Do not append
+“(optional)” to either prompt; their question wording conveys optionality.
 The default movie and TV review should fit without scrolling on a typical phone;
 retain scrolling for short screens, the keyboard, or expanded list choices.
 Move poster/title/year and TV scope below the reaction, near Add to a list.
 Use subtle season/episode dropdowns rather than prominent pills in this
-follow-up only. Its order is **rating → reaction → media/scope → list → Share to NOW**.
+follow-up only. Its order is **writing → rating → media/scope → list → Share to NOW**.
 The selected list starts as Finished, with
 **Change** expanding the existing list choices; apply changes only on Save.
 Share to NOW is positive wording (checked means sharing on), followed by Save
-and Not now. Keep normal, non-follow-up forms' existing order and labels.
+and Not now. The normal shared form also uses writing before rating with these prompts.
+
+**Why:** The user explicitly asked to move writing above stars and replace “Your reaction” and “Your rating (optional)” with cleaner question prompts.
 
 **Why:** The user wants the screen to focus on writing rather than aggressive
 tracking controls, explicitly moving “the black doves, seasons & episodes down

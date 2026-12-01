@@ -462,7 +462,7 @@ export function QuickTrackSheet({ isOpen, onClose, initialStep = "search", initi
   const ratingControl = (
     <div>
       <p className="text-sm font-semibold text-gray-700">
-        {finishedReview ? "Your rating" : "What would you rate it?"} <span className="text-gray-400 font-normal">(optional)</span>
+        Add a rating?
       </p>
       <div className="mt-1.5">
         <StarRatingControl value={rating} onChange={setRating} disabled={isSaving} />
@@ -473,14 +473,14 @@ export function QuickTrackSheet({ isOpen, onClose, initialStep = "search", initi
   const reactionControl = (
     <div>
       <label htmlFor={finishedReview ? "finished-review-reaction" : "quick-track-take"} className="block text-sm font-semibold text-gray-700 mb-2">
-        {finishedReview ? "Your reaction" : "Add a reaction"} <span className="text-gray-400 font-normal">(optional)</span>
+        Want to say something?
       </label>
       <textarea
         id={finishedReview ? "finished-review-reaction" : "quick-track-take"}
         value={takeText}
         onChange={(e) => setTakeText(e.target.value)}
         disabled={!!finishedReview && isSaving}
-        placeholder={finishedReview ? "Write your reaction..." : "What do you think?"}
+        placeholder="Say something..."
         rows={finishedReview ? 4 : 3}
         className={finishedReview
           ? "min-h-[100px] w-full resize-y border-0 bg-white p-0 text-base leading-7 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-0 disabled:opacity-60"
@@ -845,7 +845,7 @@ export function QuickTrackSheet({ isOpen, onClose, initialStep = "search", initi
               {/* Optional rating and reaction */}
               <div className={finishedReview ? "space-y-3" : ""}>
                 <div className="space-y-3">
-                  {finishedReview ? <>{ratingControl}{reactionControl}</> : <>{reactionControl}{ratingControl}</>}
+                  {reactionControl}{ratingControl}
                   <div>
                     <label className={`flex cursor-pointer items-center gap-2 text-sm font-medium text-gray-700 ${finishedReview ? "" : "mt-3"}`}>
                       <input
