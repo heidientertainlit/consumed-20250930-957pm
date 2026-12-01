@@ -3495,7 +3495,7 @@ export default function UserProfile() {
         <div className="max-w-4xl mx-auto px-4">
           {/* Top 5 — first in the light section */}
           {viewingUserId && (
-            <div className="py-5">
+            <div className="pt-5">
               <ProfileTopFive key={viewingUserId} userId={viewingUserId} isOwnProfile={isOwnProfile}
                 hasDnaProfile={Boolean(dnaProfile?.id)} onDnaUpdated={setDnaProfile} />
             </div>
@@ -3590,7 +3590,7 @@ export default function UserProfile() {
 
         {/* Section navigation (only for own profile) */}
         {isOwnProfile && (
-        <div className="bg-[#fbf8f5] px-4 pt-4">
+        <div className="bg-[#fbf8f5] px-4 pt-1">
           <div className="mx-auto flex w-full max-w-sm rounded-full bg-[#f0eff2] p-[3px]" role="tablist" aria-label="Profile sections">
             <button
               onClick={() => setActiveSection('dna')}

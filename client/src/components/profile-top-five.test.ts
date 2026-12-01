@@ -203,7 +203,8 @@ test("Top 5 is its own Trending-style card first in the gated light section", ()
   assert.ok(topFive > profile.indexOf("{/* closes max-w-4xl inner */}"));
   assert.ok(topFive > profile.indexOf("{/* closes dark hero wrapper */}"));
   assert.ok(topFive < profile.indexOf("{/* Bio */}"));
-  assert.match(profile, /<div className="py-5">\s*<ProfileTopFive/);
+  assert.match(profile, /<div className="pt-5">\s*<ProfileTopFive/);
+  assert.match(profile, /Section navigation \(only for own profile\)[\s\S]*?<div className="bg-\[#fbf8f5\] px-4 pt-1">/);
   assert.match(profile, /<ProfileTopFive key=\{viewingUserId\} userId=\{viewingUserId\} isOwnProfile=\{isOwnProfile\}/);
   assert.ok(profile.indexOf("if (!canViewProfile)") < topFive);
   const picker = readFileSync("client/src/components/profile-top-five-picker.tsx", "utf8");
