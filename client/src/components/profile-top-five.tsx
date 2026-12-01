@@ -102,7 +102,7 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
     const pick = rows?.find((row) => row.media_type === item.type)?.picks[0];
     return pick ? [{ category: item.type, label: item.label, pick }] : [];
   });
-  const isMutationPending = save.isPending || Boolean(dnaRefresh?.isPending);
+  const isMutationPending = save.isPending;
   const interactionLocked = isMutationPending || isReorderSaving;
   const isPending = interactionLocked || isDragging;
 
@@ -223,7 +223,7 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
           <p className="text-xs leading-relaxed text-violet-900" role="status">
             {errorMessage(dnaRefresh.error, "Your picks are saved, but DNA couldn't update.")}
           </p>
-          <button type="button" onClick={() => dnaRefresh.mutate()} disabled={save.isPending}
+          <button type="button" onClick={() => dnaRefresh.mutate()} disabled={save.isPending || dnaRefresh.isPending}
             className="mt-1 inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-xs font-semibold text-violet-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:opacity-50">
             <RefreshCw size={13} aria-hidden="true" /> Retry DNA update
           </button>

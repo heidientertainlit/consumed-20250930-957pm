@@ -3,6 +3,29 @@ import type { TopFiveRow } from "./profile-top-five";
 type Invoke = (name: string, options: { body: Record<string, unknown> }) =>
   PromiseLike<{ data: any; error: any }>;
 
+// Coalesce edits made during a refresh into one subsequent run. Never run
+// profile generation concurrently or return a result superseded by a new edit.
+export function createTopFiveDnaRefreshQueue<T>(refresh: () => Promise<T>) {
+  let pending: Promise<T> | null = null;
+  let requested = 0;
+  return () => {
+    requested++;
+    if (pending) return pending;
+    pending = (async () => {
+      while (true) {
+        const version = requested;
+        try {
+          const result = await refresh();
+          if (version === requested) return result;
+        } catch (error) {
+          if (version === requested) throw error;
+        }
+      }
+    })().finally(() => { pending = null; });
+    return pending;
+  };
+}
+
 // Reordering the same favorites should not trigger another AI generation.
 export function topFiveDnaSignature(rows: TopFiveRow[]) {
   return JSON.stringify(rows.flatMap(row => row.picks.map(pick => [

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { validateTopFive, type TopFivePick, type TopFiveRow, type TopFiveType } from "@/lib/profile-top-five";
-import { refreshTopFiveDna, topFiveDnaSignature } from "@/lib/top-five-dna-refresh";
+import { createTopFiveDnaRefreshQueue, refreshTopFiveDna, topFiveDnaSignature } from "@/lib/top-five-dna-refresh";
 
 function topFiveError(error: { code?: string; message?: string }) {
   if (["42P01", "42883", "PGRST202", "PGRST205"].includes(error.code || "")) {
@@ -35,11 +35,15 @@ export function useProfileTopFives(userId: string, enabled: boolean, options: {
       return (data || []) as TopFiveRow[];
     },
   });
-  const dnaRefresh = useMutation({
-    mutationFn: () => refreshTopFiveDna(
+  const latestOptions = useRef(options);
+  latestOptions.current = options;
+  const queuedRefresh = useRef<(() => ReturnType<typeof refreshTopFiveDna>) | null>(null);
+  if (!queuedRefresh.current) queuedRefresh.current = createTopFiveDnaRefreshQueue(() => refreshTopFiveDna(
       (name, args) => supabase.functions.invoke(name, args),
-      Boolean(options.hasDnaProfile),
-    ),
+      Boolean(latestOptions.current.hasDnaProfile),
+    ));
+  const dnaRefresh = useMutation({
+    mutationFn: () => queuedRefresh.current!(),
     retry: false,
     onSuccess: result => {
       if (!mounted.current) return;

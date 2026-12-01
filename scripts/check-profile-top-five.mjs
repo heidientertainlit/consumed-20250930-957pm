@@ -51,7 +51,7 @@ const result = await build({
                 query:{data:ready?rows:undefined,isSuccess:ready,
                   isPending:scenario==="loading",isError:scenario==="error",error:new Error("Fixture unavailable"),
                   refetch:()=>{window.retried=true;}},
-                dnaRefresh:{},
+                dnaRefresh:{isPending:Boolean(window.fixtureDnaPending)},
                 save:{isPending:saving,mutateAsync:async row=>{
                   setSaving(true);
                   try {
@@ -202,6 +202,9 @@ try {
     assert.doesNotMatch(await page.locator("section").innerText(), /\d+ of 5 picks/);
     const summaryCardBox = await page.getByTestId("profile-top-five-card").boundingBox();
     assert(summaryCardBox.height < (width < 640 ? 285 : 320), "Summary card stays compact for the profile tabs below");
+    await page.evaluate(() => { window.fixtureDnaPending = true; window.mountTopFive(); });
+    await filters.waitFor();
+    assert.equal(await category.isDisabled(), false, "Background DNA refresh does not lock category selection");
     await category.selectOption("book");
     assert.equal(await page.locator("ol li").count(), 5);
     assert.equal(await page.locator("ol a").count(), 2);
@@ -246,6 +249,9 @@ try {
     assert.equal(await page.evaluate(() => window.fixtureSaves.length), 0, "Duplicates never save");
     await page.getByRole("button", { name: "Choose test pick", exact: true }).click();
     await page.waitForFunction(() => document.querySelectorAll("ol a").length === 3);
+    assert.equal(await category.isDisabled(), false, "Another pick can be added while DNA refresh is still running");
+    assert.equal(await page.locator("ol li").nth(3).getByRole("button").isDisabled(), false,
+      "The next empty slot is immediately available after saving");
     assert.equal(await page.evaluate(() => window.fixtureSaves[0].category), "book");
     assert.equal(await page.evaluate(() => window.fixtureSaves[0].revision), 1);
     let before = await page.evaluate(() => window.fixtureSaves.length);

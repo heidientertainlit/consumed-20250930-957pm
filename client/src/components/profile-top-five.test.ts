@@ -165,7 +165,7 @@ test("pending work disables category pills without exposing summary mutations", 
   assert.doesNotMatch(pendingSave, /Add pick [1-5]|Remove Example Book|Reorder Example Book/);
 
   const pendingDna = render(true, {}, { isPending: true });
-  assert.match(pendingDna, /data-top-five-category="all"[^>]*disabled=""/);
+  assert.doesNotMatch(pendingDna, /data-top-five-category="all"[^>]*disabled=""/);
   assert.match(pendingDna, /Picks saved\. Updating your DNA/);
 });
 

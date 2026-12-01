@@ -1,6 +1,43 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { refreshTopFiveDna, topFiveDnaSignature } from "./top-five-dna-refresh";
+import { createTopFiveDnaRefreshQueue, refreshTopFiveDna, topFiveDnaSignature } from "./top-five-dna-refresh";
+
+test("rapid edits serialize DNA refreshes and coalesce into the latest result", async () => {
+  const finish: Array<(value: string) => void> = [];
+  const refresh = createTopFiveDnaRefreshQueue(() => new Promise<string>(resolve => finish.push(resolve)));
+  const first = refresh();
+  const second = refresh();
+  const third = refresh();
+  assert.equal(first, second);
+  assert.equal(second, third);
+  assert.equal(finish.length, 1, "Only one generation runs at a time");
+  finish[0]("old");
+  await Promise.resolve();
+  assert.equal(finish.length, 2, "Multiple edits queue only one more refresh");
+  finish[1]("latest");
+  assert.deepEqual(await Promise.all([first, second, third]), ["latest", "latest", "latest"]);
+  const retry = refresh();
+  assert.equal(finish.length, 3, "The queue remains reusable");
+  finish[2]("next");
+  assert.equal(await retry, "next");
+});
+
+test("queued edits survive a stale refresh failure and final failures allow retry", async () => {
+  let calls = 0;
+  let rejectFirst!: (error: Error) => void;
+  const refresh = createTopFiveDnaRefreshQueue(async () => {
+    calls++;
+    if (calls === 1) return new Promise<string>((_, reject) => { rejectFirst = reject; });
+    if (calls === 3) throw new Error("retry needed");
+    return "latest";
+  });
+  const first = refresh();
+  refresh();
+  rejectFirst(new Error("stale failure"));
+  assert.equal(await first, "latest");
+  await assert.rejects(refresh(), /retry needed/);
+  assert.equal(await refresh(), "latest");
+});
 
 test("extraction precedes profile refresh and never supplies a client owner ID", async () => {
   const calls: any[] = [];

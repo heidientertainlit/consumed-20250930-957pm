@@ -47,6 +47,16 @@ Do not reintroduce hidden menus for these basic actions.
 Keep the card compact with little space below posters so the DNA and My Media
 buttons below remain visible at a glance; preserve poster swiping and dragging.
 
+Saving picks must not wait for DNA regeneration. Serialize/coalesce background
+DNA refreshes so rapid edits cannot produce overlapping profile generations.
+
+**Why:** The user reported that adding one pick temporarily prevented adding
+another because the slower DNA refresh kept the editor disabled.
+
+**How to apply:** Lock editing only for the actual pick save/reorder. Keep DNA
+progress and retry feedback independent, and refresh again for edits arriving
+during an active generation.
+
 “All” is a summary of the #1 saved pick from each populated media type, not a
 combined Top 5 or a new ranking to save.
 
