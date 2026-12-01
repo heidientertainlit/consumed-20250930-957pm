@@ -5,6 +5,8 @@ import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
 import { QuickAddModal } from './quick-add-modal';
+import { StarRatingControl } from "./star-rating-control";
+import { RatingStars } from "./rating-stars";
 
 interface PostDetailSheetProps {
   isOpen: boolean;
@@ -39,14 +41,12 @@ export default function PostDetailSheet({ isOpen, onClose, post, onLike, isLiked
   const [likesCount, setLikesCount] = useState(0);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showRating, setShowRating] = useState(false);
-  const [hoverRating, setHoverRating] = useState(0);
   const [userRating, setUserRating] = useState<number | null>(null);
   const [submittingRating, setSubmittingRating] = useState(false);
   const [fetchedMediaMeta, setFetchedMediaMeta] = useState<{ image: string; externalId?: string; externalSource?: string; mediaType?: string } | null>(null);
   const [fullPost, setFullPost] = useState<{ mediaTitle?: string; mediaImage?: string; externalId?: string; externalSource?: string; mediaType?: string } | null>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const starsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (isOpen && post.id) {
@@ -212,20 +212,7 @@ export default function PostDetailSheet({ isOpen, onClose, post, onLike, isLiked
   };
 
   const renderStars = (rating: number) => (
-    <div className="flex gap-0.5">
-      {[1, 2, 3, 4, 5].map((star) => {
-        const filled = star <= Math.floor(rating);
-        const halfFilled = !filled && star - 0.5 <= rating;
-        return (
-          <div key={star} className="relative">
-            <Star size={15} className="text-gray-200" />
-            <div className="absolute inset-0 overflow-hidden" style={{ width: filled ? '100%' : halfFilled ? '50%' : '0%' }}>
-              <Star size={15} className="text-yellow-400 fill-yellow-400" />
-            </div>
-          </div>
-        );
-      })}
-    </div>
+    <RatingStars value={rating} size={15} />
   );
 
   if (!isOpen) return null;
@@ -378,53 +365,9 @@ export default function PostDetailSheet({ isOpen, onClose, post, onLike, isLiked
 
           {/* YOUR TURN star picker */}
           {showRating && !userRating && session && (
-            <div
-              ref={starsRef}
-              className="flex items-center gap-1.5 mb-4 py-2.5 px-3 bg-violet-50 rounded-xl touch-none select-none"
-              onMouseLeave={() => setHoverRating(0)}
-              onTouchStart={() => {}}
-              onTouchMove={(e) => {
-                e.stopPropagation();
-                if (!starsRef.current) return;
-                const touch = e.touches[0];
-                const rect = starsRef.current.getBoundingClientRect();
-                const x = touch.clientX - rect.left - 90;
-                const starWidth = (rect.width - 90) / 5;
-                const starIndex = Math.floor(x / starWidth);
-                const withinStar = (x % starWidth) / starWidth;
-                const val = Math.max(0.5, Math.min(5, starIndex + (withinStar < 0.5 ? 0.5 : 1)));
-                setHoverRating(Math.round(val * 2) / 2);
-              }}
-              onTouchEnd={() => {
-                if (hoverRating > 0) { submitRating(hoverRating); setHoverRating(0); }
-              }}
-            >
+            <div className="mb-4 rounded-xl bg-violet-50 px-3 py-2.5">
               <span className="text-[10px] font-bold text-violet-600 tracking-widest uppercase mr-1 flex-shrink-0">Your Turn</span>
-              {submittingRating ? (
-                <Loader2 className="animate-spin text-violet-500 mx-auto" size={18} />
-              ) : (
-                [1,2,3,4,5].map(star => {
-                  const displayVal = hoverRating;
-                  return (
-                    <div key={star} className="relative" style={{ width: 28, height: 28 }}>
-                      <Star size={28} className="absolute inset-0 text-violet-200" />
-                      <div className="absolute inset-0 overflow-hidden pointer-events-none"
-                        style={{ width: displayVal >= star ? '100%' : displayVal >= star - 0.5 ? '50%' : '0%' }}>
-                        <Star size={28} className="fill-yellow-400 text-yellow-400" />
-                      </div>
-                      <button className="absolute top-0 left-0 h-full z-10" style={{ width: '50%' }}
-                        onMouseEnter={() => setHoverRating(star - 0.5)}
-                        onClick={() => submitRating(star - 0.5)}
-                        aria-label={`Rate ${star - 0.5}`} />
-                      <button className="absolute top-0 right-0 h-full z-10" style={{ width: '50%' }}
-                        onMouseEnter={() => setHoverRating(star)}
-                        onClick={() => submitRating(star)}
-                        aria-label={`Rate ${star}`} />
-                    </div>
-                  );
-                })
-              )}
-              {hoverRating > 0 && <span className="ml-1 text-xs text-gray-400">{hoverRating}/5</span>}
+              <StarRatingControl value={userRating || 0} onChange={submitRating} disabled={submittingRating} size={28} allowClear={false} />
             </div>
           )}
 

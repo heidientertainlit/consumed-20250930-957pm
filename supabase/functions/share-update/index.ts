@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { isValidRating } from "../_shared/rating.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const corsHeaders = {
@@ -100,7 +101,12 @@ serve(async (req) => {
         });
       }
 
-      const { content, media_title, media_type: rawMediaType, media_creator, media_image_url, rating, media_external_id, media_external_source, contains_spoilers, list_id, type, prediction_question, prediction_options, poll_question, poll_options } = body;
+      const { content, media_title, media_type: rawMediaType, media_creator, media_image_url, rating: rawRating, media_external_id, media_external_source, contains_spoilers, list_id, type, prediction_question, prediction_options, poll_question, poll_options } = body;
+      const rating = rawRating === 0 ? null : rawRating;
+      if (rating != null && !isValidRating(rating)) {
+        return new Response(JSON.stringify({ error: "Rating must be from 0.25 to 5 in quarter-star increments" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
       const media_type = normType(rawMediaType);
 
       console.log('Creating post for user:', appUser.id);

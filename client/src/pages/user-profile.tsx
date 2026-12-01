@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from "react";
+import { formatRating } from "@/lib/rating";
 import { useAuth } from "@/lib/auth";
 import { useLocation, useRoute, Link } from "wouter";
 import Navigation from "@/components/navigation";
@@ -4888,7 +4889,7 @@ export default function UserProfile() {
                            <p className="text-xs text-gray-400 mt-0.5">Tracked {new Date(item.created_at).toLocaleDateString()}</p>
                            <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-gray-500">
                              {item.user_rating !== null && item.user_rating !== undefined && (
-                               <span className="inline-flex items-center gap-1 text-amber-700"><Star size={10} fill="currentColor" /> {Number(item.user_rating).toFixed(1)}</span>
+                               <span className="inline-flex items-center gap-1 text-amber-700"><Star size={10} fill="currentColor" /> {formatRating(Number(item.user_rating))}</span>
                              )}
                              {item.progress_mode === "page" && Number.isFinite(Number(item.progress)) && (
                                <span>{item.progress_total ?? item.total ? `${item.progress} of ${item.progress_total ?? item.total} pages` : `${item.progress} pages logged`}</span>

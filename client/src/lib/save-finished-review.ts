@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { FinishedReviewRequest } from "./media-added-confirmation";
 import { buildQuickTrackThoughtPostPayload, type QuickTrackThoughtPostInput } from "./quick-track-post";
+import { isValidRating } from "./rating";
 
 interface FinishedReviewSave extends QuickTrackThoughtPostInput {
   supabaseUrl: string;
@@ -93,6 +94,9 @@ export async function saveFinishedReview(
   fetcher: typeof fetch = fetch,
 ) {
   const review = input.content.trim();
+  if (input.rating !== 0 && !isValidRating(input.rating)) {
+    throw new Error("Please choose a rating from 0.25 to 5 in quarter-star increments.");
+  }
   if (!review && !input.rating) return;
   const mediaType = input.media.type?.trim() || input.media.mediaType?.trim();
   if (!mediaType) {

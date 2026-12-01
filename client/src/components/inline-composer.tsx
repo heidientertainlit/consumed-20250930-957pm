@@ -1,3 +1,4 @@
+import { StarRatingControl } from "./star-rating-control";
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { X, Star, Target, Vote, MessageCircle, Loader2, Search, ListPlus, Plus, User, ChevronDown, Flame } from "lucide-react";
@@ -1100,40 +1101,7 @@ export default function InlineComposer({ defaultType, onPostSuccess }: InlineCom
                   <div className="px-4 pb-3">
                     <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
                       <span className="text-xs text-gray-500">Rating:</span>
-                      <div className="flex gap-0.5">
-                        {[1, 2, 3, 4, 5].map((star) => {
-                          const fillPercent = Math.min(Math.max(ratingValue - (star - 1), 0), 1) * 100;
-                          return (
-                            <button
-                              key={star}
-                              onClick={() => setRatingValue(ratingValue === star ? 0 : star)}
-                              className="focus:outline-none relative"
-                            >
-                              <Star className="w-6 h-6 text-gray-300" />
-                              <div 
-                                className="absolute inset-0 overflow-hidden"
-                                style={{ width: `${fillPercent}%` }}
-                              >
-                                <Star className="w-6 h-6 fill-yellow-400 text-yellow-400" />
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                      <input
-                        type="number"
-                        min="0"
-                        max="5"
-                        step="0.1"
-                        value={ratingValue || ""}
-                        onChange={(e) => {
-                          const val = parseFloat(e.target.value);
-                          if (isNaN(val)) setRatingValue(0);
-                          else setRatingValue(Math.min(5, Math.max(0, val)));
-                        }}
-                        placeholder="0.0"
-                        className="w-14 px-2 py-1 text-xs border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-purple-500 text-center bg-white"
-                      />
+                      <StarRatingControl value={ratingValue} onChange={setRatingValue} size={24} />
                     </div>
                   </div>
                 )}

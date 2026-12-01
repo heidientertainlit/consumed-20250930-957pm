@@ -3,6 +3,7 @@ import { X, Share2, Download, Loader2 } from "lucide-react";
 import { createPortal } from "react-dom";
 import logoPath from "@/assets/consumed_logo_purple_trimmed.png";
 import { shareImageBlob } from "@/lib/share-image-blob";
+import { formatRating } from "@/lib/rating";
 
 interface ShareRatingCardProps {
   isOpen: boolean;
@@ -205,7 +206,7 @@ async function renderCard(props: ShareRatingCardProps): Promise<Blob | null> {
     }
     ctx.fillStyle = "#b45309";
     ctx.font = "700 44px -apple-system, 'Segoe UI', sans-serif";
-    ctx.fillText(`${props.rating % 1 === 0 ? props.rating : props.rating.toFixed(1)} / 5`, W / 2, y + 110);
+    ctx.fillText(`${formatRating(props.rating)} / 5`, W / 2, y + 110);
     y += 190;
   }
 

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { formatRating, RATING_ENTRY_MIN, RATING_ENTRY_STEP } from "@/lib/rating";
 import { useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -146,10 +147,9 @@ function mediaTypeBadge(type: string | null) {
 }
 
 function StarRating({ rating }: { rating: number }) {
-  const stars = Math.round(rating * 2) / 2;
   return (
     <span className="text-yellow-400 text-xs ml-1">
-      {stars.toFixed(1)}★
+      {formatRating(rating)}★
     </span>
   );
 }
@@ -721,7 +721,7 @@ export default function AdminPersonasPage() {
                           <div className="w-28">
                             <p className="text-xs text-gray-400 mb-1">Rating /5 (optional)</p>
                             <Input
-                              type="number" min="0.5" max="5" step="0.5"
+                              type="number" min={RATING_ENTRY_MIN} max="5" step={RATING_ENTRY_STEP}
                               value={editRating}
                               onChange={e => setEditRating(e.target.value)}
                               placeholder="4.5"
@@ -906,7 +906,7 @@ export default function AdminPersonasPage() {
                           <div className="w-28">
                             <p className="text-xs text-gray-400 mb-1">Rating /5 (optional)</p>
                             <Input
-                              type="number" min="0.5" max="5" step="0.5"
+                              type="number" min={RATING_ENTRY_MIN} max="5" step={RATING_ENTRY_STEP}
                               value={editRating}
                               onChange={e => setEditRating(e.target.value)}
                               placeholder="4.5"

@@ -1,4 +1,6 @@
 import { useState, useRef, useMemo } from 'react';
+import { StarRatingControl } from "./star-rating-control";
+import { RatingStars } from "./rating-stars";
 import { Link } from 'wouter';
 import { ChevronLeft, ChevronRight, Users, ThumbsUp, ThumbsDown, HelpCircle, BarChart3, Sparkles, Film, Tv, BookOpen, Music, Star, Plus, Trash2, MessageCircle, Send, Loader2, Trophy, Brain, Target, TrendingUp, Library } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
@@ -358,16 +360,7 @@ export default function ConsumptionCarousel({ items, title = "Community", onItem
   const [expandedReview, setExpandedReview] = useState<string | null>(null);
 
   const renderStars = (rating: number) => {
-    return (
-      <div className="flex gap-0.5">
-        {[1, 2, 3, 4, 5].map((star) => (
-          <Star
-            key={star}
-            className={`w-3 h-3 ${star <= rating ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300'}`}
-          />
-        ))}
-      </div>
-    );
+    return <RatingStars value={rating} size={12} />;
   };
 
   const renderItem = (item: FriendActivityItem, index: number) => {
@@ -510,30 +503,7 @@ export default function ConsumptionCarousel({ items, title = "Community", onItem
                     {submittingRating ? (
                       <Loader2 className="animate-spin text-purple-500" size={16} />
                     ) : (
-                      [1, 2, 3, 4, 5].map((star) => (
-                        <div
-                          key={star}
-                          className="w-8 h-8 flex items-center justify-center cursor-pointer"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            const rect = e.currentTarget.getBoundingClientRect();
-                            const isLeftHalf = (e.clientX - rect.left) < rect.width / 2;
-                            submitRating(item, isLeftHalf ? star - 0.5 : star);
-                          }}
-                          onMouseMove={(e) => {
-                            const rect = e.currentTarget.getBoundingClientRect();
-                            setHoveredStar((e.clientX - rect.left) < rect.width / 2 ? star - 0.5 : star);
-                          }}
-                          onMouseLeave={() => setHoveredStar(0)}
-                        >
-                          <div className="relative">
-                            <Star size={20} className="text-gray-300" />
-                            <div className="absolute inset-0 overflow-hidden" style={{ width: `${Math.min(100, Math.max(0, (hoveredStar - star + 1) * 100))}%` }}>
-                              <Star size={20} className="text-yellow-400 fill-yellow-400" />
-                            </div>
-                          </div>
-                        </div>
-                      ))
+                      <StarRatingControl value={0} onChange={next => submitRating(item, next)} size={24} allowClear={false} />
                     )}
                   </div>
                 </div>

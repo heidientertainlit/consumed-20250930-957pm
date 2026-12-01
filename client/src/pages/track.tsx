@@ -1,3 +1,4 @@
+import { StarRatingControl } from "@/components/star-rating-control";
 import { useState } from "react";
 import { APP_BASE } from "@/lib/share";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -763,30 +764,10 @@ export default function Track() {
                       {/* Inline vertical star rating */}
                       {ratingStars[uniqueId] && (
                         <div 
-                          className="absolute bottom-full right-0 mb-2 bg-black/90 backdrop-blur-md rounded-lg p-1.5 shadow-2xl border border-white/20 flex flex-col gap-0.5"
+                          className="absolute bottom-full right-0 mb-2 w-52 rounded-lg bg-white p-3 shadow-2xl border border-gray-200"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          {[5, 4, 3, 2, 1].map((stars) => (
-                            <button
-                              key={stars}
-                              type="button"
-                              onClick={() => handleRateRecommendation(rec, stars)}
-                              onMouseEnter={() => setHoveredStar(prev => ({ ...prev, [uniqueId]: stars }))}
-                              onMouseLeave={() => setHoveredStar(prev => ({ ...prev, [uniqueId]: null }))}
-                              disabled={rateRecommendationMutation.isPending}
-                              className="flex items-center gap-1 px-1.5 py-1 rounded hover:bg-purple-600/50 transition-colors"
-                              data-testid={`star-${stars}`}
-                            >
-                              <Star 
-                                className={`h-4 w-4 transition-all ${
-                                  hoveredStar[uniqueId] === stars
-                                    ? 'text-yellow-400 fill-yellow-400'
-                                    : 'text-gray-400'
-                                }`}
-                              />
-                              <span className="text-white text-xs font-medium">{stars}</span>
-                            </button>
-                          ))}
+                          <StarRatingControl value={0} onChange={next => handleRateRecommendation(rec, next)} disabled={rateRecommendationMutation.isPending} allowClear={false} size={24} />
                         </div>
                       )}
                     </div>

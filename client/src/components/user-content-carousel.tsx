@@ -1,3 +1,4 @@
+import { RatingStars } from "./rating-stars";
 import { useRef, useState, useEffect, useCallback } from 'react';
 import { Link } from 'wouter';
 import { 
@@ -420,9 +421,7 @@ function UserContentCard({ post, onLike, onComment, onFireVote, onIceVote, onVot
                   )}
                   {post.rating && post.rating > 0 && (
                     <div className="flex items-center gap-0.5 mb-1">
-                      {[1, 2, 3, 4, 5].map(s => (
-                        <Star key={s} size={10} className={s <= post.rating! ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300'} />
-                      ))}
+                      <RatingStars value={post.rating!} size={10} />
                     </div>
                   )}
                   <p className="text-xs text-gray-600 line-clamp-3">{post.content}</p>
@@ -443,9 +442,7 @@ function UserContentCard({ post, onLike, onComment, onFireVote, onIceVote, onVot
                 )}
                 {post.rating && post.rating > 0 && (
                   <div className="flex items-center gap-0.5 mb-1">
-                    {[1, 2, 3, 4, 5].map(s => (
-                      <Star key={s} size={10} className={s <= post.rating! ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300'} />
-                    ))}
+                    <RatingStars value={post.rating!} size={10} />
                   </div>
                 )}
                 <p className="text-sm text-gray-800 line-clamp-4">{post.content}</p>

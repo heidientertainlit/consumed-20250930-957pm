@@ -3,6 +3,12 @@ name: Isolated UI test builds
 description: Preventing test-only Vite dependency failures and shared preview-cache interference.
 ---
 
+When a fixture opens a real modal, do not wait for a background heading through the accessibility tree to prove it mounted. Use an attached DOM marker or a control inside the modal.
+
+**Why:** Correct modal isolation hides background headings from role queries even when those headings remain attached, creating false test timeouts.
+
+**How to apply:** Keep production modal isolation intact; fix the fixture readiness selector rather than weakening `aria-hidden` or `inert`.
+
 Context providers and their hooks must resolve to the same module instance in
 Vite server-rendered fixtures.
 

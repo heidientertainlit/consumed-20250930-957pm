@@ -14,6 +14,7 @@ import { trackEvent } from "@/lib/posthog";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { Checkbox } from "@/components/ui/checkbox";
+import { StarRatingControl } from "./star-rating-control";
 import MentionTextarea from "@/components/mention-textarea";
 import {
   DropdownMenu,
@@ -987,24 +988,9 @@ export function QuickActionSheet({ isOpen, onClose, preselectedMedia, roomId, ro
 
           {/* ── Rating (below composer, for review / prediction) ── */}
           {(trackPostType === 'review' || trackPostType === 'prediction') && (
-            <div className="flex items-center gap-3 px-1">
+            <div className="space-y-1 px-1">
               <span className="text-base font-medium text-gray-600">Rating:</span>
-              <div className="relative flex gap-1">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <div key={star} className="relative" style={{ width: 30, height: 30 }}>
-                    <Star className="w-[30px] h-[30px] text-gray-300 absolute inset-0" />
-                    <div className="absolute inset-0 overflow-hidden pointer-events-none"
-                      style={{ width: ratingValue >= star ? '100%' : ratingValue >= star - 0.5 ? '50%' : '0%' }}>
-                      <Star className="w-[30px] h-[30px] fill-yellow-400 text-yellow-400" />
-                    </div>
-                  </div>
-                ))}
-                <input type="range" min="0" max="5" step="0.5" value={ratingValue}
-                  onChange={(e) => setRatingValue(parseFloat(e.target.value))}
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-                  style={{ margin: 0 }} data-testid="rating-slider" />
-              </div>
-              {ratingValue > 0 && <span className="text-sm font-semibold text-gray-700">{ratingValue}/5</span>}
+              <StarRatingControl value={ratingValue} onChange={setRatingValue} disabled={isPosting} />
             </div>
           )}
 

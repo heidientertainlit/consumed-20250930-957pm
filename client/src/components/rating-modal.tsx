@@ -8,6 +8,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Star } from "lucide-react";
+import { StarRatingControl } from "./star-rating-control";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/lib/auth";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -150,43 +151,7 @@ export default function RatingModal({
           {/* Rating Section */}
           <div>
             <h3 className="text-base sm:text-lg font-semibold text-gray-900 mb-3">Rate this media (optional)</h3>
-            <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-              <div className="relative flex items-center gap-1">
-                <div className="flex gap-0.5">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <div 
-                      key={star} 
-                      className="relative"
-                      style={{ width: 28, height: 28 }}
-                    >
-                      <Star size={28} className="absolute inset-0 text-gray-300" />
-                      <div 
-                        className="absolute inset-0 overflow-hidden pointer-events-none"
-                        style={{ 
-                          width: rating >= star ? '100%' : rating >= star - 0.5 ? '50%' : '0%'
-                        }}
-                      >
-                        <Star size={28} className="fill-yellow-400 text-yellow-400" />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <input
-                  type="range"
-                  min="0"
-                  max="5"
-                  step="0.5"
-                  value={rating}
-                  onChange={(e) => setRating(parseFloat(e.target.value))}
-                  className="absolute left-0 w-[140px] h-7 opacity-0 cursor-pointer z-10"
-                  style={{ margin: 0 }}
-                  data-testid="rating-slider"
-                />
-                {rating > 0 && (
-                  <span className="ml-2 text-sm text-gray-600">{rating}/5</span>
-                )}
-              </div>
-            </div>
+            <StarRatingControl value={rating} onChange={setRating} disabled={submitRatingMutation.isPending} />
           </div>
 
           {/* Review Section */}

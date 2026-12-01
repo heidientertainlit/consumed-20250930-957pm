@@ -6,6 +6,7 @@ import { Star, Check, ChevronRight, Plus } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useMutation } from '@tanstack/react-query';
 import { QuickAddListSheet } from '@/components/quick-add-list-sheet';
+import { StarRatingControl } from "./star-rating-control";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://mahpgcogwpawvviapqza.supabase.co';
 
@@ -119,17 +120,6 @@ function RecommendationItemCard({
     },
   });
 
-  const handleSliderChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    e.stopPropagation();
-    if (submittedRating === null) {
-      const newRating = parseFloat(e.target.value);
-      setCurrentRating(newRating);
-      if (newRating > 0) {
-        rateMutation.mutate(newRating);
-      }
-    }
-  };
-
   const displayRating = submittedRating !== null ? submittedRating : currentRating;
 
   return (
@@ -168,34 +158,10 @@ function RecommendationItemCard({
           {item.title}
         </p>
       </Link>
-      <div className="relative flex items-center mt-1.5" onClick={(e) => e.stopPropagation()}>
-        <div className="flex gap-1">
-          {[1, 2, 3, 4, 5].map((star) => (
-            <div key={star} className="relative" style={{ width: 18, height: 18 }}>
-              <Star size={18} className="absolute inset-0 text-purple-400" />
-              <div 
-                className="absolute inset-0 overflow-hidden pointer-events-none"
-                style={{ 
-                  width: displayRating >= star ? '100%' : displayRating >= star - 0.5 ? '50%' : '0%'
-                }}
-              >
-                <Star size={18} className="fill-yellow-400 text-yellow-400" />
-              </div>
-            </div>
-          ))}
-        </div>
-        <input
-          type="range"
-          min="0"
-          max="5"
-          step="0.5"
-          value={displayRating}
-          onChange={handleSliderChange}
-          onClick={(e) => e.stopPropagation()}
-          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-          style={{ margin: 0, height: '24px' }}
+      <div className="relative flex flex-wrap items-center mt-1.5" onClick={(e) => e.stopPropagation()}>
+        <StarRatingControl value={displayRating} size={18} allowClear={false}
           disabled={rateMutation.isPending || submittedRating !== null}
-        />
+          onChange={next => { setCurrentRating(next); rateMutation.mutate(next); }} />
         {submittedRating !== null && (
           <Check size={12} className="text-green-400 ml-1" />
         )}

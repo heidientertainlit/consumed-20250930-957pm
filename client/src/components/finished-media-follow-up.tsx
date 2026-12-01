@@ -1,7 +1,7 @@
-import { useRef, useState } from "react";
 import { Ban, BookOpen, Check, Clock, Film, Heart, Mic, Music, Play, Star, Tv, X, Youtube } from "lucide-react";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { FinishedTvScopePicker, type FinishedTvScopePickerProps } from "./finished-tv-scope-picker";
+import { StarRatingControl } from "./star-rating-control";
 
 export interface FinishedMediaFollowUpProps {
   isOpen: boolean;
@@ -67,31 +67,15 @@ export function FinishedMediaFollowUpContent({
   containsSpoilers = false,
   onContainsSpoilersChange,
 }: FinishedMediaFollowUpProps) {
-  const ratingTrackRef = useRef<HTMLDivElement>(null);
-  const [ratingPreview, setRatingPreview] = useState(0);
   const hasReaction = reaction.trim().length > 0;
 
   if (!media) return null;
 
-  const previewRatingAt = (clientX: number) => {
-    if (busy) return;
-    const track = ratingTrackRef.current;
-    if (!track) return;
-    const bounds = track.getBoundingClientRect();
-    if (!bounds.width) return;
-    const offset = Math.min(Math.max(clientX - bounds.left, 0), bounds.width);
-    setRatingPreview(Math.max(0.5, Math.min(5, Math.ceil((offset / bounds.width) * 10) / 2)));
-  };
-  const commitDraggedRating = () => {
-    if (!busy && ratingPreview > 0) onRatingChange(ratingPreview);
-    setRatingPreview(0);
-  };
   const save = () => {
     if (busy) return;
     if (rating > 0 || hasReaction || tvScope?.selectedSeason != null) onSubmit();
     else onClose();
   };
-  const displayRating = ratingPreview || rating;
 
   return (
     <div className="flex max-h-[min(88dvh,760px)] min-h-0 flex-col overflow-hidden bg-white">
@@ -158,74 +142,8 @@ export function FinishedMediaFollowUpContent({
                 <p className="text-sm font-semibold text-gray-700">
                   What would you rate it? <span className="font-normal text-gray-400">(optional)</span>
                 </p>
-                <div
-                  ref={ratingTrackRef}
-                  className={`mt-1.5 flex w-fit touch-none select-none items-center gap-1.5 ${busy ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}
-                  role="group"
-                  aria-label="Rating"
-                  onMouseLeave={() => setRatingPreview(0)}
-                  onTouchStart={(event) => {
-                    event.stopPropagation();
-                    previewRatingAt(event.touches[0].clientX);
-                  }}
-                  onTouchMove={(event) => {
-                    event.stopPropagation();
-                    previewRatingAt(event.touches[0].clientX);
-                  }}
-                  onTouchEnd={(event) => {
-                    event.stopPropagation();
-                    commitDraggedRating();
-                  }}
-                  onTouchCancel={() => setRatingPreview(0)}
-                >
-                  {[1, 2, 3, 4, 5].map((star) => {
-                    const fillWidth = displayRating >= star ? "100%" : displayRating >= star - 0.5 ? "50%" : "0%";
-                    return (
-                      <div key={star} className="relative h-9 w-9">
-                        <Star size={30} className="absolute inset-0 m-auto text-gray-300" aria-hidden="true" />
-                        <div className="pointer-events-none absolute inset-0 overflow-hidden" style={{ width: fillWidth }}>
-                          <Star size={30} className="absolute left-[3px] top-[3px] text-purple-500" fill="currentColor" aria-hidden="true" />
-                        </div>
-                        <button
-                          type="button"
-                          disabled={busy}
-                          className="absolute inset-y-0 left-0 z-10 w-1/2 rounded-l-md outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
-                          onMouseEnter={() => setRatingPreview(star - 0.5)}
-                          onClick={() => {
-                            onRatingChange(star - 0.5);
-                            setRatingPreview(0);
-                          }}
-                          aria-label={`Rate ${star - 0.5} out of 5`}
-                          aria-pressed={rating === star - 0.5}
-                        />
-                        <button
-                          type="button"
-                          disabled={busy}
-                          className="absolute inset-y-0 right-0 z-10 w-1/2 rounded-r-md outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
-                          onMouseEnter={() => setRatingPreview(star)}
-                          onClick={() => {
-                            onRatingChange(star);
-                            setRatingPreview(0);
-                          }}
-                          aria-label={`Rate ${star} out of 5`}
-                          aria-pressed={rating === star}
-                        />
-                      </div>
-                    );
-                  })}
-                  {rating > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onRatingChange(0);
-                        setRatingPreview(0);
-                      }}
-                      disabled={busy}
-                      className="ml-1 rounded px-1.5 py-1 text-xs font-medium text-gray-500 underline underline-offset-2 hover:text-gray-700 disabled:opacity-50"
-                    >
-                      Clear
-                    </button>
-                  )}
+                <div className="mt-1.5">
+                  <StarRatingControl value={rating} onChange={onRatingChange} disabled={busy} />
                 </div>
               </div>
               <div>

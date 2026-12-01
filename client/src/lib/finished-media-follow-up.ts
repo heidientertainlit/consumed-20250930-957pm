@@ -1,3 +1,5 @@
+import { isValidRating } from "./rating";
+
 export interface FinishedReactionMedia {
   title: string;
   mediaType: string;
@@ -33,8 +35,8 @@ export async function saveFinishedReaction({
   if (!accessToken) throw new Error("Please sign in again to save your reaction.");
   if (!text && rating === 0 && !scope) return;
   if (text.length > 5000) throw new Error("Please keep your reaction under 5,000 characters.");
-  if (!Number.isFinite(rating) || rating < 0 || rating > 5 || rating * 2 !== Math.floor(rating * 2)) {
-    throw new Error("Please choose a rating between 0.5 and 5 stars.");
+  if (rating !== 0 && !isValidRating(rating)) {
+    throw new Error("Please choose a rating from 0.25 to 5 in quarter-star increments.");
   }
   if (rating > 0 && (!media.externalId || !media.externalSource)) {
     throw new Error("This title is missing its rating details. You can still post a reaction without stars.");

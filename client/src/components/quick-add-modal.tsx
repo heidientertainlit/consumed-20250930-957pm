@@ -18,6 +18,7 @@ import { showMediaAdded } from "@/lib/media-added-confirmation";
 import { queryClient } from "@/lib/queryClient";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { DnfReasonDrawer } from "./dnf-reason-drawer";
+import { StarRatingControl } from "./star-rating-control";
 import { useFirstSessionHooks } from "./first-session-hooks";
 import { 
   Search, 
@@ -79,7 +80,6 @@ export function QuickAddModal({ isOpen, onClose, preSelectedMedia, defaultListId
   const [selectedMedia, setSelectedMedia] = useState<any>(null);
   
   const [rating, setRating] = useState(0);
-  const [hoverRating, setHoverRating] = useState(0);
   const [selectedListId, setSelectedListId] = useState("");
   const [selectedRankId, setSelectedRankId] = useState("");
   const [reviewText, setReviewText] = useState("");
@@ -94,7 +94,6 @@ export function QuickAddModal({ isOpen, onClose, preSelectedMedia, defaultListId
   const [rewatchCount, setRewatchCount] = useState<number>(1);
   const [showMoreOptions, setShowMoreOptions] = useState(false);
   const drawerRef = useRef<HTMLDivElement>(null);
-  const starsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -242,7 +241,6 @@ export function QuickAddModal({ isOpen, onClose, preSelectedMedia, defaultListId
     setSearchResults([]);
     setSelectedMedia(null);
     setRating(0);
-    setHoverRating(0);
     setRewatchCount(1);
     setSelectedListId("");
     setSelectedRankId("");
@@ -727,67 +725,9 @@ export function QuickAddModal({ isOpen, onClose, preSelectedMedia, defaultListId
   };
 
   const renderStars = () => {
-    const displayRating = hoverRating || rating;
     return (
-      <div className="flex items-center gap-1" data-testid="rating-slider">
-        <div
-          ref={starsRef}
-          className="flex gap-1 touch-none select-none"
-          onTouchMove={(e) => {
-            if (!starsRef.current) return;
-            const touch = e.touches[0];
-            const rect = starsRef.current.getBoundingClientRect();
-            const x = touch.clientX - rect.left;
-            const starWidth = rect.width / 5;
-            const starIndex = Math.floor(x / starWidth);
-            const withinStar = (x % starWidth) / starWidth;
-            const val = Math.max(0.5, Math.min(5, starIndex + (withinStar < 0.5 ? 0.5 : 1)));
-            setHoverRating(Math.round(val * 2) / 2);
-          }}
-          onTouchEnd={() => {
-            if (hoverRating > 0) setRating(hoverRating);
-            setHoverRating(0);
-          }}
-        >
-          {[1, 2, 3, 4, 5].map((star) => (
-            <div
-              key={star}
-              className="relative"
-              style={{ width: 44, height: 44 }}
-            >
-              {/* Empty star */}
-              <Star size={44} className="absolute inset-0 text-gray-300" />
-              {/* Filled overlay */}
-              <div
-                className="absolute inset-0 overflow-hidden pointer-events-none"
-                style={{
-                  width: displayRating >= star ? '100%' : displayRating >= star - 0.5 ? '50%' : '0%'
-                }}
-              >
-                <Star size={44} className={`fill-yellow-400 text-yellow-400 ${hoverRating > 0 ? 'opacity-80' : ''}`} />
-              </div>
-              {/* Left 50% = half-star tap zone */}
-              <button
-                type="button"
-                className="absolute top-0 left-0 h-full z-10"
-                style={{ width: '50%' }}
-                onClick={() => setRating(star - 0.5)}
-                aria-label={`Rate ${star - 0.5} stars`}
-              />
-              {/* Right 50% = whole star tap zone */}
-              <button
-                type="button"
-                className="absolute top-0 right-0 h-full z-10"
-                style={{ width: '50%' }}
-                onClick={() => setRating(star)}
-                aria-label={`Rate ${star} stars`}
-              />
-            </div>
-          ))}
-        </div>
-        {displayRating > 0 && (
-          <span className="ml-2 text-sm text-gray-600">{displayRating}/5</span>
-        )}
+      <div data-testid="rating-slider">
+        <StarRatingControl value={rating} onChange={setRating} disabled={isSubmitting} size={36} />
       </div>
     );
   };

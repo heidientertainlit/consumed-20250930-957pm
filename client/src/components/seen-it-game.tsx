@@ -1,3 +1,4 @@
+import { StarRatingControl } from "./star-rating-control";
 import { useState, useRef, useEffect, useMemo } from "react";
 import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -659,16 +660,11 @@ export default function SeenItGame({ mediaTypeFilter, onAddToList }: SeenItGameP
         <div className="px-4 pt-2">
           <p className="text-center text-sm font-semibold text-gray-800">What did you think of {ratePrompt.item.title}?</p>
           <div className="flex justify-center gap-2 pt-1">
-            {[1,2,3,4,5].map(star => (
-              <button key={star} onPointerDown={(e) => {
-                e.stopPropagation();
-                const newMap = { ...ratingMap, [ratePrompt.item.id]: star };
+            <StarRatingControl value={ratingMap[ratePrompt.item.id] || 0} onChange={next => {
+                const newMap = { ...ratingMap, [ratePrompt.item.id]: next };
                 setRatingMap(newMap);
                 try { localStorage.setItem('seen_it_ratings', JSON.stringify(newMap)); } catch {}
-              }} style={{ background: 'none', border: 'none', padding: 4, cursor: 'pointer' }}>
-                <Star size={28} className={star <= (ratingMap[ratePrompt.item.id] || 0) ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300'} />
-              </button>
-            ))}
+              }} size={28} />
           </div>
           <textarea
             value={takeText}

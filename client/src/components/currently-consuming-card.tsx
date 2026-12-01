@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { StarRatingControl } from "./star-rating-control";
 import { useLocation } from 'wouter';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/lib/auth';
@@ -887,48 +888,7 @@ export function CurrentlyConsumingCard({ item, onUpdateProgress, onMoveToList, i
 
             <div className="space-y-2">
               <label className="text-sm font-medium text-gray-700">What would you rate this?</label>
-              <div className="relative flex justify-center px-4">
-                <div className="relative">
-                  <div className="flex gap-2">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <div
-                        key={star}
-                        className="relative"
-                        style={{ width: 36, height: 36 }}
-                      >
-                        <Star 
-                          size={36} 
-                          className="absolute inset-0 text-gray-300"
-                        />
-                        <div 
-                          className="absolute inset-0 overflow-hidden pointer-events-none"
-                          style={{ 
-                            width: rating >= star ? '100%' : rating >= star - 0.5 ? '50%' : '0%'
-                          }}
-                        >
-                          <Star 
-                            size={36} 
-                            className="fill-yellow-400 text-yellow-400"
-                          />
-                        </div>
-                        {/* Tap targets: left half = half star, right half = full star */}
-                        <button
-                          type="button"
-                          aria-label={`Rate ${star - 0.5} stars`}
-                          onClick={() => setRating(star - 0.5)}
-                          className="absolute left-0 top-0 w-1/2 h-full z-10"
-                        />
-                        <button
-                          type="button"
-                          aria-label={`Rate ${star} stars`}
-                          onClick={() => setRating(star)}
-                          className="absolute right-0 top-0 w-1/2 h-full z-10"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
+              <StarRatingControl value={rating} onChange={setRating} />
               <p className="text-center text-sm text-gray-500">
                 {rating === 0 && "Tap a star to rate"}
                 {rating === 0.5 && "Not for me (0.5)"}

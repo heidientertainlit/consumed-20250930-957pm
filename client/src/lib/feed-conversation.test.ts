@@ -58,7 +58,7 @@ test("the owner's saved stars stay on the primary post instead of the removed du
   assert.equal(value({ user: { id: "friend" }, rating: 3 }, session, "current", "current", true, 5), 3);
   assert.equal(value({ user: { id: "viewer" }, rating: 4 }, session, "old", "current", true, 5), 4);
   assert.equal(value({ user: { id: "viewer" }, rating: 4 }, session, "current", "current", false, 0), 0);
-  assert.match(feed, /const r = primaryRating;/);
+  assert.match(feed, /<RatingStars value=\{primaryRating\}/);
 });
 
 test("primary reviews are excluded for other viewers without hiding their own rating", () => {

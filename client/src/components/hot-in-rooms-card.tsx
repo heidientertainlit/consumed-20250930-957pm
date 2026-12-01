@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { MouseEvent } from "react";
+import { RatingStars } from "./rating-stars";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { useLocation } from "wouter";
@@ -152,12 +153,7 @@ export function HotInRoomsCard({ slot = 0 }: { slot?: number }) {
                 {take.media_creator && <p className="mt-0.5 truncate text-[12px] text-slate-500">{take.media_creator}</p>}
                 {Number(take.rating) > 0 && (
                   <div className="mt-2 flex items-center gap-0.5 text-violet-800" aria-label={`Rated ${take.rating} out of 5`}>
-                    {[1, 2, 3, 4, 5].map((star) => {
-                      const rating = Number(take.rating);
-                      if (rating >= star) return <Star key={star} className="h-4 w-4" fill="currentColor" />;
-                      if (rating >= star - 0.5) return <StarHalf key={star} className="h-4 w-4" fill="currentColor" />;
-                      return <Star key={star} className="h-4 w-4" />;
-                    })}
+                    <RatingStars value={Number(take.rating)} />
                   </div>
                 )}
               </>

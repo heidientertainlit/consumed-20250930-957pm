@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useParams, useLocation, useSearch } from "wouter";
 import { StarRater } from "@/components/star-rater";
+import { formatRating } from "@/lib/rating";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ChevronLeft, ChevronRight, ChevronDown, MoreHorizontal, Check, Plus, Copy,
@@ -985,7 +986,7 @@ export default function NewRoom() {
                           href={roomMediaHref(roomMediaAttachmentFromRecord(t)!)}
                           trailing={t.rating > 0 ? (
                             <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-gray-600">
-                              <Star size={11} className="fill-yellow-400 text-yellow-400" /> {Number(t.rating).toFixed(1)}
+                              <Star size={11} className="fill-yellow-400 text-yellow-400" /> {formatRating(Number(t.rating))}
                             </span>
                           ) : undefined}
                         />

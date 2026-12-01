@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { StarRatingControl } from "./star-rating-control";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -293,51 +294,7 @@ export default function ConsumptionTracker({ isOpen, onClose, defaultListType, t
           <div>
             <h3 className="text-lg font-semibold text-gray-900 mb-4">Rate this media (optional)</h3>
             <div className="flex items-center space-x-4">
-              {/* Star Display */}
-              <div className="flex items-center space-x-1">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <button
-                    key={star}
-                    onClick={() => setRating(star === rating ? 0 : star)}
-                    className="p-1 hover:scale-110 transition-transform"
-                    data-testid={`star-${star}`}
-                  >
-                    <Star
-                      size={24}
-                      className={`${
-                        star <= Math.floor(rating)
-                          ? 'fill-yellow-400 text-yellow-400'
-                          : star <= rating
-                          ? 'fill-yellow-200 text-yellow-200'
-                          : 'fill-gray-200 text-gray-200'
-                      } hover:fill-yellow-300 hover:text-yellow-300 transition-colors cursor-pointer`}
-                    />
-                  </button>
-                ))}
-              </div>
-
-              {/* Rating Input */}
-              <div className="flex items-center space-x-2">
-                <Input
-                  type="number"
-                  min="0"
-                  max="5"
-                  step="0.1"
-                  value={rating || ''}
-                  onChange={(e) => {
-                    const value = parseFloat(e.target.value);
-                    if (value >= 0 && value <= 5) {
-                      setRating(value);
-                    } else if (e.target.value === '') {
-                      setRating(0);
-                    }
-                  }}
-                  className="w-16 text-center bg-white text-black border-gray-300 focus:border-purple-500 focus:ring-purple-500"
-                  placeholder="0"
-                  data-testid="rating-input"
-                />
-                <span className="text-sm text-gray-500">(0-5)</span>
-              </div>
+              <StarRatingControl value={rating} onChange={setRating} />
             </div>
           </div>
 

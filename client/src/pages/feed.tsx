@@ -1,4 +1,7 @@
 import FollowCreatorsCard from "@/components/follow-creators-card";
+import { StarRatingControl } from "@/components/star-rating-control";
+import { RatingStar, RatingStars } from "@/components/rating-stars";
+import { QUARTER_STAR_ENTRY_ENABLED, starFillPercent } from "@/lib/rating";
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useQuery, useQueryClient, useMutation, useInfiniteQuery } from "@tanstack/react-query";
 import { Link, useLocation, useSearch } from "wouter";
@@ -605,10 +608,10 @@ function EveryonesTalkingCard({ groups, currentUserId, session, onOpenMedia, sin
                       {extScores[g.key] && <><span className="font-semibold text-gray-700">{extScores[g.key]}</span> · </>}{g.talkingCount} people talking
                     </p>
                     <div className="flex items-center gap-0.5 mt-2 -ml-0.5">
-                      {[1, 2, 3, 4, 5].map((star) => (
+                      {QUARTER_STAR_ENTRY_ENABLED ? <StarRatingControl value={myRating} onChange={next => submitRating(g, next)} size={28} allowClear={false} /> : [1, 2, 3, 4, 5].map((star) => (
                         <div key={star} className="relative" style={{ width: 32, height: 32 }}>
                           <Star size={32} className="absolute inset-0 text-gray-300" />
-                          <div className="absolute inset-0 overflow-hidden pointer-events-none" style={{ width: myRating >= star ? '100%' : myRating >= star - 0.5 ? '50%' : '0%' }}>
+                          <div className="absolute inset-0 overflow-hidden pointer-events-none" style={{ width: `${starFillPercent(myRating, star)}%` }}>
                             <Star size={32} className="text-yellow-400 fill-yellow-400" />
                           </div>
                           <button className="absolute top-0 left-0 h-full z-10 active:scale-90 transition-transform" style={{ width: '50%' }} onClick={() => submitRating(g, star - 0.5)} aria-label={`Rate ${star - 0.5}`} />
@@ -687,7 +690,7 @@ function EveryonesTalkingCard({ groups, currentUserId, session, onOpenMedia, sin
                                     return (
                                       <div key={sn} className="relative" style={{ width: 22, height: 22 }}>
                                         <Star size={22} className="absolute inset-0 text-gray-200 fill-gray-200" />
-                                        <div className="absolute inset-0 overflow-hidden" style={{ width: rv >= sn ? '100%' : rv >= sn - 0.5 ? '50%' : '0%' }}>
+                                        <div className="absolute inset-0 overflow-hidden" style={{ width: `${starFillPercent(rv, sn)}%` }}>
                                           <Star size={22} className="text-yellow-400 fill-yellow-400" />
                                         </div>
                                       </div>
@@ -1243,8 +1246,7 @@ function renderPostWithRating(content: string) {
     return renderMentions(content);
   }
   
-  // Round to nearest 0.5 for clean star display
-  const rating = Math.round(rawRating * 2) / 2;
+  const rating = rawRating;
   const restOfText = content.slice(ratingMatch[0].length);
   
   return (
@@ -1262,12 +1264,12 @@ function renderPostWithRating(content: string) {
                 className="text-yellow-400 fill-yellow-400"
               />
             );
-          } else if (fillLevel === 0.5) {
-            // Half star
+          } else if (fillLevel > 0) {
+            // Preserve quarter stars and historical fractional values.
             return (
               <span key={i} className="relative inline-block w-3.5 h-3.5">
                 <Star size={14} className="absolute text-gray-300 fill-gray-300" />
-                <span className="absolute inset-0 overflow-hidden" style={{ width: '50%' }}>
+                <span className="absolute inset-0 overflow-hidden" style={{ width: `${fillLevel * 100}%` }}>
                   <Star size={14} className="text-yellow-400 fill-yellow-400" />
                 </span>
               </span>
@@ -2950,17 +2952,7 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
                 const starSz = hasContent ? 18 : 26;
                 return (
                 <div className="flex items-center gap-0.5 mt-1.5">
-                  {[1,2,3,4,5].map(s => {
-                    const r = primaryRating;
-                    if (s <= Math.floor(r)) return <Star key={s} size={starSz} className="text-yellow-400 fill-yellow-400" />;
-                    if (s === Math.ceil(r) && r % 1 >= 0.5) return (
-                      <div key={s} className="relative" style={{ width: starSz, height: starSz }}>
-                        <Star size={starSz} className="absolute text-gray-300" />
-                        <div className="absolute inset-0 overflow-hidden" style={{ width: '50%' }}><Star size={starSz} className="text-yellow-400 fill-yellow-400" /></div>
-                      </div>
-                    );
-                    return <Star key={s} size={starSz} className="text-gray-300" />;
-                  })}
+                  <RatingStars value={primaryRating} size={starSz} />
                 </div>
                 );
               })()}
@@ -3302,6 +3294,7 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
 
             {/* Inline compact star rater — shown when ⭐ in action bar is tapped */}
             {showInlineRater && !ratingSubmitted && (
+              QUARTER_STAR_ENTRY_ENABLED ? <StarRatingControl value={ratingValue} onChange={handleSubmitRating} disabled={ratingSave.saving} size={28} allowClear={false} /> :
               <div
                 ref={starsRef}
                 className="flex items-center gap-1.5 mb-3 py-2.5 px-3 bg-violet-50 rounded-xl touch-none select-none"
@@ -3331,7 +3324,7 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
                   return (
                     <div key={star} className="relative" style={{ width: 36, height: 36 }}>
                       <Star size={36} className="absolute inset-0 text-violet-200" />
-                      <div className="absolute inset-0 overflow-hidden pointer-events-none" style={{ width: displayVal >= star ? '100%' : displayVal >= star - 0.5 ? '50%' : '0%' }}>
+                      <div className="absolute inset-0 overflow-hidden pointer-events-none" style={{ width: `${starFillPercent(displayVal, star)}%` }}>
                         <Star size={36} className="fill-yellow-400 text-yellow-400" />
                       </div>
                       <button className="absolute top-0 left-0 h-full z-10" style={{ width: '50%' }} onMouseEnter={() => setHoverRating(star - 0.5)} onClick={(e) => { e.stopPropagation(); handleSubmitRating(star - 0.5); setShowInlineRater(false); }} aria-label={`Rate ${star - 0.5}`} />
@@ -3358,12 +3351,7 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
                 {(post.rating || 0) > 0 && (
                   <div className="flex items-center gap-2 mb-2">
                     <div className="flex items-center gap-0.5">
-                      {[1,2,3,4,5].map(s => {
-                        const r = post.rating!;
-                        if (s <= Math.floor(r)) return <Star key={s} size={14} className="text-yellow-400 fill-yellow-400" />;
-                        if (s === Math.ceil(r) && r % 1 >= 0.5) return <div key={s} className="relative"><Star size={14} className="text-gray-200" /><div className="absolute inset-0 overflow-hidden w-[50%]"><Star size={14} className="text-yellow-400 fill-yellow-400" /></div></div>;
-                        return <Star key={s} size={14} className="text-gray-200" />;
-                      })}
+                      <RatingStars value={post.rating!} size={14} />
                     </div>
                     {post.mediaTitle && (
                       <div className="min-w-0">
@@ -3417,9 +3405,7 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
                             <span className="text-sm text-gray-500 truncate">{formatFeedName(r.displayName, r.userName)}</span>
                             <div className="flex items-center gap-0.5 flex-shrink-0">
                               {[1,2,3,4,5].map(s => {
-                                if (s <= Math.floor(r.rating)) return <Star key={s} size={11} className="text-yellow-400 fill-yellow-400" />;
-                                if (s === Math.ceil(r.rating) && r.rating % 1 >= 0.5) return <div key={s} className="relative w-3 h-3"><Star size={11} className="absolute text-gray-200" /><div className="absolute inset-0 overflow-hidden w-[50%]"><Star size={11} className="text-yellow-400 fill-yellow-400" /></div></div>;
-                                return <Star key={s} size={11} className="text-gray-200" />;
+                                return <RatingStar key={s} value={r.rating} star={s} size={11} />;
                               })}
                             </div>
                           </div>
@@ -3516,10 +3502,7 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
                           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-1">
                             <div className="flex items-center gap-0.5 flex-shrink-0">
                               {[1,2,3,4,5].map(s => {
-                                const r = post.rating!;
-                                if (s <= Math.floor(r)) return <Star key={s} size={13} className="text-yellow-400 fill-yellow-400" />;
-                                if (s === Math.ceil(r) && r % 1 >= 0.5) return <div key={s} className="relative"><Star size={13} className="text-gray-200" /><div className="absolute inset-0 overflow-hidden w-[50%]"><Star size={13} className="text-yellow-400 fill-yellow-400" /></div></div>;
-                                return <Star key={s} size={13} className="text-gray-200" />;
+                                return <RatingStar key={s} value={post.rating!} star={s} size={13} />;
                               })}
                             </div>
                             <div className="min-w-0">
@@ -3613,9 +3596,7 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
                         <span className="text-sm text-gray-500">{formatFeedName(r.displayName, r.userName)}</span>
                         <div className="flex items-center gap-0.5 flex-shrink-0">
                           {[1,2,3,4,5].map(s => {
-                            if (s <= Math.floor(r.rating)) return <Star key={s} size={11} className="text-yellow-400 fill-yellow-400" />;
-                            if (s === Math.ceil(r.rating) && r.rating % 1 >= 0.5) return <div key={s} className="relative"><Star size={11} className="text-gray-200" /><div className="absolute inset-0 overflow-hidden w-[50%]"><Star size={11} className="text-yellow-400 fill-yellow-400" /></div></div>;
-                            return <Star key={s} size={11} className="text-gray-200" />;
+                            return <RatingStar key={s} value={r.rating} star={s} size={11} />;
                           })}
                         </div>
                       </div>
@@ -3636,7 +3617,7 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
               </span>
               <div className="flex items-center gap-0.5 flex-shrink-0">
                 {[1,2,3,4,5].map(s => (
-                  <Star key={s} size={11} className={s <= Math.floor(ratingValue) ? 'text-yellow-400 fill-yellow-400' : s === Math.ceil(ratingValue) && ratingValue % 1 >= 0.5 ? 'text-yellow-300 fill-yellow-200' : 'text-gray-200'} />
+                  <RatingStar key={s} value={ratingValue} star={s} size={11} />
                 ))}
               </div>
               {!ratingJustSaved && (
@@ -3650,6 +3631,7 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
 
         {/* YOUR TURN / Post-rating section — only after tapping "Rate it" */}
         {isRatingPost && isOtherUser && session?.access_token && showInlineRater && (showStarPicker || !ratingSubmitted) && (
+          QUARTER_STAR_ENTRY_ENABLED ? <StarRatingControl value={ratingValue} onChange={next => next === 0 ? handleRemoveRating() : handleSubmitRating(next)} disabled={ratingSave.saving} size={30} /> :
           <div className="mt-3 pt-3 border-t border-gray-100">
             <>
               <div className="flex items-center justify-between mb-2">
@@ -3685,7 +3667,7 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
                         <Star size={32} className="absolute inset-0 text-gray-200" />
                         <div
                           className="absolute inset-0 overflow-hidden pointer-events-none"
-                          style={{ width: displayVal >= star ? '100%' : displayVal >= star - 0.5 ? '50%' : '0%' }}
+                          style={{ width: `${starFillPercent(displayVal, star)}%` }}
                         >
                           <Star size={32} className={hoverRating > 0 ? 'fill-yellow-300 text-yellow-300' : 'fill-yellow-400 text-yellow-400'} />
                         </div>
@@ -4334,7 +4316,7 @@ function StandalonePost({ post, onLike, onComment, isLiked, isCommentsActive, on
                 )}
               </div>
             </div>
-            <div
+            {QUARTER_STAR_ENTRY_ENABLED ? <StarRatingControl value={ratingValue} onChange={handleSubmitRating} size={32} allowClear={false} /> : <div
               ref={starsRef}
               className="flex items-center gap-1.5 touch-none select-none"
               onMouseLeave={() => setHoverRating(0)}
@@ -4361,7 +4343,7 @@ function StandalonePost({ post, onLike, onComment, isLiked, isCommentsActive, on
                 return (
                   <div key={star} className="relative" style={{ width: 38, height: 38 }}>
                     <Star size={38} className="absolute inset-0 text-violet-200" />
-                    <div className="absolute inset-0 overflow-hidden pointer-events-none" style={{ width: displayVal >= star ? '100%' : displayVal >= star - 0.5 ? '50%' : '0%' }}>
+                    <div className="absolute inset-0 overflow-hidden pointer-events-none" style={{ width: `${starFillPercent(displayVal, star)}%` }}>
                       <Star size={38} className="fill-yellow-400 text-yellow-400" />
                     </div>
                     <button className="absolute top-0 left-0 h-full z-10" style={{ width: '50%' }} onMouseEnter={() => setHoverRating(star - 0.5)} onTouchEnd={(e) => { e.stopPropagation(); e.preventDefault(); handleSubmitRating(star - 0.5); }} onClick={(e) => { e.stopPropagation(); handleSubmitRating(star - 0.5); }} aria-label={`Rate ${star - 0.5}`} />
@@ -4371,7 +4353,7 @@ function StandalonePost({ post, onLike, onComment, isLiked, isCommentsActive, on
               })}
               {hoverRating > 0 && <span className="ml-1 text-xs text-gray-400">{hoverRating}/5</span>}
               {ratingSubmitted && hoverRating === 0 && <span className="ml-1 text-xs text-gray-400">{ratingValue}/5</span>}
-            </div>
+            </div>}
           </div>
           <div className="px-4 pb-3">
             <div className="flex items-center justify-between mb-2">
@@ -4387,9 +4369,7 @@ function StandalonePost({ post, onLike, onComment, isLiked, isCommentsActive, on
                     <div className="flex items-center gap-0.5">
                       {[1,2,3,4,5].map(s => {
                         const r = post.rating!;
-                        if (s <= Math.floor(r)) return <Star key={s} size={12} className="text-yellow-400 fill-yellow-400" />;
-                        if (s === Math.ceil(r) && r % 1 >= 0.5) return <div key={s} className="relative"><Star size={12} className="text-gray-200" /><div className="absolute inset-0 overflow-hidden w-[50%]"><Star size={12} className="text-yellow-400 fill-yellow-400" /></div></div>;
-                        return <Star key={s} size={12} className="text-gray-200" />;
+                        return <RatingStar key={s} value={r} star={s} size={12} />;
                       })}
                     </div>
                     {spRatingDiffLine(post.rating, 'text-right')}
@@ -4519,9 +4499,7 @@ function StandalonePost({ post, onLike, onComment, isLiked, isCommentsActive, on
             <div className="flex items-center gap-0.5 mb-1">
               {[1, 2, 3, 4, 5].map(s => {
                 const r = post.rating!;
-                if (s <= Math.floor(r)) return <Star key={s} size={13} className="text-yellow-400 fill-yellow-400" />;
-                if (s === Math.ceil(r) && r % 1 >= 0.5) return <div key={s} className="relative"><Star size={13} className="text-gray-200" /><div className="absolute inset-0 overflow-hidden w-[50%]"><Star size={13} className="text-yellow-400 fill-yellow-400" /></div></div>;
-                return <Star key={s} size={13} className="text-gray-200" />;
+                return <RatingStar key={s} value={r} star={s} size={13} />;
               })}
             </div>
           )}
@@ -4549,9 +4527,7 @@ function StandalonePost({ post, onLike, onComment, isLiked, isCommentsActive, on
                       <div className="flex items-center gap-0.5">
                         {[1,2,3,4,5].map(s => {
                           const r = post.rating!;
-                          if (s <= Math.floor(r)) return <Star key={s} size={13} className="text-yellow-400 fill-yellow-400" />;
-                          if (s === Math.ceil(r) && r % 1 >= 0.5) return <div key={s} className="relative"><Star size={13} className="text-gray-200" /><div className="absolute inset-0 overflow-hidden w-[50%]"><Star size={13} className="text-yellow-400 fill-yellow-400" /></div></div>;
-                          return <Star key={s} size={13} className="text-gray-200" />;
+                          return <RatingStar key={s} value={r} star={s} size={13} />;
                         })}
                       </div>
                       {spRatingDiffLine(post.rating, 'text-right')}
@@ -4579,6 +4555,7 @@ function StandalonePost({ post, onLike, onComment, isLiked, isCommentsActive, on
             </div>
           )}
           {(post.mediaTitle || resolvedExternalId || post.externalId) && currentUserId && post.user?.id !== currentUserId && showStarPicker && (
+            QUARTER_STAR_ENTRY_ENABLED ? <StarRatingControl value={ratingValue} onChange={next => next === 0 ? handleRemoveRating() : handleSubmitRating(next)} size={30} /> :
             <div className="border-t border-gray-100 mt-3 pt-3">
               <div className="flex items-center justify-between mb-2">
                 <p className="text-[10px] font-bold text-purple-600 tracking-widest uppercase">
@@ -4592,7 +4569,7 @@ function StandalonePost({ post, onLike, onComment, isLiked, isCommentsActive, on
                   return (
                     <div key={star} className="relative" style={{ width: 30, height: 30 }}>
                       <Star size={30} className="absolute inset-0 text-gray-200" />
-                      <div className="absolute inset-0 overflow-hidden pointer-events-none" style={{ width: displayVal >= star ? '100%' : displayVal >= star - 0.5 ? '50%' : '0%' }}>
+                      <div className="absolute inset-0 overflow-hidden pointer-events-none" style={{ width: `${starFillPercent(displayVal, star)}%` }}>
                         <Star size={30} className={hoverRating > 0 ? 'fill-yellow-300 text-yellow-300' : 'fill-yellow-400 text-yellow-400'} />
                       </div>
                       <button className="absolute top-0 left-0 h-full z-10" style={{ width: '50%' }} onMouseEnter={() => setHoverRating(star - 0.5)} onClick={(e) => { e.stopPropagation(); handleSubmitRating(star - 0.5); }} aria-label={`Rate ${star - 0.5}`} />
@@ -5059,6 +5036,7 @@ function CurrentlyConsumingFeedCard({
 
           {/* Your Turn — inline star rating */}
           {media.externalId && !isOwnPost && session?.access_token && (!selectedRating || showRating) && (
+            QUARTER_STAR_ENTRY_ENABLED ? <StarRatingControl value={selectedRating} onChange={next => next === 0 ? handleRemoveRating() : handleSubmitRating(next)} size={28} /> :
             <div className="border-t border-gray-100 mt-3 pt-3">
               {true && (
                 <>
@@ -5096,7 +5074,7 @@ function CurrentlyConsumingFeedCard({
                         <div key={star} className="relative" style={{ width: 28, height: 28 }}>
                           <Star size={28} className="absolute inset-0 text-gray-200" />
                           <div className="absolute inset-0 overflow-hidden pointer-events-none"
-                               style={{ width: displayVal >= star ? '100%' : displayVal >= star - 0.5 ? '50%' : '0%' }}>
+                               style={{ width: `${starFillPercent(displayVal, star)}%` }}>
                             <Star size={28} className={hoverRating > 0 ? 'fill-yellow-300 text-yellow-300' : 'fill-yellow-400 text-yellow-400'} />
                           </div>
                           <button className="absolute top-0 left-0 h-full z-10" style={{ width: '50%' }}
@@ -8980,8 +8958,8 @@ export default function Feed() {
     setInlineRatings(prev => ({ ...prev, [postId]: rating }));
   };
 
-  const submitInlineRating = async (postId: string, media?: any) => {
-    const rating = inlineRatings[postId];
+  const submitInlineRating = async (postId: string, media?: any, selectedRating?: number) => {
+    const rating = selectedRating === undefined ? inlineRatings[postId] : String(selectedRating);
     if (!rating || parseFloat(rating) === 0) return;
     if (!session?.access_token) return;
 
@@ -11305,6 +11283,7 @@ export default function Feed() {
                     />
                     <div className="flex items-center">
                         {post.mediaItems && post.mediaItems.length > 0 && activeInlineRating === post.id && (
+                          QUARTER_STAR_ENTRY_ENABLED ? <StarRatingControl value={parseFloat(inlineRatings[post.id] || "0")} onChange={next => submitInlineRating(post.id, post.mediaItems![0], next)} size={20} allowClear={false} /> :
                           <div className="flex items-center gap-0.5">
                             {[1, 2, 3, 4, 5].map((star) => {
                               const currentVal = parseFloat(inlineRatings[post.id] || '0');
@@ -11320,7 +11299,7 @@ export default function Feed() {
                                   <Star size={18} className="text-gray-300" />
                                   <div 
                                     className="absolute inset-0 overflow-hidden p-0.5"
-                                    style={{ width: isFullFilled ? '100%' : isHalfFilled ? '50%' : '0%' }}
+                                    style={{ width: `${starFillPercent(currentVal, star)}%` }}
                                   >
                                     <Star size={18} className="text-yellow-400 fill-yellow-400" />
                                   </div>
@@ -11533,7 +11512,7 @@ export default function Feed() {
                     <span className="text-xs font-medium text-gray-700">{activeTiebreaker.friendAName}</span>
                     <div className="flex items-center gap-0.5">
                       {[1,2,3,4,5].map(s => (
-                        <Star key={s} size={11} className={s <= Math.floor(activeTiebreaker.friendARating) ? 'text-yellow-400 fill-yellow-400' : s === Math.ceil(activeTiebreaker.friendARating) && activeTiebreaker.friendARating % 1 >= 0.5 ? 'text-yellow-200 fill-yellow-200' : 'text-gray-200'} />
+                        <RatingStar key={s} value={activeTiebreaker.friendARating} star={s} size={11} />
                       ))}
                       <span className="text-[10px] text-gray-500 ml-1">{activeTiebreaker.friendARating}/5</span>
                     </div>
@@ -11542,7 +11521,7 @@ export default function Feed() {
                     <span className="text-xs font-medium text-gray-700">{activeTiebreaker.friendBName}</span>
                     <div className="flex items-center gap-0.5">
                       {[1,2,3,4,5].map(s => (
-                        <Star key={s} size={11} className={s <= Math.floor(activeTiebreaker.friendBRating) ? 'text-yellow-400 fill-yellow-400' : s === Math.ceil(activeTiebreaker.friendBRating) && activeTiebreaker.friendBRating % 1 >= 0.5 ? 'text-yellow-200 fill-yellow-200' : 'text-gray-200'} />
+                        <RatingStar key={s} value={activeTiebreaker.friendBRating} star={s} size={11} />
                       ))}
                       <span className="text-[10px] text-gray-500 ml-1">{activeTiebreaker.friendBRating}/5</span>
                     </div>
@@ -11556,7 +11535,7 @@ export default function Feed() {
               <div className="text-center py-4">
                 <div className="flex items-center justify-center gap-0.5 mb-2">
                   {[1,2,3,4,5].map(s => (
-                    <Star key={s} size={24} className={s <= Math.floor(tiebreakerRating) ? 'text-yellow-400 fill-yellow-400' : s === Math.ceil(tiebreakerRating) && tiebreakerRating % 1 >= 0.5 ? 'text-yellow-200 fill-yellow-200' : 'text-gray-200'} />
+                    <RatingStar key={s} value={tiebreakerRating} star={s} size={24} />
                   ))}
                 </div>
                 <p className="text-sm font-semibold text-gray-800">You gave it {tiebreakerRating}/5 — verdict in!</p>
@@ -11566,7 +11545,7 @@ export default function Feed() {
             ) : (
               <div>
                 <p className="text-xs text-gray-500 text-center mb-3">Tap a star to cast your vote</p>
-                <div className="flex items-center justify-center gap-2 touch-none select-none"
+                {QUARTER_STAR_ENTRY_ENABLED ? <StarRatingControl value={tiebreakerRating} onChange={handleTiebreakerRate} size={36} allowClear={false} /> : <div className="flex items-center justify-center gap-2 touch-none select-none"
                   onMouseLeave={() => setTiebreakerHover(0)}
                 >
                   {[1,2,3,4,5].map(star => {
@@ -11575,7 +11554,7 @@ export default function Feed() {
                       <div key={star} className="relative" style={{ width: 44, height: 44 }}>
                         <Star size={44} className="absolute inset-0 text-gray-200" />
                         <div className="absolute inset-0 overflow-hidden pointer-events-none"
-                          style={{ width: displayVal >= star ? '100%' : displayVal >= star - 0.5 ? '50%' : '0%' }}>
+                          style={{ width: `${starFillPercent(displayVal, star)}%` }}>
                           <Star size={44} className={tiebreakerHover > 0 ? 'fill-yellow-300 text-yellow-300' : 'fill-yellow-400 text-yellow-400'} />
                         </div>
                         <button className="absolute top-0 left-0 h-full z-10" style={{ width: '50%' }}
@@ -11592,6 +11571,7 @@ export default function Feed() {
                     );
                   })}
                 </div>
+                }
                 {tiebreakerHover > 0 && (
                   <p className="text-center text-sm text-gray-500 mt-2">{tiebreakerHover}/5</p>
                 )}

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { StarRatingControl } from "@/components/star-rating-control";
 import Navigation from "@/components/navigation";
 import { QuickAddModal } from "@/components/quick-add-modal";
 import { Button } from "@/components/ui/button";
@@ -1335,15 +1336,7 @@ export default function ListDetail() {
             <div className="text-center">
               <p className="text-sm font-medium text-gray-700 mb-3">How would you rate it?</p>
               <div className="flex justify-center gap-2">
-                {[1, 2, 3, 4, 5].map((s) => (
-                  <button
-                    key={s}
-                    onClick={() => setMoveRating(s)}
-                    className="p-1 transition-transform hover:scale-110"
-                  >
-                    <Star size={32} className={s <= moveRating ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300'} />
-                  </button>
-                ))}
+                <StarRatingControl value={moveRating} onChange={setMoveRating} disabled={isSubmittingMoveRating} />
               </div>
             </div>
 

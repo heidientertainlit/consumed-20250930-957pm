@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { StarRatingControl } from "./star-rating-control";
 import { ChevronRight, ChevronLeft, Star, Heart, MessageCircle, Plus, User, Send, Loader2, X, Trash2 } from "lucide-react";
 import { Link } from "wouter";
 import { QuickAddListSheet } from "./quick-add-list-sheet";
@@ -764,35 +765,7 @@ export default function SwipeableRatingCards({ posts, onLike, onDelete, likedPos
                   <Loader2 className="animate-spin text-purple-500" size={18} />
                 ) : (
                   <>
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <div
-                        key={star}
-                        className="relative w-10 h-10 flex items-center justify-center cursor-pointer"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          const rect = e.currentTarget.getBoundingClientRect();
-                          const isLeftHalf = (e.clientX - rect.left) < rect.width / 2;
-                          const rating = isLeftHalf ? star - 0.5 : star;
-                          submitQuickRating(rating);
-                        }}
-                        onMouseMove={(e) => {
-                          const rect = e.currentTarget.getBoundingClientRect();
-                          const isLeftHalf = (e.clientX - rect.left) < rect.width / 2;
-                          setHoveredStar(isLeftHalf ? star - 0.5 : star);
-                        }}
-                        onMouseLeave={() => setHoveredStar(0)}
-                      >
-                        <div className="relative">
-                          <Star size={28} className="text-gray-300" />
-                          <div 
-                            className="absolute inset-0 overflow-hidden"
-                            style={{ width: `${Math.min(100, Math.max(0, (hoveredStar - star + 1) * 100))}%` }}
-                          >
-                            <Star size={28} className="text-yellow-400 fill-yellow-400" />
-                          </div>
-                        </div>
-                      </div>
-                    ))}
+                    <StarRatingControl value={userRating || 0} onChange={submitQuickRating} size={28} allowClear={false} />
                     <button
                       onClick={(e) => {
                         e.stopPropagation();

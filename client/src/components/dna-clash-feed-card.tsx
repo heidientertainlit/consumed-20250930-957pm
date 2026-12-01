@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { formatRating } from "@/lib/rating";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Zap, Send, Trash2, MoreHorizontal, ArrowRight, Star } from "lucide-react";
 import { supabase } from "@/lib/supabase";
@@ -366,7 +367,7 @@ export default function DnaClashFeedCard({
             </div>
             <span className="mt-2 max-w-full truncate text-[14px] font-bold leading-tight text-[#2b1835] sm:text-[17px]">{name1}</span>
             <span className="mt-1 font-serif text-[26px] leading-none tracking-[-.04em] text-[#7924b8] sm:text-[31px]">
-              {Number(user1.rating).toFixed(1)} <Star className="inline-block align-[-2px]" size={19} fill="currentColor" aria-hidden="true" />
+              {formatRating(Number(user1.rating))} <Star className="inline-block align-[-2px]" size={19} fill="currentColor" aria-hidden="true" />
             </span>
           </div>
 
@@ -392,7 +393,7 @@ export default function DnaClashFeedCard({
             </div>
             <span className="mt-2 max-w-full truncate text-[14px] font-bold leading-tight text-[#2b1835] sm:text-[17px]">{name2}</span>
             <span className="mt-1 font-serif text-[26px] leading-none tracking-[-.04em] text-[#7924b8] sm:text-[31px]">
-              {Number(user2.rating).toFixed(1)} <Star className="inline-block align-[-2px]" size={19} fill="currentColor" aria-hidden="true" />
+              {formatRating(Number(user2.rating))} <Star className="inline-block align-[-2px]" size={19} fill="currentColor" aria-hidden="true" />
             </span>
           </div>
         </div>

@@ -23,6 +23,7 @@ import type { FinishedReviewRequest } from "@/lib/media-added-confirmation";
 import { changeFinishedReviewList, createFinishedReviewPostId, saveFinishedReview } from "@/lib/save-finished-review";
 import { IdentityFace } from "@/components/identity-face";
 import "./finished-review-dialog.css";
+import { StarRatingControl } from "./star-rating-control";
 
 export interface TrackDetailsMedia {
   title: string;
@@ -135,9 +136,6 @@ export function QuickTrackSheet({ isOpen, onClose, initialStep = "search", initi
   // "React to this title (optional)" composer
   const [composerMode, setComposerMode] = useState<ComposerMode>("rate");
   const [rating, setRating] = useState(0);
-  const [ratingPreview, setRatingPreview] = useState(0);
-  const ratingTrackRef = useRef<HTMLDivElement>(null);
-  const ratingPreviewRef = useRef(0);
   const [takeText, setTakeText] = useState("");
   const [containsSpoilers, setContainsSpoilers] = useState(false);
   const [privateMode, setPrivateMode] = useState(false);
@@ -161,7 +159,7 @@ export function QuickTrackSheet({ isOpen, onClose, initialStep = "search", initi
     importReqId.current++; // invalidate any in-flight import result
     setIsImporting(false); setImportResult(null); setImportError(null);
     setComposerMode("rate");
-    setRating(0); setRatingPreview(0); ratingPreviewRef.current = 0; setTakeText("");
+    setRating(0); setTakeText("");
     setContainsSpoilers(false);
     setPrivateMode(false);
     setSaveError(null);
@@ -172,30 +170,6 @@ export function QuickTrackSheet({ isOpen, onClose, initialStep = "search", initi
   const handleClose = () => {
     if (finishedReview && saveLock.current) return;
     backdropPressStarted.current = false; reset(); onClose();
-  };
-
-  const previewRatingAt = (clientX: number) => {
-    if (!ratingTrackRef.current) return;
-    const rect = ratingTrackRef.current.getBoundingClientRect();
-    const x = Math.max(0, Math.min(rect.width, clientX - rect.left));
-    const starWidth = rect.width / 5;
-    const starIndex = Math.floor(x / starWidth);
-    const withinStar = (x % starWidth) / starWidth;
-    const value = Math.max(0.5, Math.min(5, starIndex + (withinStar < 0.5 ? 0.5 : 1)));
-    const roundedValue = Math.round(value * 2) / 2;
-    ratingPreviewRef.current = roundedValue;
-    setRatingPreview(roundedValue);
-  };
-
-  const commitDraggedRating = () => {
-    if (ratingPreviewRef.current > 0) setRating(ratingPreviewRef.current);
-    ratingPreviewRef.current = 0;
-    setRatingPreview(0);
-  };
-
-  const setRatingPreviewValue = (value: number) => {
-    ratingPreviewRef.current = value;
-    setRatingPreview(value);
   };
 
   useEffect(() => {
@@ -490,60 +464,8 @@ export function QuickTrackSheet({ isOpen, onClose, initialStep = "search", initi
       <p className="text-sm font-semibold text-gray-700">
         {finishedReview ? "Your rating" : "What would you rate it?"} <span className="text-gray-400 font-normal">(optional)</span>
       </p>
-      <div
-        ref={ratingTrackRef}
-        className="flex items-center gap-1.5 mt-1.5 w-fit touch-none select-none cursor-pointer"
-        role="group"
-        aria-label="Rating"
-        onMouseLeave={() => { if (!finishedReview || !isSaving) setRatingPreviewValue(0); }}
-        onTouchMove={(event) => {
-          if (finishedReview && isSaving) return;
-          event.stopPropagation();
-          previewRatingAt(event.touches[0].clientX);
-        }}
-        onTouchEnd={(event) => {
-          if (finishedReview && isSaving) return;
-          event.stopPropagation();
-          commitDraggedRating();
-        }}
-        onTouchCancel={() => { if (!finishedReview || !isSaving) setRatingPreviewValue(0); }}
-      >
-        {[1, 2, 3, 4, 5].map((star) => {
-          const displayRating = ratingPreview || rating;
-          const fillWidth = displayRating >= star ? "100%" : displayRating >= star - 0.5 ? "50%" : "0%";
-          return (
-            <div key={star} className="relative h-9 w-9">
-              <Star size={30} className="absolute inset-0 m-auto text-gray-300" />
-              <div className="absolute inset-0 overflow-hidden pointer-events-none" style={{ width: fillWidth }}>
-                <Star size={30} className="absolute text-purple-500" style={{ left: 3, top: 3 }} fill="currentColor" />
-              </div>
-              <button
-                type="button"
-                disabled={!!finishedReview && isSaving}
-                className="absolute inset-y-0 left-0 z-10 w-1/2 disabled:cursor-not-allowed"
-                onMouseEnter={() => setRatingPreviewValue(star - 0.5)}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  setRating(star - 0.5);
-                  setRatingPreviewValue(0);
-                }}
-                aria-label={`Rate ${star - 0.5} out of 5`}
-              />
-              <button
-                type="button"
-                disabled={!!finishedReview && isSaving}
-                className="absolute inset-y-0 right-0 z-10 w-1/2 disabled:cursor-not-allowed"
-                onMouseEnter={() => setRatingPreviewValue(star)}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  setRating(star);
-                  setRatingPreviewValue(0);
-                }}
-                aria-label={`Rate ${star} out of 5`}
-              />
-            </div>
-          );
-        })}
+      <div className="mt-1.5">
+        <StarRatingControl value={rating} onChange={setRating} disabled={isSaving} />
       </div>
     </div>
   );

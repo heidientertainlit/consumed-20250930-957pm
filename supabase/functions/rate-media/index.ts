@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { resolveCanonicalMedia } from '../_shared/canonical-media.ts';
+import { isValidRating } from "../_shared/rating.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -167,6 +168,10 @@ serve(async (req) => {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       });
     }
+    if (rating !== 0 && !isValidRating(rating)) {
+      return new Response(JSON.stringify({ error: "Rating must be from 0.25 to 5 in quarter-star increments" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
     let canonicalMediaId: string | null = null;
     try {
       const resolution = await resolveCanonicalMedia(supabaseAdmin, {
@@ -234,15 +239,6 @@ serve(async (req) => {
       console.log('Rating removed successfully');
       return new Response(JSON.stringify({ success: true, deleted: true, canonical_media_id: canonicalMediaId }), {
         status: 200,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-      });
-    }
-
-    if (rating === undefined || rating === null || rating < 0.5 || rating > 5) {
-      return new Response(JSON.stringify({ 
-        error: 'Rating must be between 0.5 and 5' 
-      }), {
-        status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       });
     }

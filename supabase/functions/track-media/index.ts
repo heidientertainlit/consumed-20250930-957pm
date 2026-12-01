@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { resolveCanonicalMedia } from '../_shared/canonical-media.ts';
 import { restoreSystemLists, systemListTitle } from "../_shared/system-lists.ts";
+import { isValidRating } from "../_shared/rating.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -164,6 +165,10 @@ serve(async (req) => {
     // Parse the request body
     const requestBody = await req.json();
     const { media, rating, review, listType, skip_social_post, rewatchCount, containsSpoilers, privateMode, canonical_media_id: requestCanonicalMediaId } = requestBody;
+    if (rating != null && rating !== 0 && !isValidRating(rating)) {
+      return new Response(JSON.stringify({ error: "Rating must be from 0.25 to 5 in quarter-star increments" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
     const { title, mediaType: rawMediaType, mediaSubtype, creator, imageUrl, externalId, externalSource, seasonNumber, episodeNumber, episodeTitle, volumeNumber, pageCount, canonical_media_id: mediaCanonicalMediaId, year, releaseYear } = media || {};
     // Normalize media type to lowercase canonical form — prevents 'Movie'/'TV Show'/'Podcast' drift
     const normalizeMediaType = (mt?: string): string | null => {

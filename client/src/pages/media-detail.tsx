@@ -1,6 +1,9 @@
 
 import { useState, useEffect, useRef } from "react";
 import { StarRater } from "@/components/star-rater";
+import { StarRatingControl } from "@/components/star-rating-control";
+import { RatingStar, RatingStars } from "@/components/rating-stars";
+import { formatRating } from "@/lib/rating";
 import { ArrowLeft, ArrowUp, ArrowDown, Share, Star, Bookmark, Calendar, Clock, ExternalLink, Plus, Trash2, ChevronDown, List, Target, MessageCircle, Send, Film, Tv, BookOpen, Music, Mic, Clapperboard, Youtube, Gamepad2, Loader2, TrendingUp, ListPlus, Flame, Lightbulb, Users, Dna, ThumbsUp, ThumbsDown, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -548,14 +551,14 @@ export default function MediaDetail() {
             </div>
             {Number(comment.rating) > 0 && <div className="mt-1 flex items-center gap-1 text-amber-500" aria-label={`Rated ${comment.rating} out of 5`}>
               {[1, 2, 3, 4, 5].map((star) => {
-                if (!isThreadPilot) return <Star key={star} size={11} className={star <= Math.round(Number(comment.rating)) ? "fill-current" : "text-slate-200"} />;
+                if (!isThreadPilot) return <RatingStar key={star} value={Number(comment.rating)} star={star} size={11} />;
                 const fillPercent = Math.max(0, Math.min(100, (Number(comment.rating) - star + 1) * 100));
                 return <span key={star} className="relative inline-flex" style={{ width: 13, height: 13 }}>
                   <Star size={13} className="absolute inset-0 text-slate-200" />
                   {fillPercent > 0 && <span className="absolute inset-0 overflow-hidden" style={{ width: `${fillPercent}%` }}><Star size={13} className="max-w-none fill-amber-400 text-amber-400" /></span>}
                 </span>;
               })}
-              {isThreadPilot && <span className="ml-1 text-[12px] font-medium text-amber-700">{Number(comment.rating).toFixed(1)}</span>}
+              {isThreadPilot && <span className="ml-1 text-[12px] font-medium text-amber-700">{formatRating(Number(comment.rating))}</span>}
             </div>}
             <p className={`${isThreadPilot ? "mt-1.5 text-[16px]" : "mt-1 text-[14px]"} leading-relaxed text-slate-800`}>{comment.content}</p>
             <div className={`${isThreadPilot ? "flex flex-wrap items-center gap-2.5 mt-2" : "flex items-center gap-3 mt-1"}`}>
@@ -1555,7 +1558,7 @@ export default function MediaDetail() {
         <div key={cardId} className={`py-3 ${isThreadPilot ? "border-b border-[#e9e3e9]" : ""}`} data-testid={`take-card-${post.id}`} data-thread-pilot={isThreadPilot ? "true" : undefined}>
           <div className="flex items-center gap-0.5 mb-1">
             {[1, 2, 3, 4, 5].map((n) => {
-              if (!isThreadPilot) return <Star key={n} className={`w-4 h-4 ${n <= Math.round(ratingVal) ? 'text-yellow-400 fill-yellow-400' : 'text-gray-200 fill-gray-200'}`} />;
+              if (!isThreadPilot) return <RatingStar key={n} value={ratingVal} star={n} size={16} />;
               const fillPercent = Math.max(0, Math.min(100, (ratingVal - n + 1) * 100));
               return <span key={n} className="relative inline-flex" style={{ width: 16, height: 16 }}>
                 <Star size={16} className="absolute inset-0 text-slate-200" />
@@ -1606,15 +1609,15 @@ export default function MediaDetail() {
           {ratingVal > 0 && (
             <span className="flex items-center gap-0.5 shrink-0" aria-label={`Rated ${ratingVal} out of 5`}>
               {[1, 2, 3, 4, 5].map((n) => {
-                if (!isThreadPilot) return <Star key={n} className={`w-3.5 h-3.5 ${n <= Math.floor(ratingVal) ? 'text-yellow-400 fill-yellow-400' : 'text-gray-200 fill-gray-200'}`} />;
+                if (!isThreadPilot) return <RatingStar key={n} value={ratingVal} star={n} size={14} />;
                 const fillPercent = Math.max(0, Math.min(100, (ratingVal - n + 1) * 100));
                 return <span key={n} className="relative inline-flex" style={{ width: 15, height: 15 }}>
                   <Star size={15} className="absolute inset-0 text-slate-200" />
                   {fillPercent > 0 && <span className="absolute inset-0 overflow-hidden" style={{ width: `${fillPercent}%` }}><Star size={15} className="max-w-none fill-amber-400 text-amber-400" /></span>}
                 </span>;
               })}
-              {isThreadPilot && <span className="ml-1 text-[12px] font-semibold text-amber-700">{ratingVal.toFixed(1)}</span>}
-              {!isThreadPilot && ratingVal % 1 !== 0 && <span className="ml-1 text-[11px] font-medium text-amber-700">{ratingVal.toFixed(1)}</span>}
+              {isThreadPilot && <span className="ml-1 text-[12px] font-semibold text-amber-700">{formatRating(ratingVal)}</span>}
+              {!isThreadPilot && ratingVal % 1 !== 0 && <span className="ml-1 text-[11px] font-medium text-amber-700">{formatRating(ratingVal)}</span>}
             </span>
           )}
           {(() => {
@@ -2038,7 +2041,7 @@ export default function MediaDetail() {
                   >
                     <Star size={14} className="shrink-0 text-violet-200/80" />
                     {Number(userRating?.rating || userReview?.rating) > 0
-                      ? <>Your rating <span className="text-violet-200">{Number(userRating?.rating || userReview?.rating).toFixed(1)}</span><span className="text-violet-200">· Edit</span></>
+                      ? <>Your rating <span className="text-violet-200">{formatRating(Number(userRating?.rating || userReview?.rating))}</span><span className="text-violet-200">· Edit</span></>
                       : "Rate this title"}
                   </button>
                   <button
@@ -2168,7 +2171,7 @@ export default function MediaDetail() {
                       );
                     })}
                   </div>
-                  <span className="text-[14px] text-gray-500">Your rating: {ownRating % 1 === 0 ? ownRating.toFixed(1) : ownRating.toFixed(1)}</span>
+                  <span className="text-[14px] text-gray-500">Your rating: {formatRating(ownRating)}</span>
                   <div className="h-6 w-px bg-gray-200" />
                   <button
                     type="button"
@@ -2191,12 +2194,12 @@ export default function MediaDetail() {
               <div className="rounded-2xl border border-gray-200 bg-white shadow-sm px-4 py-4" data-testid="card-rate-title">
                 <p className="text-center text-[11px] font-semibold tracking-widest uppercase text-gray-500">{isRated ? 'Your rating' : 'Rate this title'}</p>
                 <div className="mt-3 flex items-center justify-center gap-3">
-                  {[1, 2, 3, 4, 5].map((n) => heroStar(n, isRated ? ownRating : composeRating, !isRated))}
+                  <StarRatingControl value={composeRating} onChange={quickRate} allowClear={false} size={36} />
                 </div>
                 {!isRated ? (
-                  <p className="mt-2 text-center text-xs text-gray-500">Tap to rate · tap left side for ½</p>
+                  <p className="mt-2 text-center text-xs text-gray-500">Tap or drag to rate · use − / + to adjust</p>
                 ) : (
-                  <p className="mt-2 text-center text-xs text-gray-500">You rated this {ownRating % 1 === 0 ? ownRating : ownRating.toFixed(1)} out of 5</p>
+                  <p className="mt-2 text-center text-xs text-gray-500">You rated this {formatRating(ownRating)} out of 5</p>
                 )}
                 <div className="mt-4 -mx-4 border-t border-gray-200" />
                 <button

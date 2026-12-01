@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { StarRatingControl } from "./star-rating-control";
 import { Star, Check } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
@@ -100,17 +101,6 @@ export default function RecommendationCard({
     },
   });
 
-  const handleSliderChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    e.stopPropagation();
-    if (submittedRating === null) {
-      const newRating = parseFloat(e.target.value);
-      setCurrentRating(newRating);
-      if (newRating > 0) {
-        rateMutation.mutate(newRating);
-      }
-    }
-  };
-
   const displayRating = submittedRating !== null ? submittedRating : currentRating;
 
   return (
@@ -137,41 +127,10 @@ export default function RecommendationCard({
       >
         {item.title}
       </p>
-      <div className="relative flex items-center mt-1" onClick={(e) => e.stopPropagation()}>
-        {/* Stars display */}
-        <div className="flex gap-0.5">
-          {[1, 2, 3, 4, 5].map((star) => (
-            <div 
-              key={star} 
-              className="relative"
-              style={{ width: 14, height: 14 }}
-            >
-              <Star size={14} className="absolute inset-0 text-purple-300" />
-              <div 
-                className="absolute inset-0 overflow-hidden pointer-events-none"
-                style={{ 
-                  width: displayRating >= star ? '100%' : displayRating >= star - 0.5 ? '50%' : '0%'
-                }}
-              >
-                <Star size={14} className="fill-yellow-400 text-yellow-400" />
-              </div>
-            </div>
-          ))}
-        </div>
-        {/* Invisible slider overlay */}
-        <input
-          type="range"
-          min="0"
-          max="5"
-          step="0.5"
-          value={displayRating}
-          onChange={handleSliderChange}
-          onClick={(e) => e.stopPropagation()}
-          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-          style={{ margin: 0 }}
+      <div className="relative flex flex-wrap items-center mt-1" onClick={(e) => e.stopPropagation()}>
+        <StarRatingControl value={displayRating} size={16} allowClear={false}
           disabled={rateMutation.isPending || submittedRating !== null}
-          data-testid={`rec-slider-${idx}`}
-        />
+          onChange={next => { setCurrentRating(next); rateMutation.mutate(next); }} />
         {submittedRating !== null && (
           <Check size={12} className="text-green-400 ml-1" />
         )}

@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { formatRating } from "../_shared/rating.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { listReadScope, verifiedListViewer } from '../_shared/list-read-scope.ts';
 import {
@@ -1234,10 +1235,9 @@ serve(async (req) => {
             } else if (post.post_type === 'add-to-list') {
               activityText = 'added it to their list';
             } else if (post.post_type === 'rating') {
-              // Handle fractional ratings safely
-              const rating = Math.max(0, Math.min(5, Math.floor(post.rating || 0)));
-              const stars = '★'.repeat(rating) + '☆'.repeat(5 - rating);
-              activityText = `rated it ${stars}`;
+              const rating = Number(post.rating);
+              activityText = Number.isFinite(rating) && rating > 0 && rating <= 5
+                ? `rated it ${formatRating(rating)}/5` : "rated it";
             } else if (post.post_type === 'progress') {
               activityText = `updated progress`;
             } else if (post.post_type === 'review') {

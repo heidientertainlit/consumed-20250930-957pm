@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { StarRatingControl } from "./star-rating-control";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,7 +37,6 @@ export default function ShareUpdateDialog({ isOpen, onClose, audience = "all" }:
   const [selectedMedia, setSelectedMedia] = useState<MediaResult | null>(null);
   const [thoughts, setThoughts] = useState("");
   const [rating, setRating] = useState<string>("");
-  const [starHover, setStarHover] = useState<number>(0);
   const [isPosting, setIsPosting] = useState(false);
   const [containsSpoilers, setContainsSpoilers] = useState(false);
 
@@ -62,18 +62,6 @@ export default function ShareUpdateDialog({ isOpen, onClose, audience = "all" }:
         setSelectedTypes([...newSelected, typeId]);
       }
     }
-  };
-
-  const handleRatingChange = (value: string) => {
-    // Validate rating is between 0-5 and has max 1 decimal place
-    const numValue = parseFloat(value);
-    if (value === "" || (numValue >= 0 && numValue <= 5 && /^\d*\.?\d{0,1}$/.test(value))) {
-      setRating(value);
-    }
-  };
-
-  const handleStarClick = (starValue: number) => {
-    setRating(starValue.toString());
   };
 
   const searchMedia = async (query: string, type?: string) => {
@@ -446,39 +434,7 @@ export default function ShareUpdateDialog({ isOpen, onClose, audience = "all" }:
           <div>
             <h3 className="text-lg font-semibold text-gray-900 mb-4">Rate this media (optional)</h3>
             <div className="flex items-center space-x-4">
-              {/* Star Display */}
-              <div className="flex items-center space-x-1">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <button
-                    key={star}
-                    onClick={() => handleStarClick(star)}
-                    className="p-1 hover:scale-110 transition-transform"
-                    data-testid={`star-${star}`}
-                  >
-                    <Star
-                      size={24}
-                      className={`${
-                        star <= (starHover || parseFloat(rating) || 0)
-                          ? 'fill-yellow-400 text-yellow-400'
-                          : 'fill-gray-200 text-gray-200'
-                      } hover:fill-yellow-300 hover:text-yellow-300 transition-colors cursor-pointer`}
-                    />
-                  </button>
-                ))}
-              </div>
-
-              {/* Rating Input */}
-              <div className="flex items-center space-x-2">
-                <Input
-                  type="text"
-                  value={rating}
-                  onChange={(e) => handleRatingChange(e.target.value)}
-                  className="w-16 text-center bg-white text-black border-gray-300 focus:border-purple-500 focus:ring-purple-500"
-                  placeholder="0"
-                  data-testid="rating-input"
-                />
-                <span className="text-sm text-gray-500">(0–5)</span>
-              </div>
+              <StarRatingControl value={Number(rating) || 0} onChange={next => setRating(next ? String(next) : "")} />
             </div>
           </div>
         </div>
