@@ -3414,13 +3414,13 @@ export default function UserProfile() {
                     <p className="shrink-0 text-[8px] italic uppercase tracking-[0.16em] text-violet-200/80">with shades of</p>
                     <span className="h-px flex-1 bg-violet-300/40" aria-hidden="true" />
                   </div>
-                  <ul className="mt-2 flex flex-wrap justify-start gap-2" aria-label="Secondary archetypes">
+                  <ul className="mt-2 grid grid-cols-2 gap-2" aria-label="Secondary archetypes">
                     {names.map((name) => (
-                      <li key={name} className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-violet-200/25 bg-violet-400/15 px-3 py-1.5 text-xs font-medium leading-4 text-violet-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+                      <li key={name} className="flex min-h-8 min-w-0 items-center justify-center gap-1.5 rounded-full border border-violet-200/20 bg-gradient-to-br from-violet-300/15 to-violet-400/5 px-2 py-1.5 text-[11px] font-medium leading-snug text-violet-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
                         {name === 'Story Sharer'
-                          ? <MessageCircle size={16} strokeWidth={1.7} className="shrink-0 text-violet-200" aria-hidden="true" />
-                          : <Sparkles size={16} strokeWidth={1.7} className="shrink-0 text-violet-200" aria-hidden="true" />}
-                        {name}
+                          ? <MessageCircle size={13} strokeWidth={1.7} className="shrink-0 text-violet-200" aria-hidden="true" />
+                          : <Sparkles size={13} strokeWidth={1.7} className="shrink-0 text-violet-200" aria-hidden="true" />}
+                        <span className="min-w-0 text-center">{name}</span>
                       </li>
                     ))}
                   </ul>

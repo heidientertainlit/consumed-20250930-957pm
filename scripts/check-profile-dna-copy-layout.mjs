@@ -88,12 +88,13 @@ try {
     assert.equal(await secondary.getByRole("button").count(), 0, "Archetype labels are not pretend buttons");
     const labels = await secondary.getByRole("listitem").evaluateAll(items => items.map(el => {
       const css = getComputedStyle(el), box = el.getBoundingClientRect();
-      return { radius: parseFloat(css.borderRadius), border: parseFloat(css.borderTopWidth), background: css.backgroundColor, x: box.x, right: box.right, y: box.y, height: box.height };
+      return { radius: parseFloat(css.borderRadius), border: parseFloat(css.borderTopWidth), background: css.backgroundImage, x: box.x, right: box.right, y: box.y, height: box.height };
     }));
-    assert(labels.every(label => label.radius > 20 && label.border === 1 && label.background !== "rgba(0, 0, 0, 0)"), "Secondary archetypes have subtle rounded backgrounds and outlines");
+    assert(labels.every(label => label.radius > 20 && label.border === 1 && label.background.includes("linear-gradient")), "Secondary archetypes have soft gradient fills and subtle outlines");
     assert(labels.every(label => label.x >= 0 && label.right <= width), "Labels fit without horizontal overflow");
     assert(labels.every(label => label.y > subtitleBox.y + subtitleBox.height), "Pills sit below the centered divider");
     assert(Math.abs(labels[0].x - titleBox.x) < 1, "Pills align to the left edge of the title");
+    assert(Math.abs(labels[0].y - labels[1].y) < 1 && Math.abs(labels[0].height - labels[1].height) < 1, "Badges stay side by side at matching heights on every viewport");
     assert.equal(await secondary.locator("svg.lucide-sparkles").count(), 1);
     assert.equal(await secondary.locator("svg.lucide-message-circle").count(), 1);
     assert(await title.evaluate(el => el.getBoundingClientRect().height <= parseFloat(getComputedStyle(el).lineHeight) + 1), "Theory Crafter fits on one line");
