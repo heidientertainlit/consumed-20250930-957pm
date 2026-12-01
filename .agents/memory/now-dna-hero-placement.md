@@ -15,11 +15,11 @@ Keep the happy face fully inside the DNA card. Long title words may move to the 
 
 **How to apply:** Prefer natural whole-word wrapping and a fully visible, accessible face button. Preserve the compact presentation and unchanged page-level DNA placement.
 
-Keep the DNA card compact for short profile names without restricting the space available to longer names.
+Keep the Chatter feed's DNA card compact: show the complete archetype name, including “The,” inline in slightly smaller type. Replace the secondary “with shades of” presentation with “Explore your DNA →,” linking to the full DNA profile.
 
-**Why:** The user found the space under “The Completionist” excessive and explicitly asked to reduce it without breaking longer profile names.
+**Why:** The user explicitly approved this layout to reduce space while retaining access to the full profile and secondary traits.
 
-**How to apply:** Keep supporting text close to the name, allow the content to expand naturally, and preserve the face's size. Check both short and long names rather than imposing a fixed card height.
+**How to apply:** Let long names wrap naturally; do not truncate them or force every name onto one line. Keep stats, sharing, action buttons, and incomplete-DNA onboarding unchanged.
 
 Keep “Your Entertainment DNA™” and “Profile” labels off the Now DNA card. The greeting should be slightly larger, with one blue-to-purple gradient across the full “Name, you’re” greeting. Blue begins at the name.
 

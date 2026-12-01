@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { useLocation } from "wouter";
-import { Flame, Trophy, Library, CornerUpRight } from "lucide-react";
+import { Flame, Trophy, Library, CornerUpRight, ArrowRight } from "lucide-react";
 import { DnaShareExperience } from "@/components/dna-share-experience";
 import { resolveFirstName } from "@/components/feed-identity-name";
 import { DnaCompletionPrompt } from "@/components/dna-completion-prompt";
@@ -14,12 +14,6 @@ interface DnaBits {
   favorite_genres: string[] | null;
   secondary_archetypes: string[] | null;
 }
-
-const toArchetypeName = (slug: string) =>
-  slug
-    .split("_")
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(" ");
 
 export function FeedIdentityHero() {
   const { user } = useAuth();
@@ -90,19 +84,14 @@ export function FeedIdentityHero() {
   }, [user?.id]);
 
 
-  const secondaries = (dna?.secondary_archetypes || []).slice(0, 2).map(toArchetypeName);
   const isFirstTimeIdentity = !dna?.label && tracked === 0;
 
-  // Split the archetype label into a small leading "The" and the main words,
-  // colouring the final word with the purple gradient (e.g. The / Emotional / Binger).
+  // Keep the full archetype inline; longer names can still wrap by whole word.
   const headline = dna?.label
     || (isFirstTimeIdentity
       ? (firstName ? `Welcome to Consumed, ${firstName}` : "Welcome to Consumed")
       : (firstName ? `Welcome back ${firstName}` : "Welcome back"));
   const headlineWords = headline.trim().split(/\s+/);
-  const hasPrefix = headlineWords[0]?.toLowerCase() === "the" && headlineWords.length > 1;
-  const prefix = hasPrefix ? headlineWords[0] : null;
-  const mainWords = hasPrefix ? headlineWords.slice(1) : headlineWords;
 
   const purpleText: React.CSSProperties = {
     background: "linear-gradient(90deg, #a855f7 0%, #d946ef 100%)",
@@ -178,39 +167,28 @@ export function FeedIdentityHero() {
                 <CornerUpRight size={16} />
               </button>
             </div>
-            <h1 className="font-bold tracking-tight leading-[1.08]">
-              {prefix && (
-                <span
-                  className="block text-[22px]"
-                  style={{ color: "rgba(255,255,255,0.9)", overflowWrap: "anywhere" }}
-                >
-                  {prefix}
-                </span>
-              )}
-              {prefix && " "}
-              <span className={dna?.label ? "text-[clamp(1.75rem,8vw,2rem)] text-white" : "text-[clamp(1.5rem,7vw,1.75rem)] text-white"}>
-                {mainWords.map((word, index) => (
-                  <span key={`${word}-${index}`}>
-                    {index > 0 && " "}
-                    <span
-                      className="inline-block"
-                      style={{ maxWidth: "100%", overflowWrap: "break-word" }}
-                    >
-                      {word}
-                    </span>
+            <h1 className={`font-bold tracking-tight leading-[1.12] text-white ${dna?.label ? "text-2xl sm:text-[28px]" : "text-[clamp(1.5rem,7vw,1.75rem)]"}`}>
+              {headlineWords.map((word, index) => (
+                <span key={`${word}-${index}`}>
+                  {index > 0 && " "}
+                  <span
+                    className="inline-block"
+                    style={{ maxWidth: "100%", overflowWrap: "break-word" }}
+                  >
+                    {word}
                   </span>
-                ))}
-              </span>
+                </span>
+              ))}
             </h1>
 
-            {/* Supporting text shares the full card width with the archetype name. */}
-            {secondaries.length > 0 && (
-              <div className="relative mt-2">
-                <p className="text-[12px] leading-tight italic" style={{ color: "rgba(255,255,255,0.4)" }}>with shades of</p>
-                <p className="text-[14px] leading-tight font-medium" style={{ color: "rgba(255,255,255,0.75)" }}>
-                  {secondaries.join(" • ")}
-                </p>
-              </div>
+            {dna?.label && (
+              <button
+                type="button"
+                onClick={() => setLocation("/profile?tab=dna")}
+                className="mt-0.5 flex min-h-8 w-fit items-start gap-1 rounded-md pt-0.5 text-[11px] font-normal leading-4 text-white/50 transition-colors hover:text-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
+              >
+                Explore your DNA <ArrowRight size={12} className="mt-0.5" aria-hidden="true" />
+              </button>
             )}
           </div>
 
@@ -224,7 +202,7 @@ export function FeedIdentityHero() {
           )}
 
           {/* Divider */}
-          <div className="relative my-5 h-px" style={{ background: "rgba(255,255,255,0.08)" }} />
+          <div className={`relative ${dna?.label ? "my-3" : "my-5"} h-px`} style={{ background: "rgba(255,255,255,0.08)" }} />
 
           {/* Stats row */}
           <div className="relative grid grid-cols-3">

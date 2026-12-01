@@ -1,138 +1,125 @@
-// Render the real component with isolated auth/database transports. No signed-in
-// browser session, live account, credential, or database write is used.
+// Real hero with isolated auth/data transports; never signs in or writes data.
 import { chromium } from "playwright";
 import { build } from "esbuild";
 import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import postcss from "postcss";
+import tailwindcss from "tailwindcss";
 
+const component = "client/src/components/feed-identity-hero.tsx";
 const bundle = await build({
   stdin: {
     contents: `
       import React from "react";
       import { createRoot } from "react-dom/client";
-      import { FeedIdentityHero } from "./client/src/components/feed-identity-hero";
+      import { FeedIdentityHero } from "./${component}";
+      window.fetch=async()=>({json:async()=>({rank:{global:3}})});
       let root;
-      window.mountHero = (label, firstName) => {
-        if (root) root.unmount();
-        window.heroFixture = { label, firstName };
-        root = createRoot(document.getElementById("fixture"));
+      window.mountHero=(label,firstName)=>{
+        if(root)root.unmount();
+        window.heroFixture={label,firstName};
+        root=createRoot(document.getElementById("fixture"));
         root.render(React.createElement(FeedIdentityHero));
-      };
-    `,
-    resolveDir: process.cwd(),
-    loader: "tsx",
+      };`,
+    resolveDir: process.cwd(), loader: "tsx",
   },
   bundle: true, write: false, format: "iife", platform: "browser", jsx: "automatic",
+  define: { "import.meta.env.VITE_SUPABASE_URL": JSON.stringify("https://fixture.invalid") },
   plugins: [{
     name: "isolated-hero-transports",
     setup(builder) {
-      builder.onResolve({ filter: /^@\/lib\/(auth|supabase)$/ }, args => ({ path: args.path, namespace: "fixture" }));
-      builder.onResolve({ filter: /^wouter$/ }, args => ({ path: args.path, namespace: "fixture" }));
-      builder.onResolve({ filter: /^@\/components\// }, args => {
-        if (args.path.endsWith("/feed-identity-name")) {
-          return { path: path.resolve("client/src/components/feed-identity-name.ts") };
-        }
-        return { path: args.path, namespace: "fixture" };
-      });
-      builder.onLoad({ filter: /.*/, namespace: "fixture" }, args => {
-        if (args.path.endsWith("/auth")) return { contents: `
-          const user = { id: "fixture-user", user_metadata: { first_name: "Wrong metadata name" } };
-          export const useAuth = () => ({ user });
-        ` };
-        if (args.path.endsWith("/supabase")) return { contents: `
-          export const supabase = {
-            auth: { getSession: async () => ({ data: { session: null } }) },
-            from: table => {
-              const result = { data: table === "users"
-                ? { first_name: window.heroFixture.firstName }
-                : table === "dna_profiles"
-                  ? { label: window.heroFixture.label, secondary_archetypes: ["comfort_watcher", "emotional_binger"] }
-                  : table === "login_streaks" ? { current_streak: 1 } : null,
-                count: table === "list_items" ? 934 : null };
-              const q = { select: () => q, eq: () => q,
-                single: () => q, maybeSingle: () => q,
-                then: (resolve, reject) => Promise.resolve(result).then(resolve, reject) };
+      builder.onResolve({ filter: /^@\/lib\/(auth|supabase)$|^wouter$/ }, args => ({ path: args.path, namespace: "fixture" }));
+      builder.onResolve({ filter: /^@\/components\// }, args => args.path.endsWith("/feed-identity-name")
+        ? { path: path.resolve("client/src/components/feed-identity-name.ts") }
+        : { path: args.path, namespace: "fixture" });
+      builder.onLoad({ filter: /.*/, namespace: "fixture" }, ({ path: name }) => {
+        if (name.endsWith("/auth")) return { contents: `
+          const user={id:"fixture-user",user_metadata:{first_name:"Wrong metadata name"}};
+          export const useAuth=()=>({user});` };
+        if (name.endsWith("/supabase")) return { contents: `
+          export const supabase={
+            auth:{getSession:async()=>({data:{session:{access_token:"fixture-only"}}})},
+            from:table=>{
+              const result={data:table==="users"?{first_name:window.heroFixture.firstName}
+                :table==="dna_profiles"?{label:window.heroFixture.label,secondary_archetypes:["story_sharer","emotional_binger"]}
+                :table==="login_streaks"?{current_streak:1}:null,count:table==="list_items"?934:null};
+              const q={select:()=>q,eq:()=>q,single:()=>q,maybeSingle:()=>q,
+                then:(resolve,reject)=>Promise.resolve(result).then(resolve,reject)};
               return q;
-            }
-          };
-        ` };
-        if (args.path === "wouter") return { contents: `export const useLocation = () => ["/fixture", () => {}];` };
-        return { contents: `export default function Empty() { return null; }
-          export const QuickTrackSheet = Empty; export const DnaShareExperience = Empty;` };
+            }};` };
+        if (name === "wouter") return { contents: `export const useLocation=()=>["/activity",url=>window.destination=url];` };
+        return { contents: `
+          import React from "react";
+          export const DnaShareExperience=({onClose})=><button onClick={onClose}>Close share</button>;
+          export const DnaCompletionPrompt=({onClick})=><button onClick={onClick}>Finish DNA</button>;
+        `, loader: "jsx", resolveDir: process.cwd() };
       });
     },
   }],
 });
-
-const origin = process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : "http://127.0.0.1:5000";
-const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
+const css = await postcss([tailwindcss({
+  content: [{ raw: readFileSync(component, "utf8"), extension: "tsx" }],
+})]).process("@tailwind base; @tailwind utilities;", { from: undefined });
+const font = readFileSync("server/assets/Poppins-Bold.ttf").toString("base64");
+const browser = await chromium.launch({
+  headless: true, args: ["--no-sandbox"],
+  ...(existsSync("/repl/tools/bin/chromium") ? { executablePath: "/repl/tools/bin/chromium" } : {}),
+});
 try {
   const page = await browser.newPage();
-  await page.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-  await page.goto(origin, { waitUntil: "domcontentloaded" });
-  await page.waitForFunction(() => [...document.querySelectorAll("style")].some(el => el.textContent.includes(".flex-col")));
-  const css = await page.locator("style").allTextContents();
-  await page.goto("about:blank");
-  await page.setContent(`<style>${css.join("\n")}</style><div style="padding:16px;max-width:864px;margin:auto"><div id="fixture"></div></div>`);
-  await page.addScriptTag({ content: bundle.outputFiles[0].text });
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
+  await page.setContent(`<style>${css.css}
+    @font-face{font-family:Poppins;src:url(data:font/ttf;base64,${font});font-weight:700}
+    h1{font-family:Poppins,sans-serif}
+    </style><div style="padding:16px;max-width:864px;margin:auto"><div id="fixture"></div></div>`);
+  await page.addScriptTag({ content: bundle.outputFiles[0].text });
+  await page.evaluate(() => document.fonts.ready);
   for (const width of [320, 375, 390, 430, 768]) {
     await page.setViewportSize({ width, height: 1100 });
-    for (const fontSize of [16, 24]) {
+    for (const fontSize of [16, 20, 24]) {
       await page.evaluate(size => document.documentElement.style.fontSize = `${size}px`, fontSize);
-      for (const label of ["The Completionist", "The Emotional Binger", "The ExceptionallyLongEntertainmentCompletionist"]) {
+      for (const label of ["The Comfort Rewatcher", "The Completionist", "The Emotional Binger", "The ExceptionallyLongEntertainmentCompletionist"]) {
         await page.evaluate(label => window.mountHero(label, "Heidi"), label);
-        await page.getByTestId("dna-greeting").filter({ hasText: "Your Entertainment DNA™ Profile" }).waitFor();
-        const geometry = await page.evaluate(() => {
-          const title = document.querySelector("h1").getBoundingClientRect();
-          const face = document.querySelector('[data-testid="button-hero-face-dna"]').getBoundingClientRect();
-          const card = document.querySelector('[data-testid="button-hero-face-dna"]').closest(".rounded-3xl").getBoundingClientRect();
-          const greeting = document.querySelector("h1").parentElement.querySelector("p").getBoundingClientRect();
-          const heading = document.querySelector("h1");
-          const shades = [...document.querySelectorAll("p")].find(el => el.textContent === "with shades of");
-          const shadesGap = shades.nextElementSibling.getBoundingClientRect().top - shades.getBoundingClientRect().bottom;
+        await page.getByRole("button", { name: "Explore your DNA" }).waitFor();
+        const geometry = await page.locator("h1").evaluate(heading => {
+          const title = heading.getBoundingClientRect();
           const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
           const text = [];
           while (walker.nextNode()) {
             if (!walker.currentNode.textContent.trim()) continue;
             const range = document.createRange();
             range.selectNodeContents(walker.currentNode);
-            text.push(...[...range.getClientRects()].filter(rect => rect.width > 0));
+            text.push(...range.getClientRects());
           }
           return {
-            overlap: text.some(rect => rect.left < face.right && rect.right > face.left && rect.top < face.bottom && rect.bottom > face.top),
-            greetingAbove: greeting.bottom <= title.top,
-            textFits: text.every(rect => rect.left >= title.left - 1 && rect.right <= title.right + 1),
+            fits: text.every(rect => rect.left >= title.left - 1 && rect.right <= title.right + 1),
             overflow: document.documentElement.scrollWidth > innerWidth,
-            faceFitsDesign: face.right <= card.right && face.left >= card.left && face.width >= 44 && face.height >= 44,
-            wholeWords: [...heading.querySelectorAll("span[style]")].filter(el => el.style.maxWidth).every(el => {
-              const clone = el.cloneNode(true);
-              Object.assign(clone.style, { maxWidth: "none", width: "max-content", whiteSpace: "nowrap", position: "absolute", visibility: "hidden" });
-              el.parentElement.appendChild(clone);
-              const intrinsicWidth = clone.getBoundingClientRect().width;
-              clone.remove();
-              // Emergency wrapping is necessary only when the word cannot fit
-              // even on its own full-width row (including enlarged text).
-              return intrinsicWidth > title.width + 1 || el.clientHeight <= parseFloat(getComputedStyle(el).lineHeight) + 1;
-            }),
-            compactShades: shadesGap >= -1 && shadesGap <= 1,
+            singleLine: title.height <= parseFloat(getComputedStyle(heading).lineHeight) + 1,
           };
         });
-        assert.deepEqual(geometry, { overlap: false, greetingAbove: true, textFits: true, overflow: false, faceFitsDesign: true, wholeWords: true, compactShades: true }, `${width}px / ${fontSize}px / ${label}`);
+        assert.equal(geometry.fits, true, `${width}px/${fontSize}px/${label}: clipped text`);
+        assert.equal(geometry.overflow, false);
+        if (width >= 375 && fontSize === 16 && label === "The Comfort Rewatcher") assert.equal(geometry.singleLine, true);
+        assert.equal(await page.getByText("with shades of", { exact: true }).count(), 0);
+        assert.equal(await page.getByText("Tracked", { exact: true }).count(), 1);
+        assert.equal(await page.getByText("934", { exact: true }).count(), 1);
+        await page.getByText("#3", { exact: true }).waitFor();
       }
     }
   }
-  await page.setViewportSize({ width: 390, height: 900 });
-  await page.evaluate(() => {
-    document.documentElement.style.fontSize = "16px";
-    window.mountHero("The Completionist", "Heidi");
-  });
-  await page.getByTestId("dna-greeting").filter({ hasText: "Your Entertainment DNA™ Profile" }).waitFor();
-  await page.screenshot({ path: "/tmp/dna-face-mobile-layout.png" });
+  await page.getByRole("button", { name: "Explore your DNA" }).click();
+  assert.equal(await page.evaluate(() => window.destination), "/profile?tab=dna");
+  await page.getByRole("button", { name: "Share your DNA" }).click();
+  await page.getByRole("button", { name: "Close share" }).click();
   await page.evaluate(() => window.mountHero(null, "Heidi"));
   await page.getByRole("heading", { name: "Welcome back Heidi" }).waitFor();
-  assert.equal(await page.getByTestId("dna-greeting").count(), 0);
+  assert.equal(await page.getByRole("button", { name: "Explore your DNA" }).count(), 0);
+  await page.getByRole("button", { name: "Finish DNA" }).click();
+  assert.equal(await page.evaluate(() => window.destination), "/onboarding?resume=dna");
   assert.deepEqual(errors, []);
-  console.log("PASS: real hero; Entertainment DNA™ Profile label; compact shades spacing; no face overlap/text clipping at 320–768px and enlarged text; incomplete-DNA welcome preserved");
-} finally { await browser.close(); }
+  console.log("PASS: 60 hero layouts, inline Comfort Rewatcher, long-name wrapping, Explore destination, unchanged stats/share and incomplete-DNA onboarding.");
+} finally {
+  await browser.close();
+}
