@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { useLocation } from "wouter";
-import { Flame, Trophy, Library, CornerUpRight, ArrowRight } from "lucide-react";
+import { Flame, Trophy, Library, CornerUpRight } from "lucide-react";
 import { DnaShareExperience } from "@/components/dna-share-experience";
 import { resolveFirstName } from "@/components/feed-identity-name";
 import { DnaCompletionPrompt } from "@/components/dna-completion-prompt";
@@ -185,9 +185,9 @@ export function FeedIdentityHero() {
               <button
                 type="button"
                 onClick={() => setLocation("/profile?tab=dna")}
-                className="mt-0.5 flex min-h-8 w-fit items-start gap-1 rounded-md pt-0.5 text-[11px] font-normal leading-4 text-white/50 transition-colors hover:text-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
+                className="ml-1 mt-0.5 flex min-h-8 w-fit items-start rounded-md pt-0.5 text-[11px] font-normal leading-4 text-white/50 transition-colors hover:text-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
               >
-                Explore your DNA <ArrowRight size={12} className="mt-0.5" aria-hidden="true" />
+                Explore your DNA
               </button>
             )}
           </div>

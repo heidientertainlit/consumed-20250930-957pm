@@ -240,7 +240,8 @@ test("DNA cards reclaim face space without preventing name wrapping", () => {
   assert.match(identityHero, /\{headlineWords\.map\(/);
   assert.doesNotMatch(identityHero, /with shades of|secondaries\.join|className="block text-\[22px\]"/);
   assert.match(identityHero, /setLocation\("\/profile\?tab=dna"\)/);
-  assert.match(identityHero, /Explore your DNA <ArrowRight/);
+  assert.match(identityHero, /Explore your DNA\s*<\/button>/);
+  assert.doesNotMatch(identityHero, /<ArrowRight/);
   assert.match(identityHero, /dna\?\.label \? "my-3" : "my-5"/);
 });
 
