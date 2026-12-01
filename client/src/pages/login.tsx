@@ -503,7 +503,7 @@ export default function LoginPage() {
                     onChange={(e) => setUsername(e.target.value)}
                     required
                     autoComplete="username"
-                    placeholder="Choose a username"
+                    placeholder="Create a username"
                     data-testid="input-signup-username"
                     className={inputClasses}
                   />
