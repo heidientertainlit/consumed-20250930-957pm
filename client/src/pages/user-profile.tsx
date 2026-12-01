@@ -3416,10 +3416,7 @@ export default function UserProfile() {
                   </div>
                   <ul className="mt-2 grid grid-cols-2 gap-2" aria-label="Secondary archetypes">
                     {names.map((name) => (
-                      <li key={name} className="flex min-h-8 min-w-0 items-center justify-center gap-1.5 rounded-full border border-violet-200/20 bg-gradient-to-br from-violet-300/15 to-violet-400/5 px-2 py-1.5 text-[11px] font-medium leading-snug text-violet-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
-                        {name === 'Story Sharer'
-                          ? <MessageCircle size={13} strokeWidth={1.7} className="shrink-0 text-violet-200" aria-hidden="true" />
-                          : <Sparkles size={13} strokeWidth={1.7} className="shrink-0 text-violet-200" aria-hidden="true" />}
+                      <li key={name} className="flex min-h-8 min-w-0 items-center justify-center rounded-full bg-[#65458a] px-2 py-1.5 text-[11px] font-medium leading-snug text-violet-50">
                         <span className="min-w-0 text-center">{name}</span>
                       </li>
                     ))}
