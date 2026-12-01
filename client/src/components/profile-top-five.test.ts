@@ -38,11 +38,31 @@ const book = {
   media_subtype: null, external_source: "googlebooks", external_id: "book-id",
   image_url: "https://example.test/book.jpg",
 };
-const bookTwo = {
-  ...book, title: "The Left Hand of Darkness", external_id: "book-id-2",
-  image_url: "https://example.test/book-2.jpg",
-};
 const rows = [{ user_id: "owner", media_type: "book", picks: [book], revision: 3 }];
+const allTypeRows = [
+  ["movie", "Movies"],
+  ["tv", "TV"],
+  ["book", "Books"],
+  ["music", "Music"],
+  ["podcast", "Podcasts"],
+  ["game", "Games"],
+  ["youtube", "YouTube"],
+].map(([mediaType, label], index) => {
+  const first = {
+    ...book,
+    title: `${label} first pick`,
+    media_type: mediaType,
+    external_source: `source-${mediaType}`,
+    external_id: `first-${index}`,
+    image_url: `https://example.test/${mediaType}.jpg`,
+  };
+  return {
+    user_id: "owner",
+    media_type: mediaType,
+    revision: 1,
+    picks: [first, { ...first, title: `${label} second pick`, external_id: `second-${index}` }],
+  };
+});
 function render(
   isOwnProfile = true,
   query: Record<string, unknown> = {},
@@ -61,52 +81,65 @@ function render(
   return renderToStaticMarkup(createElement(module.exports.ProfileTopFive, { userId: "owner", isOwnProfile }));
 }
 
-test("renders the first populated category, a fluid five-slot row, artwork and title only", () => {
+test("defaults to an All summary with only the saved top pick and no rank count", () => {
   const html = render();
   assert.match(html, /My Top 5/);
   assert.match(html, /Example Book/);
   assert.match(html, /\/media\/book\/googlebooks\/book-id/);
   assert.match(html, /aria-label="Top 5 media type"/);
-  assert.match(html, /<option value="book" selected="">Books<\/option>/);
+  assert.match(html, /<option value="all" selected="">All<\/option>/);
   assert.match(html, /src="https:\/\/example.test\/book.jpg"/);
-  assert.match(html, /1 of 5 picks/);
-  assert.match(html, /grid-cols-5/);
-  assert.equal((html.match(/<li\b/g) || []).length, 5);
+  assert.match(html, /Top pick from each media type/);
+  assert.equal((html.match(/<li\b/g) || []).length, 1);
+  assert.match(html, /Books/);
+  assert.doesNotMatch(html, /1 of 5 picks|0 of 5 picks|Example Author/);
+  assert.ok(html.indexOf("My Top 5") < html.indexOf('aria-label="Top 5 media type"'));
+  assert.equal((html.match(/aria-label="Top 5 media type"/g) || []).length, 1);
+  assert.match(html, /overflow-x-auto/);
+  assert.match(html, /w-20 shrink-0/);
   assert.doesNotMatch(html, /Example Author/);
 });
 
-test("owners always have append slots and direct remove; visitors have no editing or add controls", () => {
+test("All is strictly read-only for owners and visitors; links remain available", () => {
   const owner = render();
-  assert.match(owner, /aria-label="Add pick 2"/);
-  assert.equal((owner.match(/aria-label="Add pick [2-5]"/g) || []).length, 4);
-  assert.match(owner, /aria-label="Remove Example Book"/);
-  assert.doesNotMatch(owner, /aria-label="Reorder Example Book"/);
-  assert.doesNotMatch(owner, /Edit Top 5|Finish editing Top 5|Replace Example Book|Actions for Example Book/);
+  assert.match(owner, /Open Example Book details/);
+  assert.doesNotMatch(owner, /Add pick [1-5]|Remove Example Book|Reorder Example Book|Edit Top 5|Replace Example Book|Actions for/);
   const visitor = render(false);
   assert.match(visitor, /Open Example Book details/);
   assert.doesNotMatch(visitor, /Add pick [1-5]|Remove Example Book|Reorder Example Book|Edit Top 5|Actions for/);
 });
 
-test("multiple owner picks expose grip-only drag handles for accessible reordering", () => {
+test("All previews at most one pick per category, scrolling across all seven categories", () => {
   const html = render(true, {
-    data: [{ user_id: "owner", media_type: "book", picks: [book, bookTwo], revision: 3 }],
+    data: allTypeRows,
   });
-  assert.match(html, /aria-label="Reorder Example Book"/);
-  assert.match(html, /aria-label="Reorder The Left Hand of Darkness"/);
-  assert.match(html, /touch-none/);
-  assert.match(html, /press Space to lift it, use the arrow keys to move it/);
-  assert.match(html, /aria-label="Remove Example Book"/);
-  assert.match(html, /aria-label="Open Example Book details"/);
-  assert.doesNotMatch(html, /Edit Top 5|Finish editing Top 5|Replace Example Book|Actions for Example Book/);
+  const listStart = html.indexOf('aria-label="Top pick from each media type"');
+  const listEnd = html.indexOf("</ol>", listStart);
+  const list = html.slice(listStart, listEnd);
+  assert.equal((list.match(/<li\b/g) || []).length, 7);
+  for (const row of allTypeRows) {
+    assert.ok(list.includes(row.picks[0].title), row.media_type);
+  }
+  assert.doesNotMatch(list, /second pick/);
+  assert.match(html, /overflow-x-auto/);
+  assert.match(list, /w-20 shrink-0/);
+  assert.doesNotMatch(list, /Add pick|Remove |Reorder |Edit Top 5|Replace |Actions for/);
 });
 
-test("empty, loading and unavailable states never invent saved picks", () => {
+test("missing categories stay absent; empty All gives owner and visitor distinct guidance", () => {
+  const oneCategory = render(true);
+  const summaryStart = oneCategory.indexOf('aria-label="Top pick from each media type"');
+  const summaryEnd = oneCategory.indexOf("</ol>", summaryStart);
+  const summary = oneCategory.slice(summaryStart, summaryEnd);
+  assert.equal((summary.match(/<li\b/g) || []).length, 1);
+  assert.doesNotMatch(summary, /Movies|TV|Music|Podcasts|Games|YouTube/);
+
   const emptyOwner = render(true, { data: [] });
-  assert.match(emptyOwner, /0 of 5 picks/);
-  assert.equal((emptyOwner.match(/aria-label="Add pick [1-5]"/g) || []).length, 5);
+  assert.match(emptyOwner, /Choose a media type to start your Top 5/);
+  assert.doesNotMatch(emptyOwner, /Top pick from each media type|Add pick [1-5]/);
   assert.doesNotMatch(emptyOwner, /Edit Top 5|Finish editing Top 5/);
   const emptyVisitor = render(false, { data: [] });
-  assert.match(emptyVisitor, /0 of 5 picks/);
+  assert.match(emptyVisitor, /No Top 5 picks yet/);
   assert.doesNotMatch(emptyVisitor, /Add pick [1-5]|Edit Top 5/);
   assert.doesNotMatch(emptyVisitor, /<button[^>]*Empty Top 5 slot/);
   const loading = render(true, { data: undefined, isSuccess: false, isPending: true });
@@ -118,30 +151,26 @@ test("empty, loading and unavailable states never invent saved picks", () => {
   assert.doesNotMatch(unavailable, /Add pick [1-5]/);
 });
 
-test("pending saves and DNA refresh disable category, add, remove, and drag actions", () => {
-  const pendingSave = render(true, {
-    data: [{ user_id: "owner", media_type: "book", picks: [book, bookTwo], revision: 3 }],
-  }, {}, true);
+test("pending work disables the All category selector without exposing summary mutations", () => {
+  const pendingSave = render(true, {}, {}, true);
   assert.match(pendingSave, /<select[^>]*disabled=""/);
-  assert.match(pendingSave, /aria-label="Add pick 3" disabled=""/);
-  assert.match(pendingSave, /aria-label="Remove Example Book" disabled=""/);
-  assert.match(pendingSave, /aria-label="Reorder Example Book"[^>]*disabled=""/);
+  assert.doesNotMatch(pendingSave, /Add pick [1-5]|Remove Example Book|Reorder Example Book/);
 
   const pendingDna = render(true, {}, { isPending: true });
   assert.match(pendingDna, /<select[^>]*disabled=""/);
-  assert.match(pendingDna, /aria-label="Remove Example Book" disabled=""/);
   assert.match(pendingDna, /Picks saved\. Updating your DNA/);
 });
 
-test("the compact media dropdown retains all seven categories", () => {
+test("the header dropdown includes All and all seven media categories", () => {
   const html = render(true, { data: [] });
   const dropdownStart = html.indexOf('aria-label="Top 5 media type"');
   const dropdown = html.slice(dropdownStart, html.indexOf("</select>", dropdownStart));
-  assert.equal((dropdown.match(/<option /g) || []).length, 7);
-  for (const label of ["Movies", "TV", "Books", "Music", "Podcasts", "Games", "YouTube"]) {
+  assert.equal((dropdown.match(/<option /g) || []).length, 8);
+  for (const label of ["All", "Movies", "TV", "Books", "Music", "Podcasts", "Games", "YouTube"]) {
     assert.ok(dropdown.includes(`>${label}</option>`), label);
   }
-  assert.match(html, /h-11 min-w-0 max-w/);
+  assert.match(html, /h-10 min-w-0 max-w/);
+  assert.doesNotMatch(html, /of 5 picks/);
 });
 
 test("DNA refresh status is separate from saving and stays owner-only", () => {

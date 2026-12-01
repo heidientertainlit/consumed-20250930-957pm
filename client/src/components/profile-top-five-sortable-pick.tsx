@@ -17,7 +17,7 @@ type ProfileTopFiveSortablePickProps = {
   onRemove: (index: number) => void;
 };
 
-function PosterArtwork({ pick }: { pick: TopFivePick }) {
+export function ProfileTopFivePosterArtwork({ pick }: { pick: TopFivePick }) {
   const [failed, setFailed] = useState(false);
   if (!pick.image_url || failed) {
     return (
@@ -73,7 +73,7 @@ export function ProfileTopFiveSortablePick({
           aria-label={`Open ${pick.title} details`}
           className="group block overflow-hidden rounded-lg border border-white/10 bg-white/[0.035] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200"
         >
-          <PosterArtwork pick={pick} />
+          <ProfileTopFivePosterArtwork pick={pick} />
         </Link>
         {isOwnProfile && (
           <>

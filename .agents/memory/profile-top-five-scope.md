@@ -37,3 +37,13 @@ then adding through an empty + slot.
 **How to apply:** Keep poster taps for details and editing controls owner-only.
 Removal affects the personal Top 5 pick, not the title in the user's library.
 Do not reintroduce hidden menus for these basic actions.
+
+“All” is a summary of the #1 saved pick from each populated media type, not a
+combined Top 5 or a new ranking to save.
+
+**Why:** The user explicitly chose “Top pick from each type” rather than every
+pick across all types, while keeping the profile section compact.
+
+**How to apply:** Derive the summary from the existing category orders. Keep the
+full five-pick management within individual media types; never send “All” as a
+category in picker searches or saves.

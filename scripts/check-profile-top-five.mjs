@@ -35,13 +35,20 @@ const result = await build({
         contents: path.includes("use-profile-top-fives")
           ? `import {useState} from "react";
             export function useProfileTopFives() {
-              const [rows,setRows]=useState([{media_type:"book",revision:1,picks:[1,2].map(n=>({
+              const scenario=window.fixtureScenario;
+              const [rows,setRows]=useState(()=>scenario==="empty"?[]:scenario==="summary"
+                ? ["movie","tv","book","music","podcast","game","youtube"].map(type=>({
+                  media_type:type,revision:1,picks:[1,2].map(n=>({
+                    title:type+" pick "+n,creator:"Author",media_type:type,external_source:"fixture",external_id:type+"-"+n,image_url:null
+                  }))
+                }))
+                : [{media_type:"book",revision:1,picks:[1,2].map(n=>({
                 title:"Book "+n,creator:"Author",media_type:"book",external_source:"googlebooks",external_id:String(n),image_url:null
               }))}]);
               const [saving,setSaving]=useState(false);
-              const scenario=window.fixtureScenario;
+              const ready=["ready","summary","empty"].includes(scenario);
               return {
-                query:{data:scenario==="ready"?rows:undefined,isSuccess:scenario==="ready",
+                query:{data:ready?rows:undefined,isSuccess:ready,
                   isPending:scenario==="loading",isError:scenario==="error",error:new Error("Fixture unavailable"),
                   refetch:()=>{window.retried=true;}},
                 dnaRefresh:{},
@@ -126,10 +133,21 @@ try {
     };
     await page.getByRole("combobox").waitFor();
     const category = page.getByRole("combobox");
-    assert.equal(await category.inputValue(), "book", "Keep first-populated category selection");
+    const settleDragMeasurements = () => page.evaluate(() => new Promise(resolve =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.equal(await category.inputValue(), "all", "Default to the top pick from each type");
+    assert.equal(await page.getByRole("link", { name: /^Open / }).count(), 1);
+    assert.equal(await page.getByRole("link", { name: "Open Book 2 details", exact: true }).count(), 0, "All excludes second picks");
+    assert.equal(await page.getByRole("button", { name: /^Add pick |^Remove |^Reorder / }).count(), 0, "Summary is not a separate editable ranking");
+    const headingBox = await page.getByRole("heading", { name: "My Top 5", exact: true }).boundingBox();
+    const filterBox = await category.boundingBox();
+    assert(Math.abs(headingBox.y + headingBox.height / 2 - filterBox.y - filterBox.height / 2) < 2, "Filter aligns beside the heading");
+    assert(filterBox.x > headingBox.x + headingBox.width, "Filter is on the right");
+    assert.doesNotMatch(await page.locator("section").innerText(), /\d+ of 5 picks/);
+    await category.selectOption("book");
     assert.equal(await page.locator("ol li").count(), 5);
     assert.equal(await page.locator("ol a").count(), 2);
-    assert.match(await page.locator("section").innerText(), /2 of 5 picks/);
+    assert.doesNotMatch(await page.locator("section").innerText(), /\d+ of 5 picks/);
     assert.doesNotMatch(await page.locator("section").innerText(), /TMDB|googlebooks|Author/i);
     assert.equal(await page.getByRole("button", { name: /Edit Top 5|Actions for |Replace |Move / }).count(), 0);
     assert.equal(await page.getByRole("button", { name: /^Remove / }).count(), 2);
@@ -163,10 +181,16 @@ try {
     await mouseReorder("Book 2", "Book 1");
     await expectFirst("Book 2");
     assert.equal(await page.evaluate(() => window.fixtureSaves.length), before + 1, "Drop saves exactly once");
+    await category.selectOption("all");
+    await page.getByRole("link", { name: "Open Book 2 details", exact: true }).waitFor();
+    assert.equal(await page.getByRole("link", { name: "Open Book 1 details", exact: true }).count(), 0, "Summary reflects the newly saved first pick");
+    assert.equal(await page.evaluate(() => window.fixtureSaves.length), before + 1, "Opening All never writes");
+    await category.selectOption("book");
     const keyboardGrip = page.getByRole("button", { name: "Reorder Book 2", exact: true });
     await keyboardGrip.focus();
     await page.keyboard.press("Space");
     await page.waitForFunction(() => document.querySelector("select")?.disabled === true);
+    await settleDragMeasurements();
     await page.keyboard.press("ArrowRight");
     await page.waitForFunction(() => document.body.textContent.includes("Moving Book 2 to position 2"));
     await page.keyboard.press("Space");
@@ -175,6 +199,7 @@ try {
     await page.getByRole("button", { name: "Reorder Book 1", exact: true }).focus();
     await page.keyboard.press("Space");
     await page.waitForFunction(() => document.querySelector("select")?.disabled === true);
+    await settleDragMeasurements();
     await page.keyboard.press("ArrowRight");
     await page.waitForFunction(() => document.body.textContent.includes("Moving Book 1 to position 2"));
     await page.keyboard.press("Escape");
@@ -218,10 +243,15 @@ try {
       await page.getByRole("button", { name: "Choose test pick", exact: true }).click();
       await page.waitForFunction(count => document.querySelectorAll("ol a").length === count, count + 1);
     }
-    assert.match(await page.locator("section").innerText(), /5 of 5 picks/);
+    assert.equal(await page.locator("ol a").count(), 5);
     assert.equal(await page.getByRole("button", { name: /^Add pick / }).count(), 0, "No sixth add action");
     await category.selectOption("book");
     assert.equal(await page.locator("ol a").count(), 2, "Other category picks survive");
+    await category.selectOption("all");
+    assert.equal(await page.getByRole("link", { name: /^Open / }).count(), 2, "All contains one first pick per populated category");
+    await page.getByRole("link", { name: "Open Book 3 details", exact: true }).waitFor();
+    await page.getByRole("link", { name: "Open Movie 5 details", exact: true }).waitFor();
+    await category.selectOption("book");
     await page.evaluate(() => { window.fixtureSaveError = true; });
     before = await page.evaluate(() => window.fixtureSaves.length);
     await mouseReorder("Book 4", "Book 3");
@@ -244,10 +274,39 @@ try {
     await page.evaluate(() => window.mountTopFive(false));
     await page.getByRole("combobox").waitFor();
     assert.equal(await page.getByRole("button", { name: /Edit Top 5|Reorder |Remove |Replace / }).count(), 0);
-    assert.equal(await page.locator("ol").getByRole("button").count(), 0, "Visitors cannot add");
+    assert.equal(await page.getByRole("button", { name: /^Add pick |^Remove |^Reorder / }).count(), 0, "Visitors cannot add");
     await page.getByRole("combobox").selectOption("movie");
     assert.equal(await page.locator("ol li").count(), 5);
     assert.equal(await page.locator("ol").getByRole("button").count(), 0, "Empty visitor slots are noninteractive");
+    await page.evaluate(() => window.mountTopFive(true, "summary"));
+    await page.getByRole("combobox").waitFor();
+    assert.equal(await page.getByRole("combobox").inputValue(), "all");
+    const summaryLinks = page.getByRole("link", { name: /^Open / });
+    assert.equal(await summaryLinks.count(), 7, "All seven populated types are reachable");
+    for (const type of ["movie", "tv", "book", "music", "podcast", "game", "youtube"]) {
+      assert.equal(await page.getByRole("link", { name: `Open ${type} pick 1 details`, exact: true }).count(), 1);
+      assert.equal(await page.getByRole("link", { name: `Open ${type} pick 2 details`, exact: true }).count(), 0);
+    }
+    const summarySlots = await summaryLinks.evaluateAll(links => links.map(link => {
+      const rect = link.getBoundingClientRect(); return { top: rect.top, width: rect.width };
+    }));
+    assert(summarySlots.every(slot => Math.abs(slot.top - summarySlots[0].top) < 1), "All stays a compact single row");
+    assert(summarySlots.every(slot => slot.width > 30), "Seven types never squeeze posters into tiny columns");
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Only the poster row may scroll");
+    const lastSummary = page.getByRole("link", { name: "Open youtube pick 1 details", exact: true });
+    await lastSummary.scrollIntoViewIfNeeded();
+    const lastBox = await lastSummary.boundingBox();
+    assert(lastBox.x >= 0 && lastBox.x + lastBox.width <= width, "Last summary pick scrolls into view");
+    assert.equal(await page.evaluate(() => window.fixtureSaves.length), 0);
+    if (width === 390 && process.env.PROFILE_TOP_FIVE_ALL_SCREENSHOT) {
+      await summaryLinks.first().scrollIntoViewIfNeeded();
+      await page.screenshot({ path: process.env.PROFILE_TOP_FIVE_ALL_SCREENSHOT });
+    }
+    await page.evaluate(() => window.mountTopFive(true, "empty"));
+    await page.getByRole("combobox").waitFor();
+    assert.equal(await page.getByRole("link", { name: /^Open / }).count(), 0, "Empty All invents no picks");
+    await page.getByRole("combobox").selectOption("movie");
+    assert.equal(await page.getByRole("button", { name: /^Add pick / }).count(), 5, "Empty summaries still allow starting a category");
     await page.evaluate(() => window.mountTopFive(true, "loading"));
     await page.getByLabel("Loading Top 5").waitFor();
     assert.equal(await page.getByRole("combobox").count(), 0);
@@ -257,7 +316,7 @@ try {
     await page.getByRole("button", { name: "Retry", exact: true }).click();
     assert(await page.evaluate(() => window.retried));
     await page.close();
-    console.log(`PASS ${width}px: direct remove/add, mouse and keyboard sorting, cancel/no-op, category persistence, full list, failed save, visitor and loading/error states${width === 390 ? ", real touch sorting" : ""}.`);
+    console.log(`PASS ${width}px: default All, same-row filter, no count, first picks only, seven-type scrolling, and preserved category/owner/drag/save behavior${width === 390 ? ", real touch sorting" : ""}.`);
   }
   assert.deepEqual(errors, []);
 } finally {

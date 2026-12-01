@@ -4,6 +4,7 @@ import {
   ChevronDown,
   Film,
   Gamepad2,
+  Layers,
   Music2,
   Plus,
   Podcast,
@@ -20,6 +21,7 @@ import {
   useSensors,
   type DragEndEvent,
 } from "@dnd-kit/core";
+import { Link } from "wouter";
 import {
   arrayMove,
   rectSortingStrategy,
@@ -28,14 +30,17 @@ import {
 } from "@dnd-kit/sortable";
 import { useProfileTopFives } from "@/hooks/use-profile-top-fives";
 import {
-  firstPopulatedTopFive,
+  topFiveMediaPath,
   topFivePickFromSearch,
   TOP_FIVE_CATEGORIES,
   type TopFivePick,
   type TopFiveType,
 } from "@/lib/profile-top-five";
 import { ProfileTopFivePicker } from "@/components/profile-top-five-picker";
-import { ProfileTopFiveSortablePick } from "@/components/profile-top-five-sortable-pick";
+import {
+  ProfileTopFivePosterArtwork,
+  ProfileTopFiveSortablePick,
+} from "@/components/profile-top-five-sortable-pick";
 
 type ProfileTopFiveProps = {
   userId: string;
@@ -63,6 +68,12 @@ function CategoryIcon({ category }: { category: TopFiveType }) {
   return <Icon size={16} strokeWidth={1.8} aria-hidden="true" />;
 }
 
+function CategoryChoiceIcon({ category }: { category: "all" | TopFiveType }) {
+  return category === "all"
+    ? <Layers size={16} strokeWidth={1.8} aria-hidden="true" />
+    : <CategoryIcon category={category} />;
+}
+
 function pickSortableId(pick: TopFivePick) {
   return JSON.stringify([pick.external_source, pick.external_id]);
 }
@@ -70,23 +81,29 @@ function pickSortableId(pick: TopFivePick) {
 export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdated }: ProfileTopFiveProps) {
   const { query, save, dnaRefresh } = useProfileTopFives(userId, Boolean(userId), { hasDnaProfile, onDnaUpdated });
   const dragInstructionsId = useId();
-  const [chosenCategory, setChosenCategory] = useState<TopFiveType | null>(null);
+  const [chosenCategory, setChosenCategory] = useState<"all" | TopFiveType>("all");
   const [pickerOpen, setPickerOpen] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isReorderSaving, setIsReorderSaving] = useState(false);
 
   const rows = query.data;
-  const category = chosenCategory ?? (rows ? firstPopulatedTopFive(rows) : null);
-  const activeRow = rows?.find((row) => row.media_type === category);
+  const category = chosenCategory === "all" ? null : chosenCategory;
+  const activeRow = category ? rows?.find((row) => row.media_type === category) : undefined;
   const picks = activeRow?.picks ?? [];
-  const categoryLabel = TOP_FIVE_CATEGORIES.find((item) => item.type === category)?.label ?? "";
+  const categoryLabel = category
+    ? TOP_FIVE_CATEGORIES.find((item) => item.type === category)?.label ?? ""
+    : "All";
+  const summaryPicks = TOP_FIVE_CATEGORIES.flatMap((item) => {
+    const pick = rows?.find((row) => row.media_type === item.type)?.picks[0];
+    return pick ? [{ category: item.type, label: item.label, pick }] : [];
+  });
   const isMutationPending = save.isPending || Boolean(dnaRefresh?.isPending);
   const interactionLocked = isMutationPending || isReorderSaving;
   const isPending = interactionLocked || isDragging;
 
   const openPicker = () => {
-    if (!isOwnProfile || isPending || picks.length >= 5) return;
+    if (!isOwnProfile || !category || isPending || picks.length >= 5) return;
     setPickerOpen(true);
   };
 
@@ -150,10 +167,34 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
   };
   return (
     <section className="relative mt-4 min-w-0" aria-labelledby="profile-top-five-heading">
-      <div className="mb-3 flex min-h-11 items-center justify-between gap-3">
-        <h2 id="profile-top-five-heading" className="font-serif text-[20px] leading-none tracking-[-0.03em] text-white">
+      <div className="mb-3 flex min-h-11 min-w-0 items-center justify-between gap-2">
+        <h2 id="profile-top-five-heading" className="shrink-0 font-serif text-[20px] leading-none tracking-[-0.03em] text-white">
           My Top 5
         </h2>
+        {query.isSuccess && (
+          <label className="relative flex h-10 min-w-0 max-w-[64%] items-center gap-2 rounded-xl bg-white/[0.10] px-2.5 text-sm text-violet-50 transition-colors hover:bg-white/[0.13] focus-within:ring-2 focus-within:ring-violet-200 motion-reduce:transition-none">
+            <CategoryChoiceIcon category={chosenCategory} />
+            <span className="sr-only">Top 5 media type</span>
+            <select
+              aria-label="Top 5 media type"
+              value={chosenCategory}
+              disabled={isPending}
+              onChange={(event) => {
+                const next = event.target.value;
+                setChosenCategory(next === "all" ? "all" : next as TopFiveType);
+                setPickerOpen(false);
+                setSaveError(null);
+              }}
+              className="min-w-0 flex-1 appearance-none bg-transparent pr-5 text-sm font-medium text-violet-50 outline-none disabled:cursor-not-allowed disabled:opacity-50 [&>option]:bg-[#2a2036] [&>option]:text-white"
+            >
+              <option value="all">All</option>
+              {TOP_FIVE_CATEGORIES.map((item) => (
+                <option key={item.type} value={item.type}>{item.label}</option>
+              ))}
+            </select>
+            <ChevronDown size={16} className="pointer-events-none absolute right-2.5 text-violet-100/75" aria-hidden="true" />
+          </label>
+        )}
       </div>
 
       {isOwnProfile && dnaRefresh?.isPending && (
@@ -206,38 +247,45 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
 
       {query.isSuccess && category && (
         <>
-          <div className="mb-3 flex min-w-0 items-center justify-between gap-3">
-            <label className="relative flex h-11 min-w-0 max-w-[65%] items-center gap-2.5 rounded-xl bg-white/[0.10] px-3 text-sm text-violet-50 transition-colors hover:bg-white/[0.13] focus-within:ring-2 focus-within:ring-violet-200 motion-reduce:transition-none">
-              <CategoryIcon category={category} />
-              <span className="sr-only">Top 5 media type</span>
-              <select
-                aria-label="Top 5 media type"
-                value={category}
-                disabled={isPending}
-                onChange={(event) => {
-                  setChosenCategory(event.target.value as TopFiveType);
-                  setPickerOpen(false);
-                  setSaveError(null);
-                }}
-                className="min-w-0 flex-1 appearance-none bg-transparent pr-5 text-sm font-medium text-violet-50 outline-none disabled:cursor-not-allowed disabled:opacity-50 [&>option]:bg-[#2a2036] [&>option]:text-white"
-              >
-                {TOP_FIVE_CATEGORIES.map((item) => (
-                  <option key={item.type} value={item.type}>{item.label}</option>
-                ))}
-              </select>
-              <ChevronDown size={16} className="pointer-events-none absolute right-3 text-violet-100/75" aria-hidden="true" />
-            </label>
-            <p className="shrink-0 text-xs text-violet-100/70" aria-live="polite">
-              {picks.length} of 5 picks
-            </p>
-          </div>
-
           {saveError && (
             <p className="mb-3 rounded-lg border border-rose-200/20 bg-rose-950/30 px-3 py-2 text-xs text-rose-100" role="alert">
               {saveError}
             </p>
           )}
-
+        </>
+      )}
+      {query.isSuccess && chosenCategory === "all" && (
+        summaryPicks.length > 0 ? (
+          <div className="-mx-1 max-w-full overflow-x-auto px-1 pb-1 [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,.22)_transparent]">
+            <ol className="flex w-max gap-3" aria-label="Top pick from each media type">
+              {summaryPicks.map((entry) => (
+                <li key={`${entry.category}:${pickSortableId(entry.pick)}`} className="w-20 shrink-0">
+                  <Link
+                    href={topFiveMediaPath(entry.pick)}
+                    aria-label={`Open ${entry.pick.title} details`}
+                    className="group block overflow-hidden rounded-lg border border-white/10 bg-white/[0.035] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200"
+                  >
+                    <ProfileTopFivePosterArtwork pick={entry.pick} />
+                  </Link>
+                  <p className="mt-1.5 truncate text-[11px] font-medium leading-4 text-white/90" title={entry.pick.title}>
+                    {entry.pick.title}
+                  </p>
+                  <span className="mt-0.5 inline-flex max-w-full items-center gap-1 text-[10px] leading-4 text-violet-100/60" aria-label={entry.label}>
+                    <CategoryIcon category={entry.category} />
+                    <span className="truncate">{entry.label}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ) : (
+          <p className="py-2 text-sm text-violet-100/70" role="status">
+            {isOwnProfile ? "Choose a media type to start your Top 5." : "No Top 5 picks yet."}
+          </p>
+        )
+      )}
+      {query.isSuccess && category && (
+        <>
           <DndContext
             sensors={sensors}
             collisionDetection={closestCenter}
