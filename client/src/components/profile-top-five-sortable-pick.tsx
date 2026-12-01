@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import { Link } from "wouter";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { BookOpen, Film, Gamepad2, GripVertical, Image, Music2, Podcast, Tv, X, Youtube } from "lucide-react";
+import { BookOpen, Film, Gamepad2, Image, Music2, Podcast, Tv, X, Youtube } from "lucide-react";
 import { topFiveMediaPath, type TopFivePick } from "@/lib/profile-top-five";
 
 type ProfileTopFiveSortablePickProps = {
@@ -15,6 +15,7 @@ type ProfileTopFiveSortablePickProps = {
   disabled: boolean;
   instructionsId: string;
   onRemove: (index: number) => void;
+  onPosterClick: (event: MouseEvent<HTMLAnchorElement>) => void;
 };
 
 export function ProfileTopFivePosterArtwork({ pick }: { pick: TopFivePick }) {
@@ -31,6 +32,7 @@ export function ProfileTopFivePosterArtwork({ pick }: { pick: TopFivePick }) {
       src={pick.image_url}
       alt=""
       loading="lazy"
+      draggable={false}
       onError={() => setFailed(true)}
       className={`aspect-[2/3] w-full object-cover transition duration-200 group-hover:scale-[1.02] motion-reduce:transition-none ${pick.media_type === "music" || pick.media_type === "podcast" ? "object-contain" : ""}`}
     />
@@ -65,13 +67,13 @@ export function ProfileTopFivePosterDetails({
         <span
           aria-hidden="true"
           data-testid="profile-top-five-rank"
-          className={`pointer-events-none absolute -bottom-2 -left-1 select-none font-sans text-[140px] font-black leading-[0.85] tracking-[-0.1em] ${rank === 1 ? "text-[#d5c4fa]" : "text-[#e2ddeb]"} sm:text-[190px]`}
+          className={`pointer-events-none absolute -bottom-2 -left-1 select-none font-sans text-[124px] font-black leading-[0.85] tracking-[-0.1em] ${rank === 1 ? "text-[#d5c4fa]" : "text-[#e2ddeb]"} sm:text-[154px]`}
         >
           {rank}
         </span>
       )}
       <span
-        className="pointer-events-none absolute left-8 top-2 z-[2] rounded-md bg-[#171322]/70 p-1 backdrop-blur-sm sm:left-10"
+        className="pointer-events-none absolute left-7 top-2 z-[2] rounded-md bg-[#171322]/70 p-1 backdrop-blur-sm sm:left-8"
         title={pick.media_type}
         data-testid="profile-top-five-media-icon"
         data-media-type={pick.media_type}
@@ -93,6 +95,7 @@ export function ProfileTopFiveSortablePick({
   disabled,
   instructionsId,
   onRemove,
+  onPosterClick,
 }: ProfileTopFiveSortablePickProps) {
   const {
     attributes,
@@ -112,14 +115,25 @@ export function ProfileTopFiveSortablePick({
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform) }}
       data-testid="profile-top-five-carousel-item"
-      className={`relative w-[142px] shrink-0 snap-start sm:w-[168px] ${isDragging ? "z-20 opacity-75" : ""}`}
+      className={`relative w-[126px] shrink-0 snap-start sm:w-[144px] ${isDragging ? "z-20 opacity-75" : ""}`}
     >
-      <div className="relative">
+      <div
+        className={`relative rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${isOwnProfile && totalPicks > 1 && !disabled ? "cursor-grab active:cursor-grabbing" : ""}`}
+        ref={isOwnProfile && totalPicks > 1 ? setActivatorNodeRef : undefined}
+        {...(isOwnProfile && totalPicks > 1 ? attributes : {})}
+        {...(isOwnProfile && totalPicks > 1 ? listeners : {})}
+        role={isOwnProfile && totalPicks > 1 ? "button" : undefined}
+        tabIndex={isOwnProfile && totalPicks > 1 ? 0 : undefined}
+        aria-label={isOwnProfile && totalPicks > 1 ? `Reorder ${pick.title}` : undefined}
+        aria-describedby={isOwnProfile && totalPicks > 1 && describedBy ? `${describedBy} ${instructionsId}` : undefined}
+      >
         <ProfileTopFivePosterDetails pick={pick} rank={index + 1} />
         <Link
           href={topFiveMediaPath(pick)}
           aria-label={`Open ${pick.title} details`}
-          className={`group relative z-[1] ml-8 block w-[104px] overflow-hidden rounded-[13px] bg-[#eeebf3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 sm:ml-10 sm:w-[128px] sm:rounded-[18px]`}
+          draggable={false}
+          onClick={onPosterClick}
+          className="group relative z-[1] ml-7 block w-[92px] overflow-hidden rounded-[12px] bg-[#eeebf3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 sm:ml-8 sm:w-[112px] sm:rounded-[15px]"
         >
           <ProfileTopFivePosterArtwork pick={pick} />
         </Link>
@@ -129,6 +143,9 @@ export function ProfileTopFiveSortablePick({
               type="button"
               aria-label={`Remove ${pick.title}`}
               disabled={disabled || isDragActive}
+              onMouseDown={(event) => event.stopPropagation()}
+              onTouchStart={(event) => event.stopPropagation()}
+              onKeyDown={(event) => event.stopPropagation()}
               onClick={() => onRemove(index)}
               className="absolute right-1 top-1 z-10 inline-flex h-7 w-7 items-center justify-center rounded-md border border-white/15 bg-[#251b30]/90 text-white/90 shadow-sm transition-colors hover:bg-rose-950/90 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
             >
@@ -137,23 +154,9 @@ export function ProfileTopFiveSortablePick({
           </>
         )}
       </div>
-      <p className="ml-8 mt-2 w-[104px] truncate text-[14px] font-semibold leading-snug text-[#201c29] sm:ml-10 sm:w-[128px] sm:text-base" title={pick.title}>
+      <p className="ml-7 mt-1.5 w-[92px] truncate text-[13px] font-semibold leading-snug text-[#201c29] sm:ml-8 sm:w-[112px] sm:text-[15px]" title={pick.title}>
         {pick.title}
       </p>
-      {isOwnProfile && totalPicks > 1 && (
-        <button
-          ref={setActivatorNodeRef}
-          type="button"
-          aria-label={`Reorder ${pick.title}`}
-          disabled={disabled}
-          {...attributes}
-          {...listeners}
-          aria-describedby={describedBy ? `${describedBy} ${instructionsId}` : instructionsId}
-          className="ml-8 mt-1 flex h-8 w-[104px] touch-none items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-violet-100 hover:text-violet-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none sm:ml-10 sm:w-[128px]"
-        >
-          <GripVertical size={15} strokeWidth={1.9} aria-hidden="true" />
-        </button>
-      )}
     </li>
   );
 }

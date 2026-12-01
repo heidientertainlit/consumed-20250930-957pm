@@ -36,13 +36,16 @@ production-release approval separate.
 
 Keep Top 5 management direct, not behind a global Edit mode or nested pencil menus.
 
-**Why:** The user found actions buried beneath the edit button and approved drag
-grips for ordering, a small × for removal, and replacing a pick by removing it
-then adding through an empty + slot.
+**Why:** The user found actions buried beneath the edit button and approved
+direct ordering, a small × for removal, and replacing a pick by removing it
+then adding through an empty + slot. They subsequently asked to remove the
+separate drag dots and drag the posters themselves.
 
 **How to apply:** Keep poster taps for details and editing controls owner-only.
 Removal affects the personal Top 5 pick, not the title in the user's library.
 Do not reintroduce hidden menus for these basic actions.
+Keep the card compact with little space below posters so the DNA and My Media
+buttons below remain visible at a glance; preserve poster swiping and dragging.
 
 “All” is a summary of the #1 saved pick from each populated media type, not a
 combined Top 5 or a new ranking to save.

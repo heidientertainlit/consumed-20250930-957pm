@@ -65,7 +65,7 @@ const result = await build({
               };
             }`
           : path === "wouter"
-            ? 'import React from "react"; export const Link=props=><a {...props} onClick={event=>{event.preventDefault();window.fixtureNavigation=props.href;}}/>;'
+            ? 'import React from "react"; export const Link=props=><a {...props} onClick={event=>{props.onClick?.(event);if(!event.defaultPrevented){event.preventDefault();window.fixtureNavigation=props.href;}}}/>;'
             : `import React,{useState} from "react";
               export function ProfileTopFivePicker(props){
                 const [error,setError]=useState("");
@@ -132,8 +132,8 @@ try {
       const source = await page.getByRole("button", { name: `Reorder ${from}`, exact: true }).boundingBox();
       const target = await page.getByRole("button", { name: `Reorder ${to}`, exact: true }).boundingBox();
       assert.equal(await page.evaluate(({ x, y }) =>
-        document.elementFromPoint(x, y)?.closest("button")?.getAttribute("aria-label"),
-      { x: source.x + source.width / 2, y: source.y + source.height / 2 }), `Reorder ${from}`, "Drag grip is not covered by another control");
+        document.elementFromPoint(x, y)?.closest('[role="button"]')?.getAttribute("aria-label"),
+      { x: source.x + source.width / 2, y: source.y + source.height / 2 }), `Reorder ${from}`, "Poster drag area is not covered by another control");
       await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
       await page.mouse.down();
       await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 12 });
@@ -200,6 +200,8 @@ try {
     }), "Top 5 has the reference’s rounded white card");
     assert.doesNotMatch(await page.locator("section").innerText(), /\bLIVE\b/, "Personal picks are not a live chart");
     assert.doesNotMatch(await page.locator("section").innerText(), /\d+ of 5 picks/);
+    const summaryCardBox = await page.getByTestId("profile-top-five-card").boundingBox();
+    assert(summaryCardBox.height < (width < 640 ? 285 : 320), "Summary card stays compact for the profile tabs below");
     await category.selectOption("book");
     assert.equal(await page.locator("ol li").count(), 5);
     assert.equal(await page.locator("ol a").count(), 2);
@@ -208,6 +210,15 @@ try {
     assert.equal(await page.getByRole("button", { name: /Edit Top 5|Actions for |Replace |Move / }).count(), 0);
     assert.equal(await page.getByRole("button", { name: /^Remove / }).count(), 2);
     assert.equal(await page.getByRole("button", { name: /^Reorder / }).count(), 2);
+    assert.equal(await page.locator("ol li:has(a) > button").count(), 0, "No separate drag grips beneath posters");
+    const posterDragBox = await page.getByRole("button", { name: "Reorder Book 1", exact: true }).boundingBox();
+    const posterBox = await page.getByRole("link", { name: "Open Book 1 details", exact: true }).boundingBox();
+    assert.equal(posterDragBox.height, posterBox.height, "The poster itself is the drag target");
+    assert(posterBox.width <= (width < 640 ? 92 : 112), "Posters are slightly smaller");
+    const categoryCardBox = await page.getByTestId("profile-top-five-card").boundingBox();
+    const posterTitleBox = await page.locator("ol li p").first().boundingBox();
+    assert(categoryCardBox.y + categoryCardBox.height - posterTitleBox.y - posterTitleBox.height <= 10,
+      "Card ends closely beneath the poster title");
     const removeBox = await page.getByRole("button", { name: "Remove Book 1", exact: true }).boundingBox();
     const linkBox = await page.getByRole("link", { name: "Open Book 1 details", exact: true }).boundingBox();
     assert(removeBox.width >= 24 && removeBox.height >= 24, "Remove has a usable hit area");
@@ -280,6 +291,7 @@ try {
       const x = source.x + source.width / 2, y = source.y + source.height / 2;
       const dx = target.x + target.width / 2 - x;
       await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y, id: 1 }] });
+      await page.waitForTimeout(250);
       for (let step = 1; step <= 12; step++) {
         await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + dx * step / 12, y, id: 1 }] });
       }

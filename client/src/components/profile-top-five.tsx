@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   BookOpen,
   Film,
@@ -14,7 +14,8 @@ import {
   closestCenter,
   DndContext,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   useSensor,
   useSensors,
   type DragEndEvent,
@@ -79,6 +80,16 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isReorderSaving, setIsReorderSaving] = useState(false);
+  const suppressPosterClick = useRef(false);
+  useEffect(() => {
+    // Dnd-kit stops clicks at document level, before React can prevent the
+    // anchor's browser-default navigation. Cancel that default at window level.
+    const preventDragNavigation = (event: MouseEvent) => {
+      if (suppressPosterClick.current) event.preventDefault();
+    };
+    window.addEventListener("click", preventDragNavigation, true);
+    return () => window.removeEventListener("click", preventDragNavigation, true);
+  }, []);
 
   const rows = query.data;
   const category = chosenCategory === "all" ? null : chosenCategory;
@@ -144,12 +155,16 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
   };
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 8 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
   const handleDragEnd = (event: DragEndEvent) => {
     setIsDragging(false);
+    window.setTimeout(() => {
+      suppressPosterClick.current = false;
+    }, 0);
     if (!isOwnProfile || isMutationPending || isReorderSaving || !event.over) return;
     const from = picks.findIndex((pick) => pickSortableId(pick) === String(event.active.id));
     const to = picks.findIndex((pick) => pickSortableId(pick) === String(event.over?.id));
@@ -159,15 +174,15 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
     void savePicks(reordered, true).finally(() => setIsReorderSaving(false));
   };
   return (
-    <section className="relative mb-5 min-w-0 rounded-[24px] bg-white px-5 py-4 shadow-[0_2px_6px_rgba(26,18,43,0.05)] sm:px-9" aria-labelledby="profile-top-five-heading" data-testid="profile-top-five-card">
-      <div className="mb-[14px]">
-        <div className="relative top-1 flex min-h-8 items-center justify-between gap-2">
-        <h2 id="profile-top-five-heading" className="shrink-0 font-sans text-[24px] font-semibold leading-[1.12] tracking-[-0.045em] text-[#201c29] sm:text-[30px]" style={{ fontFamily: "Poppins, sans-serif" }}>
+    <section className="relative mb-2 min-w-0 rounded-[24px] bg-white px-5 pb-2 pt-3 shadow-[0_2px_6px_rgba(26,18,43,0.05)] sm:px-9 sm:pt-3" aria-labelledby="profile-top-five-heading" data-testid="profile-top-five-card">
+      <div className="mb-2">
+        <div className="relative flex min-h-7 items-center justify-between gap-2">
+        <h2 id="profile-top-five-heading" className="shrink-0 font-sans text-[22px] font-semibold leading-[1.12] tracking-[-0.045em] text-[#201c29] sm:text-[26px]" style={{ fontFamily: "Poppins, sans-serif" }}>
           My Top 5
         </h2>
         </div>
         {query.isSuccess && (
-          <div className="scrollbar-hide -mx-1 mt-[14px] overflow-x-auto px-1" role="group" aria-label="Top 5 media type">
+          <div className="scrollbar-hide -mx-1 mt-2 overflow-x-auto px-1" role="group" aria-label="Top 5 media type">
             <div className="flex w-max items-center gap-1.5">
               {([
                 ["all", "All"],
@@ -216,12 +231,12 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
       )}
 
       {query.isPending && (
-        <div className="mt-[14px] flex gap-5 overflow-hidden px-4 pb-2" aria-label="Loading Top 5">
+        <div className="mt-2 flex gap-4 overflow-hidden px-3 pb-0" aria-label="Loading Top 5">
             {[0, 1, 2, 3].map((item) => (
-              <div key={item} className="w-[142px] shrink-0 animate-pulse">
-                <div className="ml-8 aspect-[2/3] w-[104px] rounded-[13px] bg-[#e9e5ed]" />
-                <div className="ml-8 mt-3 h-4 w-[104px] rounded bg-[#e9e5ed]" />
-                <div className="ml-8 mt-2 h-3 w-3/5 rounded bg-[#e9e5ed]" />
+              <div key={item} className="w-[126px] shrink-0 animate-pulse sm:w-[144px]">
+                <div className="ml-7 aspect-[2/3] w-[92px] rounded-[12px] bg-[#e9e5ed] sm:ml-8 sm:w-[112px]" />
+                <div className="ml-7 mt-2 h-4 w-[92px] rounded bg-[#e9e5ed] sm:ml-8 sm:w-[112px]" />
+                <div className="ml-7 mt-1.5 h-3 w-3/5 rounded bg-[#e9e5ed] sm:ml-8" />
               </div>
             ))}
         </div>
@@ -255,24 +270,24 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
       )}
       {query.isSuccess && chosenCategory === "all" && (
         summaryPicks.length > 0 ? (
-          <div className="scrollbar-hide -mx-1 mt-[14px] flex snap-x snap-mandatory gap-1 overflow-x-auto px-1 pb-2 touch-pan-x sm:gap-3" data-testid="profile-top-five-carousel">
-            <ol className="flex w-max gap-3" aria-label="Top pick from each media type">
+          <div className="scrollbar-hide -mx-1 mt-2 flex snap-x snap-mandatory gap-1 overflow-x-auto px-1 pb-0 touch-pan-x sm:gap-3" data-testid="profile-top-five-carousel">
+            <ol className="flex w-max gap-2 sm:gap-3" aria-label="Top pick from each media type">
               {summaryPicks.map((entry) => (
-                <li key={`${entry.category}:${pickSortableId(entry.pick)}`} className="relative w-[142px] shrink-0 snap-start sm:w-[168px]" data-testid="profile-top-five-carousel-item">
+                <li key={`${entry.category}:${pickSortableId(entry.pick)}`} className="relative w-[126px] shrink-0 snap-start sm:w-[144px]" data-testid="profile-top-five-carousel-item">
                   <div className="relative">
                     <ProfileTopFivePosterDetails pick={entry.pick} rank={1} />
                   <Link
                     href={topFiveMediaPath(entry.pick)}
                     aria-label={`Open ${entry.pick.title} details`}
-                    className="group relative z-[1] ml-8 block w-[104px] overflow-hidden rounded-[13px] bg-[#eeebf3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 sm:ml-10 sm:w-[128px] sm:rounded-[18px]"
+                    className="group relative z-[1] ml-7 block w-[92px] overflow-hidden rounded-[12px] bg-[#eeebf3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 sm:ml-8 sm:w-[112px] sm:rounded-[15px]"
                   >
                     <ProfileTopFivePosterArtwork pick={entry.pick} />
                   </Link>
                   </div>
-                  <p className="ml-8 mt-2 w-[104px] truncate text-[14px] font-semibold leading-snug text-[#201c29] sm:ml-10 sm:w-[128px] sm:text-base" title={entry.pick.title}>
+                  <p className="ml-7 mt-1.5 w-[92px] truncate text-[13px] font-semibold leading-snug text-[#201c29] sm:ml-8 sm:w-[112px] sm:text-[15px]" title={entry.pick.title}>
                     {entry.pick.title}
                   </p>
-                  <span className="ml-8 mt-1 inline-flex max-w-[104px] items-center gap-1.5 truncate text-[11px] leading-4 text-[#7656cb] sm:ml-10 sm:max-w-[128px]" aria-label={entry.label}>
+                  <span className="ml-7 mt-0.5 inline-flex max-w-[92px] items-center gap-1 truncate text-[10px] leading-4 text-[#7656cb] sm:ml-8 sm:max-w-[112px] sm:text-[11px]" aria-label={entry.label}>
                     <CategoryIcon category={entry.category} />
                     <span className="truncate">{entry.label}</span>
                   </span>
@@ -291,9 +306,17 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
           <DndContext
             sensors={sensors}
             collisionDetection={closestCenter}
-            onDragStart={() => setIsDragging(true)}
+            onDragStart={() => {
+              suppressPosterClick.current = true;
+              setIsDragging(true);
+            }}
             onDragEnd={handleDragEnd}
-            onDragCancel={() => setIsDragging(false)}
+            onDragCancel={() => {
+              setIsDragging(false);
+              window.setTimeout(() => {
+                suppressPosterClick.current = false;
+              }, 0);
+            }}
             accessibility={{
               screenReaderInstructions: {
                 draggable: "To reorder a pick, press Space to lift it, use the arrow keys to move it, press Space to drop, or press Escape to cancel.",
@@ -328,7 +351,7 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
               To reorder a pick, press Space to lift it, use the arrow keys to move it, press Space to drop, or press Escape to cancel.
             </p>
             <SortableContext items={picks.map(pickSortableId)} strategy={horizontalListSortingStrategy}>
-              <ol className={`scrollbar-hide -mx-1 mt-[14px] flex gap-1 overflow-x-auto px-1 pb-2 touch-pan-x sm:gap-3 ${isDragging ? "snap-none" : "snap-x snap-mandatory"}`} aria-label={`${categoryLabel} Top 5`} data-testid="profile-top-five-carousel">
+              <ol className={`scrollbar-hide -mx-1 mt-2 flex gap-1 overflow-x-auto px-1 pb-0 touch-pan-x sm:gap-2 ${isDragging ? "snap-none" : "snap-x snap-mandatory"}`} aria-label={`${categoryLabel} Top 5`} data-testid="profile-top-five-carousel">
                 {[0, 1, 2, 3, 4].map((index) => {
                   const pick = picks[index];
                   if (pick) {
@@ -344,18 +367,23 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
                         disabled={interactionLocked}
                         instructionsId={dragInstructionsId}
                         onRemove={handleRemove}
+                        onPosterClick={(event) => {
+                          if (!suppressPosterClick.current) return;
+                          event.preventDefault();
+                          suppressPosterClick.current = false;
+                        }}
                       />
                     );
                   }
                   return (
-                    <li key={`empty-${category}-${index}`} className="relative w-[142px] shrink-0 snap-start sm:w-[168px]" data-testid="profile-top-five-carousel-item">
+                    <li key={`empty-${category}-${index}`} className="relative w-[126px] shrink-0 snap-start sm:w-[144px]" data-testid="profile-top-five-carousel-item">
                       {isOwnProfile ? (
                         <button
                           type="button"
                           aria-label={`Add pick ${index + 1}`}
                           disabled={isPending || picks.length >= 5}
                           onClick={openPicker}
-                          className="ml-8 flex aspect-[2/3] w-[104px] flex-col items-center justify-center gap-1 rounded-[13px] border border-dashed border-violet-300 bg-violet-50/50 text-violet-600 transition-colors hover:border-violet-500 hover:bg-violet-100 hover:text-violet-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none sm:ml-10 sm:w-[128px] sm:rounded-[18px]"
+                           className="ml-7 flex aspect-[2/3] w-[92px] flex-col items-center justify-center gap-1 rounded-[12px] border border-dashed border-violet-300 bg-violet-50/50 text-violet-600 transition-colors hover:border-violet-500 hover:bg-violet-100 hover:text-violet-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none sm:ml-8 sm:w-[112px] sm:rounded-[15px]"
                         >
                           <Plus size={17} strokeWidth={1.8} aria-hidden="true" />
                           <span className="text-xs">{index + 1}</span>
@@ -363,7 +391,7 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
                       ) : (
                         <div
                           aria-label={`Empty Top 5 slot ${index + 1}`}
-                          className="ml-8 flex aspect-[2/3] w-[104px] flex-col items-center justify-center gap-1 rounded-[13px] border border-dashed border-stone-300 bg-stone-100/50 text-slate-600 sm:ml-10 sm:w-[128px] sm:rounded-[18px]"
+                           className="ml-7 flex aspect-[2/3] w-[92px] flex-col items-center justify-center gap-1 rounded-[12px] border border-dashed border-stone-300 bg-stone-100/50 text-slate-600 sm:ml-8 sm:w-[112px] sm:rounded-[15px]"
                         >
                           <span className="text-xs">{index + 1}</span>
                         </div>

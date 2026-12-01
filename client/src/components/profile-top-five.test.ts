@@ -97,7 +97,7 @@ test("defaults to an All summary with only the saved top pick and no rank count"
   assert.ok(html.indexOf("My Top 5") < html.indexOf('aria-label="Top 5 media type"'));
   assert.equal((html.match(/aria-label="Top 5 media type"/g) || []).length, 1);
   assert.match(html, /overflow-x-auto/);
-  assert.match(html, /w-\[142px\] shrink-0/);
+  assert.match(html, /w-\[126px\] shrink-0/);
   assert.match(html, /rounded-\[24px\].*bg-white.*shadow-/);
   assert.match(html, /font-family:Poppins, sans-serif/);
   assert.match(html, /data-testid="profile-top-five-media-icon"/);
@@ -129,7 +129,7 @@ test("All previews at most one pick per category, scrolling across all seven cat
   }
   assert.doesNotMatch(list, /second pick/);
   assert.match(html, /overflow-x-auto/);
-  assert.match(list, /w-\[142px\] shrink-0/);
+  assert.match(list, /w-\[126px\] shrink-0/);
   assert.equal((list.match(/data-testid="profile-top-five-media-icon"/g) || []).length, 7);
   assert.doesNotMatch(list, /Add pick|Remove |Reorder |Edit Top 5|Replace |Actions for/);
 });
