@@ -23,6 +23,13 @@ never infer completion from a conversation or make a library save depend on
 posting. The historical Finished-specific presentation below still applies
 to Finished, not to these conversation-only follow-ups.
 
+Keep the conversation follow-up on one solid white surface, including the media
+and TV scope controls. Its top invitation is “Want to say anything about it?”
+with Not now alongside, not down by Post.
+
+**Why:** The user wanted the optional invitation and skip together, and disliked
+seeing the underlying page through the gaps behind the show and series controls.
+
 Use the same bouncing purple Now happy face and unboxed dark page overlay across
 **all add-media flows**, with **“Logged!”** except **Finished shows “Consumed”
 with a checkmark**. This replaces the older large text/DNA-icon acknowledgment,

@@ -876,21 +876,39 @@ export default function FeedComposerBar({
           <div className="absolute inset-0 bg-black/65" onClick={() => resetForm()} />
 
           {/* ── Composer card (matches the media-detail composer) ── */}
-          <div className="absolute left-4 right-4" style={{ top: '16%' }}>
+          <div
+            className={`absolute left-4 right-4 ${postAddFollowUp ? "max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-2xl bg-white shadow-xl" : ""}`}
+            style={postAddFollowUp ? { top: "1rem", maxHeight: "calc(100dvh - 2rem)" } : { top: "16%" }}
+            data-testid={postAddFollowUp ? "post-add-conversation-panel" : undefined}
+          >
             <div className="flex items-center justify-end mb-2 px-1">
               <button
                 onClick={() => resetForm()}
                 disabled={postAddFollowUp && isPosting}
                 aria-label="Close"
-                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors disabled:opacity-40"
+                className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors disabled:opacity-40 ${postAddFollowUp ? "bg-gray-100 hover:bg-gray-200" : "bg-white/10 hover:bg-white/20"}`}
               >
-                <X size={18} className="text-white" />
+                <X size={18} className={postAddFollowUp ? "text-gray-600" : "text-white"} />
               </button>
             </div>
 
+            {postAddFollowUp && (
+              <div className="flex items-center justify-between gap-3 px-4 pb-3">
+                <p data-testid="post-add-conversation-heading" className="text-sm font-semibold leading-snug text-gray-800">Want to say anything about it?</p>
+                <button
+                  type="button"
+                  onClick={() => resetForm()}
+                  disabled={isPosting}
+                  className="shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold text-gray-600 transition-colors hover:bg-gray-100 disabled:opacity-40"
+                >
+                  Not now
+                </button>
+              </div>
+            )}
+
             {/* Selected media chip */}
             {selectedMedia && (
-              <div className="mb-2 flex items-center gap-2 bg-white rounded-2xl p-2 border border-gray-200 shadow-sm">
+              <div className={`mb-2 flex items-center gap-2 rounded-2xl p-2 ${postAddFollowUp ? "bg-white" : "bg-white border border-gray-200 shadow-sm"}`}>
                 {selectedMedia.image_url && (
                   <img src={selectedMedia.image_url} alt="" className="w-8 h-11 object-cover rounded flex-shrink-0" />
                 )}
@@ -991,14 +1009,6 @@ export default function FeedComposerBar({
                       Contains spoilers
                     </label>
                     {postError && <p role="alert" className="w-full text-xs text-red-600">{postError}</p>}
-                    <button
-                      type="button"
-                      onClick={() => resetForm()}
-                      disabled={isPosting}
-                      className="inline-flex items-center justify-center rounded-full px-4 py-2 text-[14px] font-semibold text-gray-600 transition-colors hover:bg-gray-100 disabled:opacity-40"
-                    >
-                      Not now
-                    </button>
                   </>
                 ) : <p className="text-xs text-gray-500">{selectedMedia ? "Talk about it anytime — no need to finish it." : "Attach media to share what’s on your mind."}</p>
                 : <StarRater value={ratingValue} onChange={setRatingValue} />}
