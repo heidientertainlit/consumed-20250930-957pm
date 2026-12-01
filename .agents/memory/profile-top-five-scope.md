@@ -6,7 +6,7 @@ description: Personal profile picks, their per-type limit, and separation from c
 Top 5 is personal profile curation with up to five ordered picks **per media
 type**, not five across the whole account. It belongs at the top of the light
 section immediately below the purple DNA hero, with category filters and a
-poster row, directly on the background rather than in another card.
+poster row.
 
 Keep these picks separate from tracking lists, Favorites, ratings, and Play
 ranks. Selecting a pick must not imply the person tracked, finished, rated, or
@@ -17,7 +17,9 @@ than five overall, as personal profile picks rather than another tracking list
 or public ranking game.
 
 **Placement why:** The user approved separating the purple identity area from
-the personal picks in the light section. Do not move Top 5 back into the hero.
+the personal picks in the light section. They subsequently chose the Trending
+Media card as the visual reference, superseding the earlier unframed treatment.
+Do not move Top 5 back into the hero.
 
 **How to apply:** Preserve the per-category limit and independence when adding
 new media types or connecting picks to DNA/profile features. Apply the existing

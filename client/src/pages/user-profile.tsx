@@ -3493,7 +3493,7 @@ export default function UserProfile() {
         </div>{/* closes dark hero wrapper */}
 
         <div className="max-w-4xl mx-auto px-4">
-          {/* Top 5 — first in the light section, without another card */}
+          {/* Top 5 — first in the light section */}
           {viewingUserId && (
             <div className="py-5">
               <ProfileTopFive key={viewingUserId} userId={viewingUserId} isOwnProfile={isOwnProfile}

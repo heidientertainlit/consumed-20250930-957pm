@@ -102,9 +102,33 @@ try {
   for (const width of [320, 375, 390, 768]) {
     const page = await browser.newPage({ viewport: { width, height: 850 }, hasTouch: true });
     page.on("pageerror", error => errors.push(error.message));
-    await page.setContent(`<style>${css.css}</style><main style="padding:32px;background:#fbf8f5"><div id="root"></div></main>`);
+    await page.setContent(`<style>${css.css}</style><main style="padding:16px;background:#fbf8f5"><div id="root"></div></main>`);
     await page.addScriptTag({ content: result.outputFiles[0].text });
+    const filters = page.getByRole("group", { name: "Top 5 media type", exact: true });
+    const category = {
+      inputValue: () => filters.locator('[aria-pressed="true"]').getAttribute("data-top-five-category"),
+      isDisabled: () => filters.getByRole("button").first().isDisabled(),
+      selectOption: async value => {
+        const button = filters.locator(`[data-top-five-category="${value}"]`);
+        await button.click();
+        await page.waitForFunction(value => document.querySelector(`[data-top-five-category="${value}"]`)?.getAttribute("aria-pressed") === "true", value);
+      },
+    };
+    const settleCarousel = () => page.getByTestId("profile-top-five-carousel").evaluate(el => new Promise((resolve, reject) => {
+      let previous = -1, stable = 0, frames = 0;
+      const tick = () => {
+        stable = el.scrollLeft === previous ? stable + 1 : 0;
+        previous = el.scrollLeft;
+        if (stable >= 4) return resolve();
+        if (++frames > 180) return reject(new Error("Poster carousel did not settle"));
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }));
     const mouseReorder = async (from, to) => {
+      await page.getByRole("button", { name: `Reorder ${from}`, exact: true }).scrollIntoViewIfNeeded();
+      await page.getByRole("button", { name: `Reorder ${to}`, exact: true }).scrollIntoViewIfNeeded();
+      await settleCarousel();
       const source = await page.getByRole("button", { name: `Reorder ${from}`, exact: true }).boundingBox();
       const target = await page.getByRole("button", { name: `Reorder ${to}`, exact: true }).boundingBox();
       assert.equal(await page.evaluate(({ x, y }) =>
@@ -113,14 +137,14 @@ try {
       await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
       await page.mouse.down();
       await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 12 });
-      assert(await page.getByRole("combobox").isDisabled(), "Categories lock during drag");
+      assert(await category.isDisabled(), "Categories lock during drag");
       assert(await page.getByRole("button", { name: /^Remove / }).evaluateAll(buttons => buttons.every(button => button.disabled)), "All removal controls lock during drag");
       await page.mouse.up();
     };
     const expectFirst = async title => {
       try {
         await page.waitForFunction(title => document.querySelector("ol a")?.getAttribute("aria-label") === `Open ${title} details`, title, { timeout: 5000 });
-        await page.waitForFunction(() => document.querySelector("select")?.disabled === false);
+        await page.waitForFunction(() => document.querySelector("[data-top-five-category]")?.disabled === false);
       } catch (error) {
         console.error(await page.evaluate(() => ({
           titles: [...document.querySelectorAll("ol a")].map(a => a.getAttribute("aria-label")),
@@ -131,8 +155,7 @@ try {
         throw error;
       }
     };
-    await page.getByRole("combobox").waitFor();
-    const category = page.getByRole("combobox");
+    await filters.waitFor();
     const assertLightContrast = async locator => {
       const ratio = await locator.evaluate(el => {
         const luminance = rgb => rgb.map(c => {
@@ -140,12 +163,24 @@ try {
           return s <= .04045 ? s / 12.92 : ((s + .055) / 1.055) ** 2.4;
         }).reduce((sum, c, index) => sum + c * [.2126, .7152, .0722][index], 0);
         const foreground = getComputedStyle(el).color.match(/[\d.]+/g).slice(0, 3).map(Number);
-        return (luminance([251, 248, 245]) + .05) / (luminance(foreground) + .05);
+        let background = [251, 248, 245];
+        for (let node = el; node; node = node.parentElement) {
+          const rgba = getComputedStyle(node).backgroundColor.match(/[\d.]+/g)?.map(Number);
+          if (rgba && (rgba.length === 3 || rgba[3] > 0)) {
+            const alpha = rgba[3] ?? 1;
+            background = rgba.slice(0, 3).map((c, i) => c * alpha + background[i] * (1 - alpha));
+            break;
+          }
+        }
+        const light = Math.max(luminance(background), luminance(foreground));
+        const dark = Math.min(luminance(background), luminance(foreground));
+        return (light + .05) / (dark + .05);
       });
       assert(ratio >= 4.5, `Text remains readable on the light background (${ratio.toFixed(2)}:1)`);
     };
     await assertLightContrast(page.getByRole("heading", { name: "My Top 5", exact: true }));
-    await assertLightContrast(category);
+    await assertLightContrast(filters.locator('[aria-pressed="true"]'));
+    await assertLightContrast(filters.locator('[data-top-five-category="book"]'));
     await assertLightContrast(page.locator("ol li p").first());
     await assertLightContrast(page.locator("ol li span[aria-label]").first());
     const settleDragMeasurements = () => page.evaluate(() => new Promise(resolve =>
@@ -155,9 +190,15 @@ try {
     assert.equal(await page.getByRole("link", { name: "Open Book 2 details", exact: true }).count(), 0, "All excludes second picks");
     assert.equal(await page.getByRole("button", { name: /^Add pick |^Remove |^Reorder / }).count(), 0, "Summary is not a separate editable ranking");
     const headingBox = await page.getByRole("heading", { name: "My Top 5", exact: true }).boundingBox();
-    const filterBox = await category.boundingBox();
-    assert(Math.abs(headingBox.y + headingBox.height / 2 - filterBox.y - filterBox.height / 2) < 2, "Filter aligns beside the heading");
-    assert(filterBox.x > headingBox.x + headingBox.width, "Filter is on the right");
+    const filterBox = await filters.boundingBox();
+    assert(filterBox.y >= headingBox.y + headingBox.height, "Pill filters sit beneath the heading like Trending Media");
+    assert.equal(await filters.getByRole("button").count(), 8, "All and seven media types remain available");
+    assert.equal(await page.getByRole("combobox").count(), 0, "Pills replace the dropdown");
+    assert(await page.locator("section").evaluate(el => {
+      const css = getComputedStyle(el);
+      return parseFloat(css.borderRadius) >= 24 && css.backgroundColor === "rgb(255, 255, 255)";
+    }), "Top 5 has the reference’s rounded white card");
+    assert.doesNotMatch(await page.locator("section").innerText(), /\bLIVE\b/, "Personal picks are not a live chart");
     assert.doesNotMatch(await page.locator("section").innerText(), /\d+ of 5 picks/);
     await category.selectOption("book");
     assert.equal(await page.locator("ol li").count(), 5);
@@ -175,8 +216,12 @@ try {
       const box = item.getBoundingClientRect();
       return { left: box.left, right: box.right, top: box.top };
     }));
-    assert(slots.every(slot => slot.left >= 0 && slot.right <= width), "All five slots fit the viewport");
     assert(slots.every(slot => Math.abs(slot.top - slots[0].top) < 1), "Five slots share one row");
+    const finalSlot = page.locator("ol li").last();
+    await finalSlot.scrollIntoViewIfNeeded();
+    const finalSlotBox = await finalSlot.boundingBox();
+    assert(finalSlotBox.x >= 0 && finalSlotBox.x + finalSlotBox.width <= width, "Fifth slot is reachable within the poster carousel");
+    await page.locator("ol li").first().scrollIntoViewIfNeeded();
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     if (width === 390 && process.env.PROFILE_TOP_FIVE_SCREENSHOT) {
       await page.screenshot({ path: process.env.PROFILE_TOP_FIVE_SCREENSHOT });
@@ -204,7 +249,7 @@ try {
     const keyboardGrip = page.getByRole("button", { name: "Reorder Book 2", exact: true });
     await keyboardGrip.focus();
     await page.keyboard.press("Space");
-    await page.waitForFunction(() => document.querySelector("select")?.disabled === true);
+    await page.waitForFunction(() => document.querySelector("[data-top-five-category]")?.disabled === true);
     await settleDragMeasurements();
     await page.keyboard.press("ArrowRight");
     await page.waitForFunction(() => document.body.textContent.includes("Moving Book 2 to position 2"));
@@ -213,7 +258,7 @@ try {
     before = await page.evaluate(() => window.fixtureSaves.length);
     await page.getByRole("button", { name: "Reorder Book 1", exact: true }).focus();
     await page.keyboard.press("Space");
-    await page.waitForFunction(() => document.querySelector("select")?.disabled === true);
+    await page.waitForFunction(() => document.querySelector("[data-top-five-category]")?.disabled === true);
     await settleDragMeasurements();
     await page.keyboard.press("ArrowRight");
     await page.waitForFunction(() => document.body.textContent.includes("Moving Book 1 to position 2"));
@@ -222,10 +267,13 @@ try {
     assert.equal(await page.evaluate(() => window.fixtureSaves.length), before, "Cancel never saves");
     await page.getByRole("button", { name: "Reorder Book 1", exact: true }).focus();
     await page.keyboard.press("Space");
-    await page.waitForFunction(() => document.querySelector("select")?.disabled === true);
+    await page.waitForFunction(() => document.querySelector("[data-top-five-category]")?.disabled === true);
     await page.keyboard.press("Space");
     assert.equal(await page.evaluate(() => window.fixtureSaves.length), before, "Same-position drop never saves");
     if (width === 390) {
+      await page.getByRole("button", { name: "Reorder Book 2", exact: true }).scrollIntoViewIfNeeded();
+      await page.getByRole("button", { name: "Reorder Book 1", exact: true }).scrollIntoViewIfNeeded();
+      await settleCarousel();
       const source = await page.getByRole("button", { name: "Reorder Book 2", exact: true }).boundingBox();
       const target = await page.getByRole("button", { name: "Reorder Book 1", exact: true }).boundingBox();
       const cdp = await page.context().newCDPSession(page);
@@ -288,15 +336,15 @@ try {
     }
 
     await page.evaluate(() => window.mountTopFive(false));
-    await page.getByRole("combobox").waitFor();
+    await filters.waitFor();
     assert.equal(await page.getByRole("button", { name: /Edit Top 5|Reorder |Remove |Replace / }).count(), 0);
     assert.equal(await page.getByRole("button", { name: /^Add pick |^Remove |^Reorder / }).count(), 0, "Visitors cannot add");
-    await page.getByRole("combobox").selectOption("movie");
+    await category.selectOption("movie");
     assert.equal(await page.locator("ol li").count(), 5);
     assert.equal(await page.locator("ol").getByRole("button").count(), 0, "Empty visitor slots are noninteractive");
     await page.evaluate(() => window.mountTopFive(true, "summary"));
-    await page.getByRole("combobox").waitFor();
-    assert.equal(await page.getByRole("combobox").inputValue(), "all");
+    await filters.waitFor();
+    assert.equal(await category.inputValue(), "all");
     const summaryLinks = page.getByRole("link", { name: /^Open / });
     assert.equal(await summaryLinks.count(), 7, "All seven populated types are reachable");
     for (const type of ["movie", "tv", "book", "music", "podcast", "game", "youtube"]) {
@@ -319,21 +367,21 @@ try {
       await page.screenshot({ path: process.env.PROFILE_TOP_FIVE_ALL_SCREENSHOT });
     }
     await page.evaluate(() => window.mountTopFive(true, "empty"));
-    await page.getByRole("combobox").waitFor();
+    await filters.waitFor();
     assert.equal(await page.getByRole("link", { name: /^Open / }).count(), 0, "Empty All invents no picks");
-    await page.getByRole("combobox").selectOption("movie");
+    await category.selectOption("movie");
     assert.equal(await page.getByRole("button", { name: /^Add pick / }).count(), 5, "Empty summaries still allow starting a category");
     await page.evaluate(() => window.mountTopFive(true, "loading"));
     await page.getByLabel("Loading Top 5").waitFor();
-    assert.equal(await page.getByRole("combobox").count(), 0);
+    assert.equal(await filters.count(), 0);
     await page.evaluate(() => window.mountTopFive(true, "error"));
     await page.getByRole("alert").waitFor();
     await assertLightContrast(page.getByRole("alert").locator("p").first());
-    assert.equal(await page.getByRole("combobox").count(), 0);
+    assert.equal(await filters.count(), 0);
     await page.getByRole("button", { name: "Retry", exact: true }).click();
     assert(await page.evaluate(() => window.retried));
     await page.close();
-    console.log(`PASS ${width}px: default All, same-row filter, no count, first picks only, seven-type scrolling, and preserved category/owner/drag/save behavior${width === 390 ? ", real touch sorting" : ""}.`);
+    console.log(`PASS ${width}px: rounded white card, category pills, readable titles, first-pick summary, reachable poster carousel, and preserved owner/visitor/edit/save behavior${width === 390 ? ", real touch sorting" : ""}.`);
   }
   assert.deepEqual(errors, []);
 } finally {

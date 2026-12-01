@@ -86,8 +86,9 @@ test("defaults to an All summary with only the saved top pick and no rank count"
   assert.match(html, /My Top 5/);
   assert.match(html, /Example Book/);
   assert.match(html, /\/media\/book\/googlebooks\/book-id/);
-  assert.match(html, /aria-label="Top 5 media type"/);
-  assert.match(html, /<option value="all" selected="">All<\/option>/);
+  assert.match(html, /role="group" aria-label="Top 5 media type"/);
+  assert.match(html, /data-top-five-category="all"/);
+  assert.match(html, /aria-pressed="true"/);
   assert.match(html, /src="https:\/\/example.test\/book.jpg"/);
   assert.match(html, /Top pick from each media type/);
   assert.equal((html.match(/<li\b/g) || []).length, 1);
@@ -96,7 +97,12 @@ test("defaults to an All summary with only the saved top pick and no rank count"
   assert.ok(html.indexOf("My Top 5") < html.indexOf('aria-label="Top 5 media type"'));
   assert.equal((html.match(/aria-label="Top 5 media type"/g) || []).length, 1);
   assert.match(html, /overflow-x-auto/);
-  assert.match(html, /w-20 shrink-0/);
+  assert.match(html, /w-\[142px\] shrink-0/);
+  assert.match(html, /rounded-\[24px\].*bg-white.*shadow-/);
+  assert.match(html, /font-family:Poppins, sans-serif/);
+  assert.match(html, /data-testid="profile-top-five-media-icon"/);
+  assert.match(html, /data-testid="profile-top-five-rank"[^>]*>1<\/span>/);
+  assert.doesNotMatch(html, /LIVE/);
   assert.doesNotMatch(html, /Example Author/);
 });
 
@@ -117,12 +123,14 @@ test("All previews at most one pick per category, scrolling across all seven cat
   const listEnd = html.indexOf("</ol>", listStart);
   const list = html.slice(listStart, listEnd);
   assert.equal((list.match(/<li\b/g) || []).length, 7);
+  assert.equal((list.match(/data-testid="profile-top-five-rank"[^>]*>1<\/span>/g) || []).length, 7, "All shows each category’s first pick, not a combined ranking");
   for (const row of allTypeRows) {
     assert.ok(list.includes(row.picks[0].title), row.media_type);
   }
   assert.doesNotMatch(list, /second pick/);
   assert.match(html, /overflow-x-auto/);
-  assert.match(list, /w-20 shrink-0/);
+  assert.match(list, /w-\[142px\] shrink-0/);
+  assert.equal((list.match(/data-testid="profile-top-five-media-icon"/g) || []).length, 7);
   assert.doesNotMatch(list, /Add pick|Remove |Reorder |Edit Top 5|Replace |Actions for/);
 });
 
@@ -151,25 +159,29 @@ test("missing categories stay absent; empty All gives owner and visitor distinct
   assert.doesNotMatch(unavailable, /Add pick [1-5]/);
 });
 
-test("pending work disables the All category selector without exposing summary mutations", () => {
+test("pending work disables category pills without exposing summary mutations", () => {
   const pendingSave = render(true, {}, {}, true);
-  assert.match(pendingSave, /<select[^>]*disabled=""/);
+  assert.match(pendingSave, /data-top-five-category="all"[^>]*disabled=""/);
   assert.doesNotMatch(pendingSave, /Add pick [1-5]|Remove Example Book|Reorder Example Book/);
 
   const pendingDna = render(true, {}, { isPending: true });
-  assert.match(pendingDna, /<select[^>]*disabled=""/);
+  assert.match(pendingDna, /data-top-five-category="all"[^>]*disabled=""/);
   assert.match(pendingDna, /Picks saved\. Updating your DNA/);
 });
 
-test("the header dropdown includes All and all seven media categories", () => {
+test("category pills include All and all seven media categories", () => {
   const html = render(true, { data: [] });
-  const dropdownStart = html.indexOf('aria-label="Top 5 media type"');
-  const dropdown = html.slice(dropdownStart, html.indexOf("</select>", dropdownStart));
-  assert.equal((dropdown.match(/<option /g) || []).length, 8);
-  for (const label of ["All", "Movies", "TV", "Books", "Music", "Podcasts", "Games", "YouTube"]) {
-    assert.ok(dropdown.includes(`>${label}</option>`), label);
+  const groupStart = html.indexOf('role="group" aria-label="Top 5 media type"');
+  const group = html.slice(groupStart, html.indexOf("</div></div>", groupStart));
+  assert.equal((group.match(/data-top-five-category=/g) || []).length, 8);
+  for (const [value, label] of [
+    ["all", "All"], ["movie", "Movies"], ["tv", "TV"], ["book", "Books"],
+    ["music", "Music"], ["podcast", "Podcasts"], ["game", "Games"], ["youtube", "YouTube"],
+  ]) {
+    assert.ok(group.includes(`data-top-five-category="${value}"`), value);
+    assert.ok(group.includes(`>${label}</button>`), label);
   }
-  assert.match(html, /h-10 min-w-0 max-w/);
+  assert.match(html, /rounded-full/);
   assert.doesNotMatch(html, /of 5 picks/);
 });
 
@@ -183,7 +195,7 @@ test("DNA refresh status is separate from saving and stays owner-only", () => {
   assert.doesNotMatch(render(false, {}, failed), /Retry DNA update|Refresh failed/);
 });
 
-test("Top 5 is first in the gated light section, outside the DNA hero and any card", () => {
+test("Top 5 is its own Trending-style card first in the gated light section", () => {
   const profile = readFileSync("client/src/pages/user-profile.tsx", "utf8");
   const topFive = profile.indexOf("<ProfileTopFive");
   assert.ok(topFive > profile.indexOf("{/* Stats — 3-column row */}"));

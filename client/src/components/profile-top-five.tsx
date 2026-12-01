@@ -1,10 +1,8 @@
 import { useId, useState } from "react";
 import {
   BookOpen,
-  ChevronDown,
   Film,
   Gamepad2,
-  Layers,
   Music2,
   Plus,
   Podcast,
@@ -24,7 +22,7 @@ import {
 import { Link } from "wouter";
 import {
   arrayMove,
-  rectSortingStrategy,
+  horizontalListSortingStrategy,
   sortableKeyboardCoordinates,
   SortableContext,
 } from "@dnd-kit/sortable";
@@ -39,6 +37,7 @@ import {
 import { ProfileTopFivePicker } from "@/components/profile-top-five-picker";
 import {
   ProfileTopFivePosterArtwork,
+  ProfileTopFivePosterDetails,
   ProfileTopFiveSortablePick,
 } from "@/components/profile-top-five-sortable-pick";
 
@@ -66,12 +65,6 @@ const CATEGORY_ICONS = {
 function CategoryIcon({ category }: { category: TopFiveType }) {
   const Icon = CATEGORY_ICONS[category];
   return <Icon size={16} strokeWidth={1.8} aria-hidden="true" />;
-}
-
-function CategoryChoiceIcon({ category }: { category: "all" | TopFiveType }) {
-  return category === "all"
-    ? <Layers size={16} strokeWidth={1.8} aria-hidden="true" />
-    : <CategoryIcon category={category} />;
 }
 
 function pickSortableId(pick: TopFivePick) {
@@ -166,34 +159,39 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
     void savePicks(reordered, true).finally(() => setIsReorderSaving(false));
   };
   return (
-    <section className="relative min-w-0" aria-labelledby="profile-top-five-heading">
-      <div className="mb-3 flex min-h-11 min-w-0 items-center justify-between gap-2">
-        <h2 id="profile-top-five-heading" className="shrink-0 font-serif text-[20px] leading-none tracking-[-0.03em] text-[#211b31]">
+    <section className="relative mb-5 min-w-0 rounded-[24px] bg-white px-5 py-4 shadow-[0_2px_6px_rgba(26,18,43,0.05)] sm:px-9" aria-labelledby="profile-top-five-heading" data-testid="profile-top-five-card">
+      <div className="mb-[14px]">
+        <div className="relative top-1 flex min-h-8 items-center justify-between gap-2">
+        <h2 id="profile-top-five-heading" className="shrink-0 font-sans text-[24px] font-semibold leading-[1.12] tracking-[-0.045em] text-[#201c29] sm:text-[30px]" style={{ fontFamily: "Poppins, sans-serif" }}>
           My Top 5
         </h2>
+        </div>
         {query.isSuccess && (
-          <label className="relative flex h-10 min-w-0 max-w-[64%] items-center gap-2 rounded-xl bg-violet-100/70 px-2.5 text-sm text-violet-900 transition-colors hover:bg-violet-100 focus-within:ring-2 focus-within:ring-violet-500 motion-reduce:transition-none">
-            <CategoryChoiceIcon category={chosenCategory} />
-            <span className="sr-only">Top 5 media type</span>
-            <select
-              aria-label="Top 5 media type"
-              value={chosenCategory}
-              disabled={isPending}
-              onChange={(event) => {
-                const next = event.target.value;
-                setChosenCategory(next === "all" ? "all" : next as TopFiveType);
-                setPickerOpen(false);
-                setSaveError(null);
-              }}
-              className="min-w-0 flex-1 appearance-none bg-transparent pr-5 text-sm font-medium text-violet-900 outline-none disabled:cursor-not-allowed disabled:opacity-50 [&>option]:bg-white [&>option]:text-slate-900"
-            >
-              <option value="all">All</option>
-              {TOP_FIVE_CATEGORIES.map((item) => (
-                <option key={item.type} value={item.type}>{item.label}</option>
+          <div className="scrollbar-hide -mx-1 mt-[14px] overflow-x-auto px-1" role="group" aria-label="Top 5 media type">
+            <div className="flex w-max items-center gap-1.5">
+              {([
+                ["all", "All"],
+                ...TOP_FIVE_CATEGORIES.map(({ type, label }) => [type, label] as const),
+              ] as const).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-label={`Show ${label} Top 5`}
+                  aria-pressed={chosenCategory === value}
+                  data-top-five-category={value}
+                  disabled={isPending}
+                  onClick={() => {
+                    setChosenCategory(value);
+                    setPickerOpen(false);
+                    setSaveError(null);
+                  }}
+                  className={`shrink-0 rounded-full px-2.5 py-1.5 text-[12px] font-medium leading-none transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none sm:px-3 sm:text-[13px] ${chosenCategory === value ? "bg-[#68458c] text-white hover:bg-[#583778]" : "bg-[#f7f5f8] text-[#514b5c] hover:bg-[#eeebf3]"}`}
+                >
+                  {label}
+                </button>
               ))}
-            </select>
-            <ChevronDown size={16} className="pointer-events-none absolute right-2.5 text-violet-700" aria-hidden="true" />
-          </label>
+            </div>
+          </div>
         )}
       </div>
 
@@ -218,13 +216,14 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
       )}
 
       {query.isPending && (
-        <div className="space-y-3" aria-label="Loading Top 5">
-          <div className="h-11 w-36 animate-pulse rounded-xl bg-stone-200" />
-          <div className="grid grid-cols-5 gap-2">
-            {[0, 1, 2, 3, 4].map((item) => (
-              <div key={item} className="aspect-[2/3] animate-pulse rounded-lg bg-stone-200" />
+        <div className="mt-[14px] flex gap-5 overflow-hidden px-4 pb-2" aria-label="Loading Top 5">
+            {[0, 1, 2, 3].map((item) => (
+              <div key={item} className="w-[142px] shrink-0 animate-pulse">
+                <div className="ml-8 aspect-[2/3] w-[104px] rounded-[13px] bg-[#e9e5ed]" />
+                <div className="ml-8 mt-3 h-4 w-[104px] rounded bg-[#e9e5ed]" />
+                <div className="ml-8 mt-2 h-3 w-3/5 rounded bg-[#e9e5ed]" />
+              </div>
             ))}
-          </div>
         </div>
       )}
 
@@ -256,21 +255,24 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
       )}
       {query.isSuccess && chosenCategory === "all" && (
         summaryPicks.length > 0 ? (
-          <div className="-mx-1 max-w-full overflow-x-auto px-1 pb-1 [scrollbar-width:thin] [scrollbar-color:rgba(109,40,217,.25)_transparent]">
+          <div className="scrollbar-hide -mx-1 mt-[14px] flex snap-x snap-mandatory gap-1 overflow-x-auto px-1 pb-2 touch-pan-x sm:gap-3" data-testid="profile-top-five-carousel">
             <ol className="flex w-max gap-3" aria-label="Top pick from each media type">
               {summaryPicks.map((entry) => (
-                <li key={`${entry.category}:${pickSortableId(entry.pick)}`} className="w-20 shrink-0">
+                <li key={`${entry.category}:${pickSortableId(entry.pick)}`} className="relative w-[142px] shrink-0 snap-start sm:w-[168px]" data-testid="profile-top-five-carousel-item">
+                  <div className="relative">
+                    <ProfileTopFivePosterDetails pick={entry.pick} rank={1} />
                   <Link
                     href={topFiveMediaPath(entry.pick)}
                     aria-label={`Open ${entry.pick.title} details`}
-                    className="group block overflow-hidden rounded-lg border border-stone-200 bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+                    className="group relative z-[1] ml-8 block w-[104px] overflow-hidden rounded-[13px] bg-[#eeebf3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 sm:ml-10 sm:w-[128px] sm:rounded-[18px]"
                   >
                     <ProfileTopFivePosterArtwork pick={entry.pick} />
                   </Link>
-                  <p className="mt-1.5 truncate text-[11px] font-medium leading-4 text-slate-800" title={entry.pick.title}>
+                  </div>
+                  <p className="ml-8 mt-2 w-[104px] truncate text-[14px] font-semibold leading-snug text-[#201c29] sm:ml-10 sm:w-[128px] sm:text-base" title={entry.pick.title}>
                     {entry.pick.title}
                   </p>
-                  <span className="mt-0.5 inline-flex max-w-full items-center gap-1 text-[10px] leading-4 text-slate-600" aria-label={entry.label}>
+                  <span className="ml-8 mt-1 inline-flex max-w-[104px] items-center gap-1.5 truncate text-[11px] leading-4 text-[#7656cb] sm:ml-10 sm:max-w-[128px]" aria-label={entry.label}>
                     <CategoryIcon category={entry.category} />
                     <span className="truncate">{entry.label}</span>
                   </span>
@@ -325,8 +327,8 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
             <p id={dragInstructionsId} className="sr-only">
               To reorder a pick, press Space to lift it, use the arrow keys to move it, press Space to drop, or press Escape to cancel.
             </p>
-            <SortableContext items={picks.map(pickSortableId)} strategy={rectSortingStrategy}>
-              <ol className="grid grid-cols-5 gap-2 sm:gap-3" aria-label={`${categoryLabel} Top 5`}>
+            <SortableContext items={picks.map(pickSortableId)} strategy={horizontalListSortingStrategy}>
+              <ol className={`scrollbar-hide -mx-1 mt-[14px] flex gap-1 overflow-x-auto px-1 pb-2 touch-pan-x sm:gap-3 ${isDragging ? "snap-none" : "snap-x snap-mandatory"}`} aria-label={`${categoryLabel} Top 5`} data-testid="profile-top-five-carousel">
                 {[0, 1, 2, 3, 4].map((index) => {
                   const pick = picks[index];
                   if (pick) {
@@ -346,14 +348,14 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
                     );
                   }
                   return (
-                    <li key={`empty-${category}-${index}`} className="relative min-w-0">
+                    <li key={`empty-${category}-${index}`} className="relative w-[142px] shrink-0 snap-start sm:w-[168px]" data-testid="profile-top-five-carousel-item">
                       {isOwnProfile ? (
                         <button
                           type="button"
                           aria-label={`Add pick ${index + 1}`}
                           disabled={isPending || picks.length >= 5}
                           onClick={openPicker}
-                          className="flex aspect-[2/3] w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-violet-300 bg-violet-50/50 text-violet-600 transition-colors hover:border-violet-500 hover:bg-violet-100 hover:text-violet-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
+                          className="ml-8 flex aspect-[2/3] w-[104px] flex-col items-center justify-center gap-1 rounded-[13px] border border-dashed border-violet-300 bg-violet-50/50 text-violet-600 transition-colors hover:border-violet-500 hover:bg-violet-100 hover:text-violet-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none sm:ml-10 sm:w-[128px] sm:rounded-[18px]"
                         >
                           <Plus size={17} strokeWidth={1.8} aria-hidden="true" />
                           <span className="text-xs">{index + 1}</span>
@@ -361,7 +363,7 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
                       ) : (
                         <div
                           aria-label={`Empty Top 5 slot ${index + 1}`}
-                          className="flex aspect-[2/3] w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-stone-300 bg-stone-100/50 text-slate-600"
+                          className="ml-8 flex aspect-[2/3] w-[104px] flex-col items-center justify-center gap-1 rounded-[13px] border border-dashed border-stone-300 bg-stone-100/50 text-slate-600 sm:ml-10 sm:w-[128px] sm:rounded-[18px]"
                         >
                           <span className="text-xs">{index + 1}</span>
                         </div>
