@@ -153,19 +153,6 @@ export function FeedIdentityHero() {
                   </span>
                 </p>
               )}
-              <button
-                onClick={() => {
-                  if (dna?.label) {
-                    setShareOpen(true);
-                  } else {
-                    setLocation("/onboarding?resume=dna");
-                  }
-                }}
-                className="ml-auto flex h-7 w-7 shrink-0 items-center justify-center text-white/50 transition-colors hover:text-white/90"
-                aria-label={dna?.label ? "Share your DNA" : "Finish setting up your DNA"}
-              >
-                <CornerUpRight size={16} />
-              </button>
             </div>
             <h1 className={`font-bold tracking-tight leading-[1.12] text-white ${dna?.label ? "text-2xl sm:text-[28px]" : "text-[clamp(1.5rem,7vw,1.75rem)]"}`}>
               {headlineWords.map((word, index) => (
@@ -185,9 +172,9 @@ export function FeedIdentityHero() {
               <button
                 type="button"
                 onClick={() => setLocation("/profile?tab=dna")}
-                className="ml-1 mt-0.5 flex min-h-8 w-fit items-start rounded-md pt-0.5 text-[11px] font-normal italic leading-4 text-white/50 transition-colors hover:text-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
+                className="mt-0.5 flex min-h-8 w-fit items-start rounded-md pt-0.5 text-[11px] font-normal leading-4 text-violet-200/70 transition-colors hover:text-violet-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
               >
-                Explore your DNA &gt;
+                View DNA ›
               </button>
             )}
           </div>
@@ -205,15 +192,15 @@ export function FeedIdentityHero() {
           <div className={`relative ${dna?.label ? "my-3" : "my-5"} h-px`} style={{ background: "rgba(255,255,255,0.08)" }} />
 
           {/* Stats row */}
-          <div className="relative grid grid-cols-3">
+          <div className={`relative grid ${dna?.label && stats.length === 3 ? "grid-cols-4" : "grid-cols-3"}`} data-testid="feed-dna-stats">
             {stats.map((s, idx) => {
               const inner = (
-                <div className="flex w-[84px] flex-col items-start text-left">
-                  <div className="flex items-center justify-start gap-2">
-                    <s.Icon size={22} color={s.color} {...(s.Icon === Flame ? { fill: s.color } : {})} />
-                    <p className="font-serif text-[25px] font-medium leading-none tracking-[-.04em] text-white">{s.value}</p>
+                <div className="flex min-w-0 max-w-full flex-col items-center px-1 text-center">
+                  <div className="flex max-w-full flex-wrap items-center justify-center gap-1">
+                    <s.Icon size={20} className="shrink-0" color={s.color} {...(s.Icon === Flame ? { fill: s.color } : {})} />
+                    <p className="max-w-full break-all font-serif text-[22px] font-medium leading-none tracking-[-.04em] text-white">{s.value}</p>
                   </div>
-                  <p className="mt-1.5 whitespace-nowrap text-left text-[8px] font-bold uppercase tracking-[.12em]" style={{ color: "rgba(255,255,255,0.68)" }}>{s.label}</p>
+                  <p className="mt-1.5 max-w-full break-words text-[7px] font-bold uppercase tracking-[.06em] sm:text-[8px]" style={{ color: "rgba(255,255,255,0.68)" }}>{s.label}</p>
                 </div>
               );
               const borderStyle = idx > 0 ? { borderLeft: "1px solid rgba(255,255,255,0.08)" } : {};
@@ -232,6 +219,17 @@ export function FeedIdentityHero() {
                 </div>
               );
             })}
+            {dna?.label && (
+              <button
+                type="button"
+                onClick={() => setShareOpen(true)}
+                aria-label="Share DNA"
+                className="flex min-h-11 min-w-0 flex-col items-center justify-start gap-1.5 border-l border-white/[0.08] px-1 text-violet-200/80 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
+              >
+                <CornerUpRight size={22} strokeWidth={1.7} aria-hidden="true" />
+                <span className="text-[7px] font-bold uppercase tracking-[.06em] sm:text-[8px]">Share DNA</span>
+              </button>
+            )}
           </div>
         </div>
 

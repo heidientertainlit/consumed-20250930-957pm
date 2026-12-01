@@ -82,7 +82,7 @@ try {
       await page.evaluate(size => document.documentElement.style.fontSize = `${size}px`, fontSize);
       for (const label of ["The Comfort Rewatcher", "The Completionist", "The Emotional Binger", "The ExceptionallyLongEntertainmentCompletionist"]) {
         await page.evaluate(label => window.mountHero(label, "Heidi"), label);
-        await page.getByRole("button", { name: "Explore your DNA" }).waitFor();
+        await page.getByRole("button", { name: "View DNA ›" }).waitFor();
         const geometry = await page.locator("h1").evaluate(heading => {
           const title = heading.getBoundingClientRect();
           const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
@@ -106,20 +106,28 @@ try {
         assert.equal(await page.getByText("Tracked", { exact: true }).count(), 1);
         assert.equal(await page.getByText("934", { exact: true }).count(), 1);
         await page.getByText("#3", { exact: true }).waitFor();
+        const share = page.getByRole("button", { name: "Share DNA", exact: true });
+        assert.equal(await share.count(), 1, "Only the stats-row share action remains");
+        assert.equal(await page.getByTestId("feed-dna-stats").getByRole("button", { name: "Share DNA", exact: true }).count(), 1);
+        const tracked = await page.getByText("Tracked", { exact: true }).boundingBox();
+        const shareBox = await share.boundingBox();
+        assert(shareBox.x > tracked.x, "Share follows Tracked");
+        assert.equal(await page.getByRole("button", { name: "View DNA ›" }).evaluate(el => getComputedStyle(el).fontStyle), "normal");
       }
     }
   }
-  await page.getByRole("button", { name: "Explore your DNA" }).click();
+  await page.getByRole("button", { name: "View DNA ›" }).click();
   assert.equal(await page.evaluate(() => window.destination), "/profile?tab=dna");
-  await page.getByRole("button", { name: "Share your DNA" }).click();
+  await page.getByRole("button", { name: "Share DNA", exact: true }).click();
   await page.getByRole("button", { name: "Close share" }).click();
   await page.evaluate(() => window.mountHero(null, "Heidi"));
   await page.getByRole("heading", { name: "Welcome back Heidi" }).waitFor();
-  assert.equal(await page.getByRole("button", { name: "Explore your DNA" }).count(), 0);
+  assert.equal(await page.getByRole("button", { name: "View DNA ›" }).count(), 0);
+  assert.equal(await page.getByRole("button", { name: "Share DNA", exact: true }).count(), 0);
   await page.getByRole("button", { name: "Finish DNA" }).click();
   assert.equal(await page.evaluate(() => window.destination), "/onboarding?resume=dna");
   assert.deepEqual(errors, []);
-  console.log("PASS: 60 hero layouts, inline Comfort Rewatcher, long-name wrapping, Explore destination, unchanged stats/share and incomplete-DNA onboarding.");
+  console.log("PASS: 60 hero layouts, View DNA navigation, stats-row Share DNA, full-share entry point, and incomplete-DNA onboarding.");
 } finally {
   await browser.close();
 }
