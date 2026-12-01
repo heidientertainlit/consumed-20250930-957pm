@@ -89,30 +89,37 @@ const DNA_ARCHETYPE_MAP: Record<string, { displayName: string; oneLiner: string 
 
 function ExpandableProfileText({ text, dark = false }: { text: string; dark?: boolean }) {
   const [expanded, setExpanded] = useState(false);
-  const hasMore = text.trim().length > 90;
+  const fullText = text.trim();
+  const firstSentence = fullText.match(/^.*?[.!?](?:\s|$)/s)?.[0].trim();
+  const preview = firstSentence && firstSentence.length < fullText.length
+    ? firstSentence
+    : fullText.length > 90
+      ? `${fullText.slice(0, 90).replace(/\s+\S*$/, '')}…`
+      : fullText;
+  const hasMore = preview !== fullText;
   return (
-    <div>
       <p
-        className={`${dark ? 'text-xs leading-relaxed' : 'text-gray-400 text-xs leading-relaxed'} ${expanded ? '' : 'line-clamp-2'}`}
+        className={dark ? 'text-xs leading-relaxed' : 'text-gray-400 text-xs leading-relaxed'}
         style={dark ? { color: 'rgba(255,255,255,0.6)' } : undefined}
       >
-        {text}
-      </p>
+        {expanded ? fullText : preview}
       {hasMore && (
         <button
+          type="button"
+          aria-expanded={expanded}
           onClick={() => setExpanded((v) => !v)}
           className={
             dark
-              ? 'mt-2 flex items-center gap-1 text-[11px] font-semibold transition-colors'
-              : 'mt-1.5 flex items-center gap-1 text-[11px] font-semibold text-purple-500 hover:text-purple-600 transition-colors'
+              ? 'ml-1 inline-flex min-h-6 items-center gap-0.5 whitespace-nowrap align-baseline text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200'
+              : 'ml-1 inline-flex min-h-6 items-center gap-0.5 whitespace-nowrap align-baseline text-[11px] font-semibold text-purple-500 hover:text-purple-600 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500'
           }
           style={dark ? { color: 'rgba(196,181,253,0.9)' } : undefined}
         >
           {expanded ? 'Show less' : 'Read more'}
-          {expanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+          {expanded ? <ChevronUp size={12} aria-hidden="true" /> : <ChevronDown size={12} aria-hidden="true" />}
         </button>
       )}
-    </div>
+      </p>
   );
 }
 
@@ -3384,16 +3391,9 @@ export default function UserProfile() {
                       )}
                     </div>
                   );
-                  const words = archetypeName.trim().split(/\s+/);
-                  const hasPrefix = words[0]?.toLowerCase() === 'the' && words.length > 2;
-                  const prefix = hasPrefix ? words[0] : null;
-                  const mainWords = hasPrefix ? words.slice(1) : words;
                   return (
-                    <h2 className="font-bold tracking-tight leading-[1.08]">
-                      {prefix && (
-                        <span className="block text-[22px]" style={{ color: 'rgba(255,255,255,0.9)' }}>{prefix}</span>
-                      )}
-                      <span className="block text-[30px] text-white">{mainWords.join(' ')}</span>
+                    <h2 className="text-[clamp(1.25rem,6.4vw,1.875rem)] font-bold tracking-tight leading-[1.08] text-white">
+                      {archetypeName}
                     </h2>
                   );
                 })() : null}
