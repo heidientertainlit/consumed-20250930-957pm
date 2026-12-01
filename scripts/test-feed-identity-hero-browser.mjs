@@ -30,8 +30,8 @@ const bundle = await build({
     name: "isolated-hero-transports",
     setup(builder) {
       builder.onResolve({ filter: /^@\/lib\/(auth|supabase)$|^wouter$/ }, args => ({ path: args.path, namespace: "fixture" }));
-      builder.onResolve({ filter: /^@\/components\// }, args => args.path.endsWith("/feed-identity-name")
-        ? { path: path.resolve("client/src/components/feed-identity-name.ts") }
+      builder.onResolve({ filter: /^@\/components\// }, args => /\/(feed-identity-name|dna-completion-prompt)$/.test(args.path)
+        ? { path: path.resolve(`client/src/components/${args.path.split("/").pop()}.${args.path.endsWith("/feed-identity-name") ? "ts" : "tsx"}`) }
         : { path: args.path, namespace: "fixture" });
       builder.onLoad({ filter: /.*/, namespace: "fixture" }, ({ path: name }) => {
         if (name.endsWith("/auth")) return { contents: `
@@ -59,7 +59,7 @@ const bundle = await build({
   }],
 });
 const css = await postcss([tailwindcss({
-  content: [{ raw: readFileSync(component, "utf8"), extension: "tsx" }],
+  content: [{ raw: readFileSync(component, "utf8") + readFileSync("client/src/components/dna-completion-prompt.tsx", "utf8"), extension: "tsx" }],
 })]).process("@tailwind base; @tailwind utilities;", { from: undefined });
 const font = readFileSync("server/assets/Poppins-Bold.ttf").toString("base64");
 const browser = await chromium.launch({
@@ -129,7 +129,14 @@ try {
   await page.getByRole("heading", { name: "Welcome back Heidi" }).waitFor();
   assert.equal(await page.getByTestId("feed-dna-title").count(), 0);
   assert.equal(await page.getByRole("button", { name: "Share DNA", exact: true }).count(), 0);
-  await page.getByRole("button", { name: "Finish DNA" }).click();
+  const completion = page.getByRole("button", { name: /Finish your Entertainment DNA™ Profile to unlock your full entertainment identity\. Start/ });
+  await completion.waitFor();
+  for (const width of [320, 375, 390, 430, 768]) {
+    await page.setViewportSize({ width, height: 1100 });
+    assert.equal(await completion.evaluate(el => getComputedStyle(el).backgroundColor), "rgb(50, 32, 71)");
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${width}px: completion prompt overflow`);
+  }
+  await completion.click();
   assert.equal(await page.evaluate(() => window.destination), "/onboarding?resume=dna");
   assert.deepEqual(errors, []);
   console.log("PASS: 60 hero layouts, clickable title with chevron, mouse/keyboard DNA navigation, stats-row Share DNA, and incomplete-DNA onboarding.");

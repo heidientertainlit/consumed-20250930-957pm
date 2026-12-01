@@ -11,16 +11,16 @@ export function DnaCompletionPrompt({
     <button
       type="button"
       onClick={onClick}
-      className="relative w-full mt-4 flex items-center gap-2.5 rounded-2xl px-4 py-3 text-left active:scale-[0.98] transition-transform"
+      className="relative mt-4 flex w-full items-center gap-2.5 rounded-2xl px-3 py-3 text-left transition-transform active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 sm:px-4"
       style={{
-        background: "rgba(168,85,247,0.12)",
-        border: "1px solid rgba(168,85,247,0.4)",
+        background: "#322047",
+        border: "1px solid rgba(192,132,252,0.25)",
       }}
     >
-      <Dna size={16} className="text-purple-300 shrink-0" />
-      <span className="flex-1 text-[12.5px] leading-snug" style={{ color: "rgba(255,255,255,0.85)" }}>
-        <span className="font-bold">{isFirstTimeIdentity ? "Discover your Entertainment DNA" : "Finish your Entertainment DNA"}</span>
-        <span style={{ color: "rgba(255,255,255,0.55)" }}> to unlock your full Entertainment DNA</span>
+      <Dna size={18} className="shrink-0 text-purple-300" aria-hidden="true" />
+      <span className="min-w-0 flex-1 text-[12.5px] leading-snug" style={{ color: "rgba(255,255,255,0.85)" }}>
+        <span className="font-semibold">{isFirstTimeIdentity ? "Discover your Entertainment DNA™ Profile" : "Finish your Entertainment DNA™ Profile"}</span>
+        <span style={{ color: "rgba(255,255,255,0.65)" }}> to unlock your full entertainment identity.</span>
       </span>
       <span className="text-purple-300 text-xs font-bold shrink-0">Start →</span>
     </button>
