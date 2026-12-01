@@ -1,4 +1,4 @@
-# Quarter-star ratings: prepared, not released
+# Quarter-star ratings: backend applied, preview enabled
 
 ## Approved product contract
 - Saved individual ratings are 0.25–5, in exact 0.25 steps.
@@ -8,11 +8,17 @@
 - Averages, provider scores, points, DNA/recommendation formulas, imports, and permissions keep their existing meaning.
 
 ## Current release state
-All changes are local preparation. No production schema, data, Edge Function, frontend, environment variable, native app, or Git remote has been changed.
+The user explicitly approved live activation after the risks were explained. On 2026-12-01 (UTC), the standalone migration was applied to the existing hosted Supabase project and the four quarter-related function updates were deployed. No existing rating values were rewritten.
 
-Quarter entry is **off by default**. `VITE_QUARTER_STAR_RATINGS=true` is a **build-time** opt-in for a later approved frontend release. While off, the shared controls use 0.5 increments; proportional displays already support quarter values. This prevents newly selecting quarters against the current `numeric(3,1)` storage, which would round them.
+`VITE_QUARTER_STAR_RATINGS=true` is enabled **only in Replit's development environment**, and the preview was restarted. The running Vite module was checked to confirm the enabled flag. Source defaults remain off; production frontend/native flags were not changed. No Git network operation, website release, or native release was performed.
 
-## Read-only production findings
+Verified active functions, all retaining `verify_jwt=true`: `rate-media` 59, `track-media` 118, `share-update` 86, and `social-feed` 846. Their downloaded deployed code was compared against the approved bundles using normalized parsed structure, not CLI success output alone. Unrelated function metadata/hashes and existing database security attributes remained unchanged.
+
+The local `track-media` and `social-feed` sources contained additional unreleased changes. Those were deliberately excluded: their approved quarter-only changes were applied to the downloaded active sources, retaining the archived dependency graphs. Deployment and verification evidence is retained under the ignored `generated-artifacts/quarter-star-rollout/` directory.
+
+This enables testing in the signed-in preview, whose saves affect live data. Signed-in hosted writes and installed-iOS rendering remain unverified; enabling the preview does not certify old native bundles.
+
+## Read-only production findings before activation
 - `media_ratings.rating` is `numeric(3,1)`; its 1,351 inspected values were valid half steps.
 - `finished_tv_scopes.rating` is unrestricted numeric but its CHECK and six-argument save function reject quarters. The seven-argument spoiler overload delegates to it.
 - `social_posts.rating` is `real`, sufficient for exact quarters. Nine older values are off-step (including 3.8 and 4.3). The draft preserves them and allows unrelated edits, validating inserts and actual rating changes only.
@@ -22,14 +28,14 @@ Quarter entry is **off by default**. `VITE_QUARTER_STAR_RATINGS=true` is a **bui
 - The empty legacy `ratings`, `reviews`, and `activity_logs` tables were not changed.
 - Existing Goodreads/Letterboxd import conversion was inspected and left unchanged. In particular, the current Letterboxd converter rounds imported ratings to whole stars; this feature does not silently change that behavior.
 
-## Prepared files
-- `supabase/migrations/20261201050000_quarter_star_ratings.sql` — standalone transaction, **not applied**.
+## Implementation files
+- `supabase/migrations/20261201050000_quarter_star_ratings.sql` — standalone transaction, **applied after explicit approval** through the Management API. Its original approval-warning comment was retained; no whole-history push or migration-history repair was performed.
 - `_shared/rating.ts` — finite numeric range/step validation shared with the frontend.
 - `rate-media`, `track-media`, `share-update` — matching request guards; rating=0 keeps existing delete/omit semantics. `social-feed` also preserves exact numeric ratings in conversation activity summaries.
 - Shared entry and proportional display components; composers, sheets, review flows, library move/review, media pages, room reviews, feed variants, recommendations, Seen It, and share-image labels use the contract.
 - Onboarding's existing automatic five-star writes remain five stars. No new onboarding step.
 
-## Safe release sequence — separate approval required
+## Release safeguards — additional releases require separate approval
 1. **Resolve installed-client compatibility.** Old native bundles may render a quarter as a half/whole rating even after the database supports quarters. Verify the supported installed iOS bundle and the minimum-version/update-gate policy. Do not assume a new web release updates native assets or enable a new forced-update policy as part of this task.
 2. **Reader-compatible frontend first, where feasible.** The user controls source pushes and frontend release. Keep the quarter flag off. This step alone does not make quarters safe to save.
 3. **Approve one exact database change.** Recheck the schema, rating counts/steps, function definitions, grants/policies, and dependent views using read-only inspection. Review the exact migration file and obtain specific production approval. Because local and remote migration histories diverge, do **not** run a whole-history `supabase db push`. An explicitly reviewed, isolated application of only this migration is required.
@@ -68,3 +74,11 @@ Local browser evidence is not installed-iOS evidence, and isolated authorization
 - Offline browser control and share-canvas checks passed in quarter-on and default-off builds.
 - The running guest preview rendered successfully. Its console included a 406 response; this task did not investigate or change that unrelated request.
 - No signed-in hosted save or installed-native verification was performed.
+
+## Activation verification
+- The hosted column is now `numeric(3,2)`, the main/TV quarter checks are present, and all three direct-write guards exist.
+- Before/after hashes and counts agreed for all 1,351 main ratings, 1,792 social posts, and two TV-scope records. The nine historical off-step social ratings remained unchanged.
+- Existing database policies, table security/ACLs, and TV function security attributes were unchanged; the seven-argument TV spoiler wrapper was byte-identical.
+- The exact staged rating handlers passed the existing endpoint tests with transport/identity doubles, including all quarter values, invalid input, edits, clear, and unauthenticated rejection.
+- All four hosted functions successfully booted and answered CORS preflight requests. This is not a signed-in save test.
+- The restarted mobile-width guest preview rendered, and its feed request succeeded. The pre-existing unrelated 406 remains outside this change.

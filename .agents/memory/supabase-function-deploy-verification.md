@@ -84,6 +84,12 @@ Create and validate every isolated download directory before deploying.
 
 **How to apply:** Pre-create both rollback and post-deployment verification directories during preflight, so source verification cannot fail on a local filesystem prerequisite after production changes.
 
+Source verification may require a parsed comparison even after formatting normalization.
+
+**Why:** Deno's deployment emitter removed redundant parentheses around an arrow expression in an otherwise identical archived dependency graph. Plain normalized-string hashes falsely reported a code change.
+
+**How to apply:** Normalize syntax without identifier renaming, then compare parsed node structure, operators, identifiers, and literal values while ignoring redundant grouping. Do not include the TypeScript SourceFile's `.text`, which contains the entire unnormalized source. Resolve relative archive namespaces with path normalization, not filesystem-absolute resolution; preserve `node:` built-ins as external imports when reconstructing immutable bundles.
+
 Verify deployed caller-role compatibility after private-column permission changes; successful administrator reads do not prove authenticated-client reads work.
 
 **Why:** A deployed identity lookup still requested private email through the caller's database role, while the local implementation had already changed. The denied lookup was swallowed and surfaced as HTTP 200 with only a virtual list, making a real data-access failure appear to be an empty picker.
