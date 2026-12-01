@@ -3013,9 +3013,9 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
           <RatingSaveFeedback {...ratingSave} onRetry={ratingSave.retry} />
 
           {/* Primary review actions stay above the discussion they open. */}
-          <div data-testid="rating-card-actions" className="flex flex-wrap items-center justify-start gap-1 px-4 pb-1 pt-1" onClick={(e) => e.stopPropagation()}>
+          <div data-testid="rating-card-actions" className="flex flex-wrap items-center justify-start gap-0 px-4 pb-1 pt-1" onClick={(e) => e.stopPropagation()}>
             {/* Compact icon-only actions; counts sit just beside their thumbs. */}
-            <div className="flex min-w-14 items-center">
+            <div className="flex min-w-[52px] items-center">
               <button
                 onClick={(e) => { e.stopPropagation(); handleReaction('up'); }}
                 className="flex h-11 min-w-11 items-center justify-center active:scale-95 transition-transform"
@@ -3033,7 +3033,7 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
                 </button>
               )}
             </div>
-            <div className="flex min-w-14 items-center">
+            <div className="flex min-w-[52px] items-center">
               <button
                 onClick={(e) => {
                   e.stopPropagation();
@@ -3074,7 +3074,7 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
                 }}
                 aria-label="Reply"
                 aria-expanded={replyOpen}
-                className="flex h-11 min-w-14 items-center justify-start gap-1 pl-[13px] active:scale-95 transition-transform"
+                className="flex h-11 min-w-[52px] items-center justify-start gap-1 pl-[13px] active:scale-95 transition-transform"
               >
                 <MessageCircle size={18} className="text-[#89909D]" strokeWidth={1.75} />
                 <span className="text-[15px] font-normal text-[#89909D]" data-testid="post-comment-count">{conversationCount}</span>
@@ -3086,7 +3086,7 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
               <button
                 onClick={(e) => { e.stopPropagation(); setShowInlineRater(v => !v); }}
                 aria-label="Rate"
-                className="flex h-11 min-w-14 items-center justify-start pl-[13px] active:scale-95 transition-transform"
+                className="flex h-11 min-w-[52px] items-center justify-start pl-[13px] active:scale-95 transition-transform"
               >
                 <Star size={18} className={ratingSubmitted ? 'text-yellow-400 fill-yellow-400' : 'text-[#89909D]'} strokeWidth={1.75} />
               </button>

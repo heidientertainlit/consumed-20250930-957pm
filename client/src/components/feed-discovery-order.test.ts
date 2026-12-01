@@ -77,7 +77,7 @@ test("Main review actions precede comments and the reply field", () => {
   const field = card.indexOf("<RatingCommentField");
   assert.ok(review >= 0 && actions > review && comments > actions && field > comments);
   const row = card.slice(actions, card.indexOf("{/* Counter follow-up", actions));
-  assert.match(row, /gap-1/);
+  assert.match(row, /justify-start gap-0/);
   assert.doesNotMatch(row, />Reply<|>Rate<|w-px h-4/);
   assert.match(row, /aria-label="Reply"/);
   assert.match(row, /aria-label="Rate"/);
@@ -109,8 +109,8 @@ test("Review action colors and spacing preserve icon sizes and selected states",
     assert.match(row, new RegExp(`<${icon} size=\\{18\\}[^\\n]+strokeWidth=\\{1\\.75\\}`));
   }
   assert.equal((row.match(/text-\[#89909D\]/g) || []).length, 7);
-  assert.equal((row.match(/className="flex min-w-14 items-center"/g) || []).length, 2);
-  assert.equal((row.match(/min-w-14 items-center justify-start/g) || []).length, 2);
+  assert.equal((row.match(/className="flex min-w-\[52px\] items-center"/g) || []).length, 2);
+  assert.equal((row.match(/min-w-\[52px\] items-center justify-start/g) || []).length, 2);
   assert.doesNotMatch(row, /-ml-1/);
   assert.match(row, /text-gray-900 fill-gray-900/);
   assert.match(row, /text-yellow-400 fill-yellow-400/);
