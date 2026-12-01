@@ -183,13 +183,15 @@ test("DNA refresh status is separate from saving and stays owner-only", () => {
   assert.doesNotMatch(render(false, {}, failed), /Retry DNA update|Refresh failed/);
 });
 
-test("Top 5 stays in the gated dark hero but outside the DNA card after stats", () => {
+test("Top 5 is first in the gated light section, outside the DNA hero and any card", () => {
   const profile = readFileSync("client/src/pages/user-profile.tsx", "utf8");
   const topFive = profile.indexOf("<ProfileTopFive");
   assert.ok(topFive > profile.indexOf("{/* Stats — 3-column row */}"));
   assert.ok(topFive > profile.indexOf("{/* closes dark DNA card */}"));
-  assert.ok(topFive < profile.indexOf("{/* closes max-w-4xl inner */}"));
-  assert.ok(topFive < profile.indexOf("{/* closes dark hero wrapper */}"));
+  assert.ok(topFive > profile.indexOf("{/* closes max-w-4xl inner */}"));
+  assert.ok(topFive > profile.indexOf("{/* closes dark hero wrapper */}"));
+  assert.ok(topFive < profile.indexOf("{/* Bio */}"));
+  assert.match(profile, /<div className="py-5">\s*<ProfileTopFive/);
   assert.match(profile, /<ProfileTopFive key=\{viewingUserId\} userId=\{viewingUserId\} isOwnProfile=\{isOwnProfile\}/);
   assert.ok(profile.indexOf("if (!canViewProfile)") < topFive);
   const picker = readFileSync("client/src/components/profile-top-five-picker.tsx", "utf8");

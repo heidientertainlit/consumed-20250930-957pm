@@ -21,7 +21,7 @@ export function ProfileTopFivePosterArtwork({ pick }: { pick: TopFivePick }) {
   const [failed, setFailed] = useState(false);
   if (!pick.image_url || failed) {
     return (
-      <span className="flex aspect-[2/3] w-full items-center justify-center bg-[#282033] text-white/50">
+      <span className="flex aspect-[2/3] w-full items-center justify-center bg-stone-200 text-stone-500">
         <Image size={19} strokeWidth={1.7} aria-hidden="true" />
       </span>
     );
@@ -71,7 +71,7 @@ export function ProfileTopFiveSortablePick({
         <Link
           href={topFiveMediaPath(pick)}
           aria-label={`Open ${pick.title} details`}
-          className="group block overflow-hidden rounded-lg border border-white/10 bg-white/[0.035] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200"
+          className="group block overflow-hidden rounded-lg border border-stone-200 bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
         >
           <ProfileTopFivePosterArtwork pick={pick} />
         </Link>
@@ -89,7 +89,7 @@ export function ProfileTopFiveSortablePick({
           </>
         )}
       </div>
-      <p className="mt-1.5 truncate text-[11px] font-medium leading-4 text-white/90 sm:text-xs" title={pick.title}>
+      <p className="mt-1.5 truncate text-[11px] font-medium leading-4 text-slate-800 sm:text-xs" title={pick.title}>
         {pick.title}
       </p>
       {isOwnProfile && totalPicks > 1 && (
@@ -101,7 +101,7 @@ export function ProfileTopFiveSortablePick({
           {...attributes}
           {...listeners}
           aria-describedby={describedBy ? `${describedBy} ${instructionsId}` : instructionsId}
-          className="mt-0.5 flex h-8 w-full touch-none items-center justify-center rounded-md text-white/50 transition-colors hover:bg-white/[0.06] hover:text-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
+          className="mt-0.5 flex h-8 w-full touch-none items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-violet-100 hover:text-violet-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
         >
           <GripVertical size={15} strokeWidth={1.9} aria-hidden="true" />
         </button>

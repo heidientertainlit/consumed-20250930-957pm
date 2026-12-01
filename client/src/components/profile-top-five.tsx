@@ -166,13 +166,13 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
     void savePicks(reordered, true).finally(() => setIsReorderSaving(false));
   };
   return (
-    <section className="relative mt-4 min-w-0" aria-labelledby="profile-top-five-heading">
+    <section className="relative min-w-0" aria-labelledby="profile-top-five-heading">
       <div className="mb-3 flex min-h-11 min-w-0 items-center justify-between gap-2">
-        <h2 id="profile-top-five-heading" className="shrink-0 font-serif text-[20px] leading-none tracking-[-0.03em] text-white">
+        <h2 id="profile-top-five-heading" className="shrink-0 font-serif text-[20px] leading-none tracking-[-0.03em] text-[#211b31]">
           My Top 5
         </h2>
         {query.isSuccess && (
-          <label className="relative flex h-10 min-w-0 max-w-[64%] items-center gap-2 rounded-xl bg-white/[0.10] px-2.5 text-sm text-violet-50 transition-colors hover:bg-white/[0.13] focus-within:ring-2 focus-within:ring-violet-200 motion-reduce:transition-none">
+          <label className="relative flex h-10 min-w-0 max-w-[64%] items-center gap-2 rounded-xl bg-violet-100/70 px-2.5 text-sm text-violet-900 transition-colors hover:bg-violet-100 focus-within:ring-2 focus-within:ring-violet-500 motion-reduce:transition-none">
             <CategoryChoiceIcon category={chosenCategory} />
             <span className="sr-only">Top 5 media type</span>
             <select
@@ -185,33 +185,33 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
                 setPickerOpen(false);
                 setSaveError(null);
               }}
-              className="min-w-0 flex-1 appearance-none bg-transparent pr-5 text-sm font-medium text-violet-50 outline-none disabled:cursor-not-allowed disabled:opacity-50 [&>option]:bg-[#2a2036] [&>option]:text-white"
+              className="min-w-0 flex-1 appearance-none bg-transparent pr-5 text-sm font-medium text-violet-900 outline-none disabled:cursor-not-allowed disabled:opacity-50 [&>option]:bg-white [&>option]:text-slate-900"
             >
               <option value="all">All</option>
               {TOP_FIVE_CATEGORIES.map((item) => (
                 <option key={item.type} value={item.type}>{item.label}</option>
               ))}
             </select>
-            <ChevronDown size={16} className="pointer-events-none absolute right-2.5 text-violet-100/75" aria-hidden="true" />
+            <ChevronDown size={16} className="pointer-events-none absolute right-2.5 text-violet-700" aria-hidden="true" />
           </label>
         )}
       </div>
 
       {isOwnProfile && dnaRefresh?.isPending && (
-        <p className="mb-3 text-xs text-violet-100/80" role="status">Picks saved. Updating your DNA…</p>
+        <p className="mb-3 text-xs text-violet-700" role="status">Picks saved. Updating your DNA…</p>
       )}
       {isOwnProfile && dnaRefresh?.isSuccess && (
-        <p className="mb-3 text-xs text-violet-100/80" role="status">
+        <p className="mb-3 text-xs text-violet-700" role="status">
           {dnaRefresh.data?.state === "profile_updated" ? "Your DNA now reflects your Top 5." : "Your picks will help shape your DNA when you finish setup."}
         </p>
       )}
       {isOwnProfile && dnaRefresh?.isError && (
-        <div className="mb-3 rounded-lg border border-violet-200/20 bg-white/5 px-3 py-2">
-          <p className="text-xs leading-relaxed text-violet-100" role="status">
+        <div className="mb-3 rounded-lg border border-violet-200 bg-violet-50 px-3 py-2">
+          <p className="text-xs leading-relaxed text-violet-900" role="status">
             {errorMessage(dnaRefresh.error, "Your picks are saved, but DNA couldn't update.")}
           </p>
           <button type="button" onClick={() => dnaRefresh.mutate()} disabled={save.isPending}
-            className="mt-1 inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-xs font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:opacity-50">
+            className="mt-1 inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-xs font-semibold text-violet-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:opacity-50">
             <RefreshCw size={13} aria-hidden="true" /> Retry DNA update
           </button>
         </div>
@@ -219,25 +219,25 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
 
       {query.isPending && (
         <div className="space-y-3" aria-label="Loading Top 5">
-          <div className="h-11 w-36 animate-pulse rounded-xl bg-white/10" />
+          <div className="h-11 w-36 animate-pulse rounded-xl bg-stone-200" />
           <div className="grid grid-cols-5 gap-2">
             {[0, 1, 2, 3, 4].map((item) => (
-              <div key={item} className="aspect-[2/3] animate-pulse rounded-lg bg-white/10" />
+              <div key={item} className="aspect-[2/3] animate-pulse rounded-lg bg-stone-200" />
             ))}
           </div>
         </div>
       )}
 
       {query.isError && (
-        <div className="rounded-xl border border-rose-200/20 bg-rose-950/30 p-3" role="alert">
-          <p className="text-sm font-medium text-white">Top 5 is unavailable</p>
-          <p className="mt-1 text-xs leading-relaxed text-white/65">
+        <div className="rounded-xl border border-rose-200 bg-rose-50 p-3" role="alert">
+          <p className="text-sm font-medium text-rose-900">Top 5 is unavailable</p>
+          <p className="mt-1 text-xs leading-relaxed text-rose-700">
             {errorMessage(query.error, "Your picks couldn't be loaded.")}
           </p>
           <button
             type="button"
             onClick={() => void query.refetch()}
-            className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg bg-white/10 px-3 text-xs font-semibold text-white hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200"
+            className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-3 text-xs font-semibold text-rose-800 hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
           >
             <RefreshCw size={13} aria-hidden="true" />
             Retry
@@ -248,7 +248,7 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
       {query.isSuccess && category && (
         <>
           {saveError && (
-            <p className="mb-3 rounded-lg border border-rose-200/20 bg-rose-950/30 px-3 py-2 text-xs text-rose-100" role="alert">
+            <p className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800" role="alert">
               {saveError}
             </p>
           )}
@@ -256,21 +256,21 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
       )}
       {query.isSuccess && chosenCategory === "all" && (
         summaryPicks.length > 0 ? (
-          <div className="-mx-1 max-w-full overflow-x-auto px-1 pb-1 [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,.22)_transparent]">
+          <div className="-mx-1 max-w-full overflow-x-auto px-1 pb-1 [scrollbar-width:thin] [scrollbar-color:rgba(109,40,217,.25)_transparent]">
             <ol className="flex w-max gap-3" aria-label="Top pick from each media type">
               {summaryPicks.map((entry) => (
                 <li key={`${entry.category}:${pickSortableId(entry.pick)}`} className="w-20 shrink-0">
                   <Link
                     href={topFiveMediaPath(entry.pick)}
                     aria-label={`Open ${entry.pick.title} details`}
-                    className="group block overflow-hidden rounded-lg border border-white/10 bg-white/[0.035] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200"
+                    className="group block overflow-hidden rounded-lg border border-stone-200 bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
                   >
                     <ProfileTopFivePosterArtwork pick={entry.pick} />
                   </Link>
-                  <p className="mt-1.5 truncate text-[11px] font-medium leading-4 text-white/90" title={entry.pick.title}>
+                  <p className="mt-1.5 truncate text-[11px] font-medium leading-4 text-slate-800" title={entry.pick.title}>
                     {entry.pick.title}
                   </p>
-                  <span className="mt-0.5 inline-flex max-w-full items-center gap-1 text-[10px] leading-4 text-violet-100/60" aria-label={entry.label}>
+                  <span className="mt-0.5 inline-flex max-w-full items-center gap-1 text-[10px] leading-4 text-slate-600" aria-label={entry.label}>
                     <CategoryIcon category={entry.category} />
                     <span className="truncate">{entry.label}</span>
                   </span>
@@ -279,7 +279,7 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
             </ol>
           </div>
         ) : (
-          <p className="py-2 text-sm text-violet-100/70" role="status">
+          <p className="py-2 text-sm text-slate-600" role="status">
             {isOwnProfile ? "Choose a media type to start your Top 5." : "No Top 5 picks yet."}
           </p>
         )
@@ -353,7 +353,7 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
                           aria-label={`Add pick ${index + 1}`}
                           disabled={isPending || picks.length >= 5}
                           onClick={openPicker}
-                          className="flex aspect-[2/3] w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-white/[0.14] bg-white/[0.025] text-violet-100/65 transition-colors hover:border-violet-100/35 hover:bg-white/[0.055] hover:text-violet-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
+                          className="flex aspect-[2/3] w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-violet-300 bg-violet-50/50 text-violet-600 transition-colors hover:border-violet-500 hover:bg-violet-100 hover:text-violet-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
                         >
                           <Plus size={17} strokeWidth={1.8} aria-hidden="true" />
                           <span className="text-xs">{index + 1}</span>
@@ -361,7 +361,7 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
                       ) : (
                         <div
                           aria-label={`Empty Top 5 slot ${index + 1}`}
-                          className="flex aspect-[2/3] w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-white/[0.14] bg-white/[0.025] text-violet-100/55"
+                          className="flex aspect-[2/3] w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-stone-300 bg-stone-100/50 text-slate-600"
                         >
                           <span className="text-xs">{index + 1}</span>
                         </div>

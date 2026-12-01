@@ -102,7 +102,7 @@ try {
   for (const width of [320, 375, 390, 768]) {
     const page = await browser.newPage({ viewport: { width, height: 850 }, hasTouch: true });
     page.on("pageerror", error => errors.push(error.message));
-    await page.setContent(`<style>${css.css}</style><main style="padding:32px;background:#241533"><div id="root"></div></main>`);
+    await page.setContent(`<style>${css.css}</style><main style="padding:32px;background:#fbf8f5"><div id="root"></div></main>`);
     await page.addScriptTag({ content: result.outputFiles[0].text });
     const mouseReorder = async (from, to) => {
       const source = await page.getByRole("button", { name: `Reorder ${from}`, exact: true }).boundingBox();
@@ -133,6 +133,21 @@ try {
     };
     await page.getByRole("combobox").waitFor();
     const category = page.getByRole("combobox");
+    const assertLightContrast = async locator => {
+      const ratio = await locator.evaluate(el => {
+        const luminance = rgb => rgb.map(c => {
+          const s = c / 255;
+          return s <= .04045 ? s / 12.92 : ((s + .055) / 1.055) ** 2.4;
+        }).reduce((sum, c, index) => sum + c * [.2126, .7152, .0722][index], 0);
+        const foreground = getComputedStyle(el).color.match(/[\d.]+/g).slice(0, 3).map(Number);
+        return (luminance([251, 248, 245]) + .05) / (luminance(foreground) + .05);
+      });
+      assert(ratio >= 4.5, `Text remains readable on the light background (${ratio.toFixed(2)}:1)`);
+    };
+    await assertLightContrast(page.getByRole("heading", { name: "My Top 5", exact: true }));
+    await assertLightContrast(category);
+    await assertLightContrast(page.locator("ol li p").first());
+    await assertLightContrast(page.locator("ol li span[aria-label]").first());
     const settleDragMeasurements = () => page.evaluate(() => new Promise(resolve =>
       requestAnimationFrame(() => requestAnimationFrame(resolve))));
     assert.equal(await category.inputValue(), "all", "Default to the top pick from each type");
@@ -256,6 +271,7 @@ try {
     before = await page.evaluate(() => window.fixtureSaves.length);
     await mouseReorder("Book 4", "Book 3");
     await page.getByRole("alert").filter({ hasText: "Fixture save failed" }).waitFor();
+    await assertLightContrast(page.getByRole("alert").filter({ hasText: "Fixture save failed" }));
     await expectFirst("Book 3");
     assert.equal(await page.evaluate(() => window.fixtureSaves.length), before, "Failed reorder never persists");
     await page.getByRole("button", { name: "Remove Book 4", exact: true }).click();
@@ -312,6 +328,7 @@ try {
     assert.equal(await page.getByRole("combobox").count(), 0);
     await page.evaluate(() => window.mountTopFive(true, "error"));
     await page.getByRole("alert").waitFor();
+    await assertLightContrast(page.getByRole("alert").locator("p").first());
     assert.equal(await page.getByRole("combobox").count(), 0);
     await page.getByRole("button", { name: "Retry", exact: true }).click();
     assert(await page.evaluate(() => window.retried));

@@ -3274,7 +3274,7 @@ export default function UserProfile() {
       <div className="min-h-screen bg-[#fbf8f5] pb-20">
         <Navigation onTrackConsumption={handleTrackConsumption} roomyTopBar />
 
-        {/* ── Dark hero — DNA card, then standalone Top 5 ── */}
+        {/* ── Dark hero — DNA identity card ── */}
         <div className="-mt-px" style={{ background: 'linear-gradient(to right, #0a0a0f, #12121f, #2d1f4e)' }}>
           <div className="max-w-4xl mx-auto px-4 pt-4 pb-5">
             <div
@@ -3489,17 +3489,18 @@ export default function UserProfile() {
 
             </div>{/* closes dark DNA card */}
 
-            {viewingUserId && (
-              <div className="mt-5 px-6">
-                <ProfileTopFive key={viewingUserId} userId={viewingUserId} isOwnProfile={isOwnProfile}
-                  hasDnaProfile={Boolean(dnaProfile?.id)} onDnaUpdated={setDnaProfile} />
-              </div>
-            )}
-
           </div>{/* closes max-w-4xl inner */}
         </div>{/* closes dark hero wrapper */}
 
         <div className="max-w-4xl mx-auto px-4">
+          {/* Top 5 — first in the light section, without another card */}
+          {viewingUserId && (
+            <div className="py-5">
+              <ProfileTopFive key={viewingUserId} userId={viewingUserId} isOwnProfile={isOwnProfile}
+                hasDnaProfile={Boolean(dnaProfile?.id)} onDnaUpdated={setDnaProfile} />
+            </div>
+          )}
+
           {/* Bio */}
           {userProfileData?.bio && (
             <div className="mt-4">
