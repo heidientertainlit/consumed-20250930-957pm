@@ -3407,11 +3407,11 @@ export default function UserProfile() {
               const fmtArch = (k: string) => k.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase());
               const names = (dnaProfile.secondary_archetypes as string[]).slice(0, 2).map(fmtArch);
               return (
-                <div className="relative mt-1">
-                  <p className="text-[11px] italic" style={{ color: 'rgba(255,255,255,0.4)' }}>with shades of</p>
-                  <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label="Secondary archetypes">
+                <div className="relative mt-1 flex flex-wrap items-center gap-1.5">
+                  <p className="shrink-0 text-[11px] italic" style={{ color: 'rgba(255,255,255,0.4)' }}>with shades of</p>
+                  <ul className="contents" role="list" aria-label="Secondary archetypes">
                     {names.map((name) => (
-                      <li key={name} className="rounded-full border border-violet-200/15 bg-violet-300/[0.08] px-2.5 py-1 text-xs font-medium leading-4 text-violet-100/85">
+                      <li key={name} className="whitespace-nowrap rounded-full border border-violet-200/15 bg-violet-300/[0.08] px-2.5 py-1 text-xs font-medium leading-4 text-violet-100/85">
                         {name}
                       </li>
                     ))}

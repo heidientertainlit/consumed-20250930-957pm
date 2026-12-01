@@ -72,17 +72,18 @@ try {
     assert(await title.evaluate(el => parseFloat(getComputedStyle(el).fontSize) > Math.min(30, Math.max(20, innerWidth * .064))), "Archetype is larger than the previous heading");
     const titleBox = await title.boundingBox();
     const subtitleBox = await page.getByText("with shades of", { exact: true }).boundingBox();
-    assert(Math.abs(subtitleBox.y - titleBox.y - titleBox.height - 4) < 1, "Subtitle sits directly beneath the archetype");
+    assert(subtitleBox.y - titleBox.y - titleBox.height >= 4 && subtitleBox.y - titleBox.y - titleBox.height < 12, "Subtitle sits directly beneath the archetype");
     const secondary = page.getByRole("list", { name: "Secondary archetypes" });
     assert.deepEqual(await secondary.getByRole("listitem").allTextContents(), ["Comfort Rewatcher", "Story Sharer"]);
     assert.equal(await secondary.getByRole("button").count(), 0, "Archetype labels are not pretend buttons");
     const labels = await secondary.getByRole("listitem").evaluateAll(items => items.map(el => {
       const css = getComputedStyle(el), box = el.getBoundingClientRect();
-      return { radius: parseFloat(css.borderRadius), border: parseFloat(css.borderTopWidth), background: css.backgroundColor, x: box.x, right: box.right, y: box.y };
+      return { radius: parseFloat(css.borderRadius), border: parseFloat(css.borderTopWidth), background: css.backgroundColor, x: box.x, right: box.right, y: box.y, height: box.height };
     }));
     assert(labels.every(label => label.radius > 20 && label.border === 1 && label.background !== "rgba(0, 0, 0, 0)"), "Secondary archetypes have subtle rounded backgrounds and outlines");
     assert(labels.every(label => label.x >= 0 && label.right <= width), "Labels fit without horizontal overflow");
-    assert(Math.abs(labels[0].y - labels[1].y) < 1, "Both archetypes stay compact on one row");
+    assert(Math.abs(labels[0].y + labels[0].height / 2 - subtitleBox.y - subtitleBox.height / 2) < 1, "First archetype shares the line with with shades of");
+    if (width >= 768) assert(Math.abs(labels[0].y - labels[1].y) < 1, "Both archetypes share the label row when space permits");
     assert(await title.evaluate(el => el.getBoundingClientRect().height <= parseFloat(getComputedStyle(el).lineHeight) + 1), "Theory Crafter fits on one line");
     assert.equal(await readMore.evaluate(el => el.parentElement.tagName), "P", "Read more belongs to the same paragraph");
     assert.equal(await readMore.evaluate(el => getComputedStyle(el).display), "inline-flex");
