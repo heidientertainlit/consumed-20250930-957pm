@@ -15,34 +15,29 @@ import {
 interface RatingCardHeaderControlsProps {
   onReport?: () => void;
   onDelete?: () => void;
-  onNext?: () => void;
-  onShare: () => void;
 }
 
 export default function RatingCardHeaderControls({
   onReport,
   onDelete,
-  onNext,
-  onShare,
 }: RatingCardHeaderControlsProps) {
   const hasModerationActions = Boolean(onReport || onDelete);
+  if (!hasModerationActions) return null;
 
   return (
-    <div className="absolute inset-x-1 top-1 z-10 flex items-start justify-between">
-      {hasModerationActions ? (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
               type="button"
               aria-label="Review options"
               onClick={(event) => event.stopPropagation()}
-              className="flex h-11 w-11 shrink-0 items-center justify-start pl-[13px] text-gray-400 transition-colors hover:text-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+              className="-my-1 flex h-6 w-6 shrink-0 items-center justify-center text-gray-400 transition-colors hover:text-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
             >
-              <MoreHorizontal size={24} aria-hidden="true" />
+              <MoreHorizontal size={16} aria-hidden="true" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent
-            align="start"
+            align="end"
             sideOffset={5}
             onClick={(event) => event.stopPropagation()}
             className="min-w-40 border-[#e8e1eb] bg-white text-[#362c3c]"
@@ -69,11 +64,15 @@ export default function RatingCardHeaderControls({
             )}
           </DropdownMenuContent>
         </DropdownMenu>
-      ) : (
-        <span aria-hidden="true" className="h-11 w-11 shrink-0" />
-      )}
+  );
+}
 
-      <div className="flex items-center gap-1.5">
+export function RatingCardFooterControls({ onShare, onNext }: {
+  onShare: () => void;
+  onNext?: () => void;
+}) {
+  return (
+      <div className="ml-auto flex shrink-0 items-center" data-testid="rating-card-footer-controls">
         <button
           type="button"
           aria-label="Share review"
@@ -81,7 +80,7 @@ export default function RatingCardHeaderControls({
             event.stopPropagation();
             onShare();
           }}
-          className="flex h-11 w-11 shrink-0 items-center justify-center text-[#89909D] transition-colors hover:text-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+          className="flex h-11 w-9 shrink-0 items-center justify-center text-[#89909D] transition-colors hover:text-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 min-[360px]:w-10"
         >
           <Forward size={17} strokeWidth={1.75} aria-hidden="true" />
         </button>
@@ -94,12 +93,11 @@ export default function RatingCardHeaderControls({
               event.stopPropagation();
               onNext();
             }}
-            className="flex h-11 w-11 shrink-0 items-center justify-center text-[#89909D] transition-colors hover:text-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+            className="flex h-11 w-9 shrink-0 items-center justify-center text-[#89909D] transition-colors hover:text-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 min-[360px]:w-10"
           >
             <ChevronRight size={19} strokeWidth={1.75} aria-hidden="true" />
           </button>
         )}
       </div>
-    </div>
   );
 }

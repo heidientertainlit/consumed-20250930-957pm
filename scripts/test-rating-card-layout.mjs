@@ -14,15 +14,19 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const temp = await mkdtemp(join(tmpdir(), "rating-card-layout-"));
 const feed = await readFile(join(root, "client/src/pages/feed.tsx"), "utf8");
 const parsed = ts.createSourceFile("feed.tsx", feed, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-let row;
+let row, nameRow;
 function visit(node) {
   if (ts.isJsxElement(node) && node.openingElement.attributes.properties.some(prop =>
     ts.isJsxAttribute(prop) && prop.name.getText(parsed) === "data-testid" &&
     prop.initializer?.getText(parsed) === '"rating-card-actions"')) row = node.getText(parsed);
+  if (ts.isJsxElement(node) && node.openingElement.attributes.properties.some(prop =>
+    ts.isJsxAttribute(prop) && prop.name.getText(parsed) === "data-testid" &&
+    prop.initializer?.getText(parsed) === '"reviewer-name-row"')) nameRow = node.getText(parsed);
   ts.forEachChild(node, visit);
 }
 visit(parsed);
 assert(row, "Extract the actual production action row rather than a reproduction");
+assert(nameRow, "Extract the real reviewer name and moderation row");
 const clashSource = await readFile(join(root, "client/src/components/dna-clash-feed-card.tsx"), "utf8");
 const clashParsed = ts.createSourceFile("clash.tsx", clashSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 let clashField, clashVotes;
@@ -42,7 +46,7 @@ const entry = `
 import React, { useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ThumbsUp, ThumbsDown, MessageCircle, Star, Send } from "lucide-react";
-import Header from "${root}/client/src/components/rating-card-header-controls.tsx";
+import RatingCardHeaderControls, { RatingCardFooterControls } from "${root}/client/src/components/rating-card-header-controls.tsx";
 import Field from "${root}/client/src/components/rating-comment-field.tsx";
 import { FeedConversationSection } from "${root}/client/src/components/feed-conversation-section.tsx";
 import { FeedSpoilerDiscussion } from "${root}/client/src/components/feed-spoiler-discussion.tsx";
@@ -65,10 +69,13 @@ function App() {
     id:"comment:comment-1",userId:"friend",name:"Jamie E.",content:"I finished this last night and loved it!",
     likes:0,isLiked:false,kind:"comment",threadPostId:"review-1",
   }]);
-  const takeBarRef=useRef(null), post={likes:isLiked?1:0}, isOtherUser=!params.has("owner");
+  const takeBarRef=useRef(null), post={id:"review-1",likes:isLiked?1:0,user:{id:params.has("owner")?"viewer":"author"}}, isOtherUser=!params.has("owner");
   const ratingSubmitted=false;
   const handleReaction=(direction)=>{window.actions.push(direction);if(direction==="up")setLiked(v=>!v);else{setReaction(v=>v==="down"?null:"down");setDislikeCount(v=>v?0:1);}};
   const act=(value)=>{window.actions.push(value);setNotice(value);};
+  const currentUserId=session?.user.id,reviewerDisplayName="Hillary H.";
+  const setLocation=()=>act("profile"),setReportPostOpen=()=>act("report"),setShareCardOpen=()=>act("share"),onDeletePost=()=>act("delete");
+  const hasMoreReviews=!params.has("single"),swipeProps={navigate:()=>act("next")};
   const send=async()=>{if(!commentText.trim()||submitting)return;setSubmitting(true);setComments(v=>[...v,{id:"comment:"+Date.now(),userId:"viewer",name:"You",content:commentText.trim(),likes:0,isLiked:false,kind:"comment",threadPostId:"review-1"}]);setCommentText("");setSubmitting(false);};
   const commentMutation={isPending:submitting,mutate:send};
   const [voted,setVoted]=useState("amber");
@@ -81,15 +88,12 @@ function App() {
     upVoteCount:i===2?2:0,currentUserVote:i===2?"up":null,isLiked:i===2,
     children:i===2?[{id:"comment:ashley-child",userId:"friend-2",name:"Robin S.",kind:"comment",content:"Reply to Ashley's review",likes:0,isLiked:false,threadPostId:"ashley-review"}]:[],
   })):[];
+  const conversationCount=comments.length+extraRatings.length;
   return <main className="min-h-screen bg-[#f8f6f8] px-3 py-4">
     <article className="relative mx-auto max-w-[560px] rounded-2xl bg-white shadow-sm" onClick={()=>window.bubbles++}>
-      <Header onShare={()=>act("share")} onNext={params.has("single")?undefined:()=>act("next")}
-        onReport={session&&!params.has("owner")?()=>act("report"):undefined}
-        onDelete={session&&params.has("owner")?()=>act("delete"):undefined}/>
-      <div className="h-11"/>
-      <div className="mx-4 flex gap-3 pt-2 pb-1">
+      <div className="mx-4 flex gap-3 pt-4 pb-1">
         <div data-testid="poster" className="flex h-[180px] w-[120px] shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-800">BOOK</div>
-        <div><p className="text-sm font-semibold">Hillary H.</p><h2 className="mt-2 text-[15px] font-bold">The Most Wonderful Crime of the Year</h2><p className="mt-2 text-[14px]">“Fun mystery with some romance!”</p></div>
+        <div className="min-w-0 flex-1">${nameRow}<h2 className="mt-2 text-[15px] font-bold">The Most Wonderful Crime of the Year</h2><p className="mt-2 text-[14px]">“Fun mystery with some romance!”</p></div>
       </div>
       ${row}
       {showInlineRater&&<p role="status" className="px-4 text-sm">Rating control opened</p>}
@@ -134,25 +138,25 @@ await new Promise(resolve => server.listen(5069, "0.0.0.0", resolve));
 const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
 try {
   const page = await browser.newPage();
+  page.on("dialog", dialog => dialog.accept());
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
-  for (const width of [320, 402, 768]) {
+  for (const width of [320, 375, 390, 402, 768]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("http://127.0.0.1:5069/?open", { waitUntil: "networkidle" });
     const options = page.getByRole("button", { name: "Review options", exact: true });
     const share = page.getByRole("button", { name: "Share review", exact: true });
     const next = page.getByRole("button", { name: "Show another review", exact: true });
     await options.waitFor();
-    const poster = await page.getByTestId("poster").boundingBox();
-    const dot = await options.locator("svg").evaluate(svg => {
-      const circle = [...svg.querySelectorAll("circle")].sort((a,b)=>a.cx.baseVal.value-b.cx.baseVal.value)[0];
-      return svg.getBoundingClientRect().left + circle.cx.baseVal.value-circle.r.baseVal.value-Number(svg.getAttribute("stroke-width"))/2;
-    });
-    assert(Math.abs(dot-poster.x-4)<1, "Leftmost dot sits slightly to the right of the poster edge");
+    const nameBox = await page.getByTestId("reviewer-name-row").boundingBox();
+    const dotsBox = await options.boundingBox();
+    assert(Math.abs(dotsBox.y+dotsBox.height/2-nameBox.y-nameBox.height/2)<1, "Dots align vertically with the reviewer name");
+    assert(Math.abs(dotsBox.x+dotsBox.width-nameBox.x-nameBox.width)<1, "Dots sit at the right of the name row");
+    assert.equal(await options.locator("svg").getAttribute("width"), "16");
     assert.equal(await options.evaluate(el=>getComputedStyle(el).color),"rgb(156, 163, 175)","Original review dots use a lighter gray");
     for (const button of [options, share, next]) {
       const style = await button.evaluate(el => ({radius:getComputedStyle(el).borderRadius,bg:getComputedStyle(el).backgroundColor,height:el.getBoundingClientRect().height}));
-      assert.equal(style.radius,"0px");assert.equal(style.bg,"rgba(0, 0, 0, 0)");assert.equal(style.height,44);
+      assert.equal(style.radius,"0px");assert.equal(style.bg,"rgba(0, 0, 0, 0)");assert.equal(style.height,button===options?24:44);
     }
     assert(await share.locator("svg.lucide-forward").count(), "Use original forward/share arrow");
     for (const button of [share, next]) {
@@ -160,8 +164,12 @@ try {
       assert.equal(await icon.evaluate(el=>getComputedStyle(el).color),"rgb(137, 144, 157)");
       assert.equal(await icon.getAttribute("stroke-width"),"1.75");
     }
-    const s=await share.boundingBox(),n=await next.boundingBox();assert(n.x-(s.x+s.width)>=6);
+    const s=await share.boundingBox(),n=await next.boundingBox();assert(n.x>=s.x+s.width);
     const rowBox=await page.getByTestId("rating-card-actions").boundingBox();
+    const likeBox=await page.getByRole("button",{name:"Like",exact:true}).boundingBox();
+    assert.equal(s.y,likeBox.y,"Share stays on the same row as reactions");
+    assert.equal(n.y,likeBox.y,"Next stays on the same row as reactions");
+    assert(Math.abs(n.x+n.width-(rowBox.x+rowBox.width-16))<1,"Next aligns with the right content edge");
     const actionIcons=[];
     for (const label of ["Like","Dislike","Reply","Rate"]) {
       const icon=page.getByTestId("rating-card-actions").getByRole("button",{name:label,exact:true}).locator("svg");
@@ -169,9 +177,9 @@ try {
       assert.equal(await icon.getAttribute("stroke-width"),"1.75");
       const box=await icon.boundingBox();assert.equal(box.width,18);actionIcons.push(box);
     }
-    assert.equal(actionIcons[2].x-actionIcons[1].x,40);
-    assert.equal(actionIcons[3].x-actionIcons[2].x,40);
-    assert.equal((await page.getByTestId("rating-card-actions").innerText()).trim(),"","Actions are icon-only when there are no counts");
+    assert.equal(actionIcons[2].x-actionIcons[1].x,width<360?44:52);
+    assert.equal(actionIcons[3].x-actionIcons[2].x,width<360?44:52);
+    assert.equal((await page.getByTestId("rating-card-actions").innerText()).trim(),"1","The comment count stays beside the comment bubble");
     const commentBox=await page.getByText("I finished this last night and loved it!",{exact:true}).boundingBox();
     const commentThumb=await page.locator('[aria-label="Comment actions"]').first().locator("button").first().locator("svg").boundingBox();
     const commentName=await page.getByText("Jamie E.",{exact:true}).boundingBox();
@@ -187,7 +195,7 @@ try {
     const pill=await sendButton.locator("..").evaluate(el=>({height:el.getBoundingClientRect().height,border:getComputedStyle(el).borderTopWidth,radius:parseFloat(getComputedStyle(el).borderRadius),background:getComputedStyle(el).backgroundColor}));
     assert.equal(pill.height,36);assert.equal(pill.border,"1px");assert(pill.radius>=18);assert.equal(pill.background,"rgba(0, 0, 0, 0)");
     assert(rowBox.y+rowBox.height<=commentBox.y);assert(commentBox.y<fieldBox.y);
-    assert.equal(await page.getByTestId("rating-card-actions").getByRole("button",{name:"Share review"}).count(),0);
+    assert.equal(await page.getByTestId("rating-card-actions").getByRole("button",{name:"Share review"}).count(),1);
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   }
   await page.getByRole("button",{name:"Review options",exact:true}).click();

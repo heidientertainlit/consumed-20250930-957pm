@@ -49,49 +49,61 @@ function render(isOwnProfile = true, query: Record<string, unknown> = {}, dnaRef
   return renderToStaticMarkup(createElement(module.exports.ProfileTopFive, { userId: "owner", isOwnProfile }));
 }
 
-test("renders stored posters and selects the first populated type rather than empty Movies", () => {
+test("renders the first populated category, a fluid five-slot row, artwork and title only", () => {
   const html = render();
-  assert.match(html, /Top 5/);
+  assert.match(html, /My Top 5/);
   assert.match(html, /Example Book/);
   assert.match(html, /\/media\/book\/googlebooks\/book-id/);
-  assert.match(html, /aria-pressed="true"[^>]*><span[^>]*>Books</);
+  assert.match(html, /aria-label="Top 5 media type"/);
+  assert.match(html, /<option value="book" selected="">Books<\/option>/);
   assert.match(html, /src="https:\/\/example.test\/book.jpg"/);
+  assert.match(html, /1 of 5 picks/);
+  assert.match(html, /grid-cols-5/);
+  assert.equal((html.match(/<li class="relative min-w-0">/g) || []).length, 5);
+  assert.doesNotMatch(html, /Example Author/);
 });
 
-test("owners see Add pick and Edit, while poster editing controls stay hidden by default", () => {
+test("owners can add through empty slots while existing pick actions wait for editing", () => {
   const owner = render();
-  for (const action of ["Add pick", "Edit Top 5"]) {
-    assert.ok(owner.includes(action), action);
-    assert.ok(!render(false).includes(action), `visitor must not see ${action}`);
-  }
+  assert.match(owner, /aria-label="Edit Top 5" aria-pressed="false"/);
+  assert.doesNotMatch(owner, /Actions for Example Book/);
+  assert.match(owner, /aria-label="Add pick 2"/);
+  assert.equal((owner.match(/aria-label="Add pick [2-5]"/g) || []).length, 4);
+  assert.doesNotMatch(render(false), /aria-label="Edit Top 5"|Add pick [1-5]|Actions for Example Book/);
   for (const action of ["Replace Example Book", "Remove Example Book", "Move Example Book earlier", "Move Example Book later"]) {
     assert.ok(!owner.includes(action), `${action} must wait for Edit`);
   }
   assert.match(owner, /aria-label="Edit Top 5" aria-pressed="false"/);
-  assert.match(owner, /min-h-11 items-center justify-between/);
+  assert.match(owner, /h-11 w-11/);
 });
 
 test("empty, loading and unavailable states never invent saved picks", () => {
-  assert.match(render(true, { data: [] }), /Add your Top 5/);
-  assert.doesNotMatch(render(false, { data: [] }), /Add a Movies pick/);
+  const emptyOwner = render(true, { data: [] });
+  assert.match(emptyOwner, /0 of 5 picks/);
+  assert.match(emptyOwner, /aria-label="Edit Top 5"/);
+  assert.equal((emptyOwner.match(/aria-label="Add pick [1-5]"/g) || []).length, 5);
+  const emptyVisitor = render(false, { data: [] });
+  assert.match(emptyVisitor, /0 of 5 picks/);
+  assert.doesNotMatch(emptyVisitor, /Add pick [1-5]|aria-label="Edit Top 5"/);
+  assert.doesNotMatch(emptyVisitor, /<button[^>]*Empty Top 5 slot/);
   const loading = render(true, { data: undefined, isSuccess: false, isPending: true });
   assert.match(loading, /Loading Top 5/);
-  assert.doesNotMatch(loading, /Add pick|Add your Top 5/);
+  assert.doesNotMatch(loading, /Add pick [1-5]/);
   const unavailable = render(true, { data: undefined, isSuccess: false, isError: true, error: new Error("Database setup required") });
   assert.match(unavailable, /Database setup required/);
   assert.match(unavailable, /Retry/);
-  assert.doesNotMatch(unavailable, /Add pick|Add your Top 5/);
+  assert.doesNotMatch(unavailable, /Add pick [1-5]/);
 });
 
-test("category filters use quiet text labels while retaining accessible touch targets", () => {
+test("the compact media dropdown retains all seven categories", () => {
   const html = render(true, { data: [] });
-  const filterStart = html.indexOf('aria-label="Top 5 media types"');
-  const filters = html.slice(filterStart, html.indexOf("</div>", filterStart));
-  assert.equal((filters.match(/aria-pressed=/g) || []).length, 7);
-  assert.match(filters, /min-h-11/);
-  assert.match(filters, /bg-white\/10 text-violet-100/);
-  assert.doesNotMatch(filters, /rounded-full|border-white|bg-violet-200/);
-  assert.doesNotMatch(render(false, { data: [] }), /Add your Top 5/);
+  const dropdownStart = html.indexOf('aria-label="Top 5 media type"');
+  const dropdown = html.slice(dropdownStart, html.indexOf("</select>", dropdownStart));
+  assert.equal((dropdown.match(/<option /g) || []).length, 7);
+  for (const label of ["Movies", "TV", "Books", "Music", "Podcasts", "Games", "YouTube"]) {
+    assert.ok(dropdown.includes(`>${label}</option>`), label);
+  }
+  assert.match(html, /h-11 min-w-0 max-w/);
 });
 
 test("DNA refresh status is separate from saving and stays owner-only", () => {

@@ -81,7 +81,8 @@ test("Main review actions precede comments and the reply field", () => {
   assert.doesNotMatch(row, />Reply<|>Rate<|w-px h-4/);
   assert.match(row, /aria-label="Reply"/);
   assert.match(row, /aria-label="Rate"/);
-  assert.doesNotMatch(row, /setShareCardOpen|<Forward|>Share</);
+  assert.match(row, /<RatingCardFooterControls/);
+  assert.match(row, /onShare=\{\(\) => setShareCardOpen\(true\)\}/);
   assert.match(row, /handleReaction\('up'\)/);
   assert.match(row, /handleReaction\('down'\)/);
   assert.match(row, /setReplyOpen\(nextOpen\)/);
@@ -93,7 +94,9 @@ test("Main review actions precede comments and the reply field", () => {
 test("Review header uses bare dots and the original share arrow with preserved permissions", () => {
   assert.match(ratingHeader, /<Forward size=\{17\}/);
   assert.doesNotMatch(ratingHeader, /Share2|rounded-full|shadow-sm|hover:bg/);
-  assert.match(ratingHeader, /justify-start pl-\[13px\]/);
+  assert.match(ratingHeader, /<MoreHorizontal size=\{16\}/);
+  assert.match(ratingHeader, /align="end"/);
+  assert.doesNotMatch(ratingHeader, /absolute inset-x-1/);
   const menu = ratingHeader.slice(ratingHeader.indexOf("<DropdownMenuContent"), ratingHeader.indexOf("</DropdownMenuContent>"));
   assert.doesNotMatch(menu, /onShare|Share review|<Forward/);
   assert.match(feed, /onReport=\{currentUserId && post\.user\?\.id !== currentUserId \? \(\) => setReportPostOpen\(true\) : undefined\}/);
@@ -109,8 +112,8 @@ test("Review action colors and spacing preserve icon sizes and selected states",
     assert.match(row, new RegExp(`<${icon} size=\\{18\\}[^\\n]+strokeWidth=\\{1\\.75\\}`));
   }
   assert.equal((row.match(/text-\[#89909D\]/g) || []).length, 7);
-  assert.equal((row.match(/className="flex min-w-\[52px\] items-center"/g) || []).length, 2);
-  assert.equal((row.match(/min-w-\[52px\] items-center justify-start/g) || []).length, 2);
+  assert.equal((row.match(/className="flex min-w-11 items-center min-\[360px\]:min-w-\[52px\]"/g) || []).length, 2);
+  assert.equal((row.match(/min-w-11 items-center justify-start/g) || []).length, 2);
   assert.doesNotMatch(row, /-ml-1/);
   assert.match(row, /text-gray-900 fill-gray-900/);
   assert.match(row, /text-yellow-400 fill-yellow-400/);

@@ -1,5 +1,21 @@
 import { useState } from "react";
-import { ArrowDown, ArrowUp, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  BookOpen,
+  ChevronDown,
+  Film,
+  Gamepad2,
+  Image,
+  Music2,
+  Pencil,
+  Plus,
+  Podcast,
+  RefreshCw,
+  Trash2,
+  Tv,
+  Youtube,
+} from "lucide-react";
 import { Link } from "wouter";
 import { useProfileTopFives } from "@/hooks/use-profile-top-fives";
 import {
@@ -28,8 +44,8 @@ function PosterArtwork({ pick }: { pick: TopFivePick }) {
   const [failed, setFailed] = useState(false);
   if (!pick.image_url || failed) {
     return (
-      <span className="flex aspect-[2/3] w-28 items-center justify-center bg-gradient-to-br from-violet-300/20 via-[#38294a] to-[#1e1729] px-2 text-center font-serif text-sm leading-snug text-white/85">
-        {pick.title}
+      <span className="flex aspect-[2/3] w-full items-center justify-center bg-[#282033] text-white/50">
+        <Image size={19} strokeWidth={1.7} aria-hidden="true" />
       </span>
     );
   }
@@ -39,17 +55,24 @@ function PosterArtwork({ pick }: { pick: TopFivePick }) {
       alt=""
       loading="lazy"
       onError={() => setFailed(true)}
-      className="aspect-[2/3] w-28 object-cover transition duration-200 group-hover:scale-[1.03]"
+      className="aspect-[2/3] w-full object-cover transition duration-200 group-hover:scale-[1.02]"
     />
   );
 }
 
-function CreatorLine({ pick }: { pick: TopFivePick }) {
-  return (
-    <span className="mt-1 block truncate text-[11px] leading-4 text-white/55">
-      {pick.creator || pick.media_subtype || pick.external_source}
-    </span>
-  );
+const CATEGORY_ICONS = {
+  movie: Film,
+  tv: Tv,
+  book: BookOpen,
+  music: Music2,
+  podcast: Podcast,
+  game: Gamepad2,
+  youtube: Youtube,
+} as const;
+
+function CategoryIcon({ category }: { category: TopFiveType }) {
+  const Icon = CATEGORY_ICONS[category];
+  return <Icon size={16} strokeWidth={1.8} aria-hidden="true" />;
 }
 
 export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdated }: ProfileTopFiveProps) {
@@ -59,6 +82,7 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
   const [replaceIndex, setReplaceIndex] = useState<number | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
+  const [actionIndex, setActionIndex] = useState<number | null>(null);
 
   const rows = query.data;
   const category = chosenCategory ?? (rows ? firstPopulatedTopFive(rows) : null);
@@ -122,34 +146,22 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
     <section className="relative mt-4 min-w-0" aria-labelledby="profile-top-five-heading">
       <div className="mb-3 flex min-h-11 items-center justify-between gap-3">
         <h2 id="profile-top-five-heading" className="font-serif text-[20px] leading-none tracking-[-0.03em] text-white">
-          Top 5
+          My Top 5
         </h2>
-        {isOwnProfile && query.isSuccess && picks.length > 0 && (
-          <div className="flex items-center gap-2">
+        {isOwnProfile && query.isSuccess && (
             <button
               type="button"
               aria-label={isEditing ? "Finish editing Top 5" : "Edit Top 5"}
               aria-pressed={isEditing}
-              onClick={() => setIsEditing((editing) => !editing)}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-[11px] font-semibold text-violet-100 transition hover:bg-violet-300/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200"
+              disabled={isPending}
+              onClick={() => {
+                setIsEditing((editing) => !editing);
+                setActionIndex(null);
+              }}
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-violet-100/80 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
             >
-              {!isEditing && <Pencil size={13} aria-hidden="true" />}
-              {isEditing ? "Done" : "Edit"}
+              {isEditing ? <span className="text-xs font-semibold">Done</span> : <Pencil size={15} aria-hidden="true" />}
             </button>
-            {picks.length < 5 && (
-              <button
-                type="button"
-                onClick={() => openPicker(null)}
-                disabled={isPending}
-                className="group inline-flex min-h-11 items-center rounded-full text-[11px] font-semibold text-violet-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:opacity-50"
-              >
-                <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-violet-200/25 bg-violet-300/10 px-3 transition group-hover:bg-violet-300/20">
-                  <Plus size={14} aria-hidden="true" />
-                  Add pick
-                </span>
-              </button>
-            )}
-          </div>
         )}
       </div>
 
@@ -175,14 +187,10 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
 
       {query.isPending && (
         <div className="space-y-3" aria-label="Loading Top 5">
-          <div className="flex gap-2 overflow-hidden">
-            {TOP_FIVE_CATEGORIES.map((item) => (
-              <span key={item.type} className="h-6 w-12 shrink-0 animate-pulse rounded-md bg-white/10" />
-            ))}
-          </div>
-          <div className="flex gap-3 overflow-hidden">
+          <div className="h-11 w-36 animate-pulse rounded-xl bg-white/10" />
+          <div className="grid grid-cols-5 gap-2">
             {[0, 1, 2, 3, 4].map((item) => (
-              <div key={item} className="h-[168px] w-28 shrink-0 animate-pulse rounded-lg bg-white/10" />
+              <div key={item} className="aspect-[2/3] animate-pulse rounded-lg bg-white/10" />
             ))}
           </div>
         </div>
@@ -207,32 +215,33 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
 
       {query.isSuccess && category && (
         <>
-          <div className="-mx-1 mb-2 flex gap-0.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Top 5 media types">
-            {TOP_FIVE_CATEGORIES.map((item) => {
-              const selected = item.type === category;
-              return (
-                <button
-                  key={item.type}
-                  type="button"
-                  aria-pressed={selected}
-                  disabled={isPending}
-                  onClick={() => {
-                    setChosenCategory(item.type);
-                    setIsEditing(false);
-                    setSaveError(null);
-                  }}
-                  className="group inline-flex min-h-11 shrink-0 items-center rounded-md px-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <span className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
-                    selected
-                      ? "bg-white/10 text-violet-100"
-                      : "text-white/65 group-hover:bg-white/[0.04] group-hover:text-white"
-                  }`}>
-                    {item.label}
-                  </span>
-                </button>
-              );
-            })}
+          <div className="mb-3 flex min-w-0 items-center justify-between gap-3">
+            <label className="relative flex h-11 min-w-0 max-w-[65%] items-center gap-2.5 rounded-xl bg-white/[0.10] px-3 text-sm text-violet-50 transition-colors hover:bg-white/[0.13] focus-within:ring-2 focus-within:ring-violet-200 motion-reduce:transition-none">
+              <CategoryIcon category={category} />
+              <span className="sr-only">Top 5 media type</span>
+              <select
+                aria-label="Top 5 media type"
+                value={category}
+                disabled={isPending}
+                onChange={(event) => {
+                  setChosenCategory(event.target.value as TopFiveType);
+                  setIsEditing(false);
+                  setActionIndex(null);
+                  setPickerOpen(false);
+                  setReplaceIndex(null);
+                  setSaveError(null);
+                }}
+                className="min-w-0 flex-1 appearance-none bg-transparent pr-5 text-sm font-medium text-violet-50 outline-none disabled:cursor-not-allowed disabled:opacity-50 [&>option]:bg-[#2a2036] [&>option]:text-white"
+              >
+                {TOP_FIVE_CATEGORIES.map((item) => (
+                  <option key={item.type} value={item.type}>{item.label}</option>
+                ))}
+              </select>
+              <ChevronDown size={16} className="pointer-events-none absolute right-3 text-violet-100/75" aria-hidden="true" />
+            </label>
+            <p className="shrink-0 text-xs text-violet-100/70" aria-live="polite">
+              {picks.length} of 5 picks
+            </p>
           </div>
 
           {saveError && (
@@ -241,90 +250,101 @@ export function ProfileTopFive({ userId, isOwnProfile, hasDnaProfile, onDnaUpdat
             </p>
           )}
 
-          {picks.length > 0 ? (
-            <div className="-mx-1 overflow-x-auto px-1 pb-1 [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,.22)_transparent]">
-              <ol className="flex min-w-max gap-3">
-                {picks.map((pick, index) => (
-                  <li key={`${pick.external_source}:${pick.external_id}`} className="w-28 shrink-0">
-                    <div className="relative">
-                      <span className="absolute -left-1.5 -top-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-full border border-white/25 bg-[#302044] text-[10px] font-bold text-white shadow">
-                        {index + 1}
-                      </span>
+          <ol className="grid grid-cols-5 gap-2 sm:gap-3" aria-label={`${categoryLabel} Top 5`}>
+            {[0, 1, 2, 3, 4].map((index) => {
+              const pick = picks[index];
+              return (
+                <li key={pick ? `${pick.external_source}:${pick.external_id}` : `empty-${index}`} className="relative min-w-0">
+                  {pick ? (
+                    <>
                       <Link
                         href={topFiveMediaPath(pick)}
                         aria-label={`Open ${pick.title} details`}
-                        className="group block overflow-hidden rounded-lg border border-white/10 bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200"
+                        className="group block overflow-hidden rounded-lg border border-white/10 bg-white/[0.035] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200"
                       >
                         <PosterArtwork pick={pick} />
                       </Link>
-                    </div>
-                    <p className="mt-2 truncate text-xs font-semibold text-white" title={pick.title}>{pick.title}</p>
-                    <CreatorLine pick={pick} />
-                    {isOwnProfile && isEditing && (
-                      <div className="mt-2 grid grid-cols-2 gap-1">
-                        <button
-                          type="button"
-                          aria-label={`Move ${pick.title} earlier`}
-                          disabled={isPending || index === 0}
-                          onClick={() => handleMove(index, -1)}
-                          className="inline-flex h-11 min-w-0 items-center justify-center rounded-md border border-white/10 text-white/70 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:opacity-35"
+                      <p className="mt-1.5 truncate text-[11px] font-medium leading-4 text-white/90 sm:text-xs" title={pick.title}>
+                        {pick.title}
+                      </p>
+                      {isOwnProfile && isEditing && (
+                        <div
+                          className="relative"
+                          onBlur={(event) => {
+                            if (!event.currentTarget.contains(event.relatedTarget)) setActionIndex(null);
+                          }}
+                          onKeyDown={(event) => {
+                            if (event.key === "Escape") {
+                              event.stopPropagation();
+                              event.currentTarget.querySelector("button")?.focus();
+                              setActionIndex(null);
+                            }
+                          }}
                         >
-                          <ArrowUp size={15} aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Move ${pick.title} later`}
-                          disabled={isPending || index === picks.length - 1}
-                          onClick={() => handleMove(index, 1)}
-                          className="inline-flex h-11 min-w-0 items-center justify-center rounded-md border border-white/10 text-white/70 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:opacity-35"
-                        >
-                          <ArrowDown size={15} aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Replace ${pick.title}`}
-                          disabled={isPending}
-                          onClick={() => openPicker(index)}
-                          className="inline-flex h-11 min-w-0 items-center justify-center rounded-md border border-white/10 text-white/70 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:opacity-35"
-                        >
-                          <Pencil size={14} aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Remove ${pick.title}`}
-                          disabled={isPending}
-                          onClick={() => handleRemove(index)}
-                          className="inline-flex h-11 min-w-0 items-center justify-center rounded-md border border-white/10 text-white/65 hover:border-rose-200/30 hover:bg-rose-300/10 hover:text-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:opacity-35"
-                        >
-                          <Trash2 size={14} aria-hidden="true" />
-                        </button>
+                          <button
+                            type="button"
+                            aria-label={`Actions for ${pick.title}`}
+                            aria-expanded={actionIndex === index}
+                            disabled={isPending}
+                            onClick={() => setActionIndex(actionIndex === index ? null : index)}
+                            className="mt-1 inline-flex h-9 w-9 items-center justify-center rounded-md text-violet-100/75 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:opacity-35 motion-reduce:transition-none"
+                          >
+                            <Pencil size={14} aria-hidden="true" />
+                          </button>
+                          {actionIndex === index && (
+                            <div className={`absolute top-full z-30 mt-1 grid w-36 grid-cols-2 gap-1 rounded-xl border border-white/15 bg-[#30263b] p-1.5 shadow-xl ${index > 2 ? "right-0" : "left-0"}`}>
+                              <button type="button" aria-label={`Move ${pick.title} earlier`} disabled={isPending || index === 0}
+                                onClick={() => { setActionIndex(null); handleMove(index, -1); }}
+                                className="inline-flex min-h-10 items-center justify-center rounded-lg text-white/75 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:opacity-30 motion-reduce:transition-none">
+                                <ArrowUp size={15} aria-hidden="true" />
+                              </button>
+                              <button type="button" aria-label={`Move ${pick.title} later`} disabled={isPending || index === picks.length - 1}
+                                onClick={() => { setActionIndex(null); handleMove(index, 1); }}
+                                className="inline-flex min-h-10 items-center justify-center rounded-lg text-white/75 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:opacity-30 motion-reduce:transition-none">
+                                <ArrowDown size={15} aria-hidden="true" />
+                              </button>
+                              <button type="button" aria-label={`Replace ${pick.title}`} disabled={isPending}
+                                onClick={() => { setActionIndex(null); openPicker(index); }}
+                                className="inline-flex min-h-10 items-center justify-center rounded-lg text-white/75 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:opacity-30 motion-reduce:transition-none">
+                                <Pencil size={14} aria-hidden="true" />
+                              </button>
+                              <button type="button" aria-label={`Remove ${pick.title}`} disabled={isPending}
+                                onClick={() => { setActionIndex(null); handleRemove(index); }}
+                                className="inline-flex min-h-10 items-center justify-center rounded-lg text-white/70 transition-colors hover:bg-rose-300/10 hover:text-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:opacity-30 motion-reduce:transition-none">
+                                <Trash2 size={14} aria-hidden="true" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    isOwnProfile ? (
+                      <button
+                        type="button"
+                        aria-label={`Add pick ${index + 1}`}
+                        disabled={isPending || picks.length >= 5}
+                        onClick={() => {
+                          if (!isPending && picks.length < 5) openPicker(null);
+                        }}
+                        className="flex aspect-[2/3] w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-white/[0.14] bg-white/[0.025] text-violet-100/65 transition-colors hover:border-violet-100/35 hover:bg-white/[0.055] hover:text-violet-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
+                      >
+                        <Plus size={17} strokeWidth={1.8} aria-hidden="true" />
+                        <span className="text-xs">{index + 1}</span>
+                      </button>
+                    ) : (
+                      <div
+                        aria-label={`Empty Top 5 slot ${index + 1}`}
+                        className="flex aspect-[2/3] w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-white/[0.14] bg-white/[0.025] text-violet-100/55"
+                      >
+                        <span className="text-xs">{index + 1}</span>
                       </div>
-                    )}
-                  </li>
-                ))}
-              </ol>
-            </div>
-          ) : (
-            <div className="flex min-h-[112px] items-center justify-between gap-4 rounded-xl border border-dashed border-white/15 bg-white/[0.025] px-4 py-3">
-              <div>
-                <p className="text-sm font-medium text-white/90">{isOwnProfile ? "Add your Top 5" : `No ${categoryLabel.toLowerCase()} picks yet`}</p>
-                <p className="mt-1 text-xs text-white/50">
-                  {isOwnProfile ? "Start with one title. You can add up to five." : "This list is still waiting to take shape."}
-                </p>
-              </div>
-              {isOwnProfile && (
-                <button
-                  type="button"
-                  onClick={() => openPicker(null)}
-                  disabled={isPending}
-                  aria-label={`Add a ${categoryLabel} pick`}
-                  className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center rounded-full bg-violet-200 text-[#241533] transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 focus-visible:ring-offset-2 focus-visible:ring-offset-[#241533] disabled:opacity-50"
-                >
-                  <Plus size={18} aria-hidden="true" />
-                </button>
-              )}
-            </div>
-          )}
+                    )
+                  )}
+                </li>
+              );
+            })}
+          </ol>
         </>
       )}
 

@@ -31,7 +31,7 @@ import { Star, StarHalf, Heart, MessageCircle, MessageSquarePlus, Share, Chevron
 import CommentsSection from "@/components/comments-section";
 import MentionInput from "@/components/mention-input";
 import RatingCommentField from "@/components/rating-comment-field";
-import RatingCardHeaderControls from "@/components/rating-card-header-controls";
+import RatingCardHeaderControls, { RatingCardFooterControls } from "@/components/rating-card-header-controls";
 import CreatorUpdateCard from "@/components/creator-update-card";
 import CollaborativePredictionCard from "@/components/collaborative-prediction-card";
 import { UserPollsCarousel } from "@/components/user-polls-carousel";
@@ -2796,25 +2796,13 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
             ? { boxShadow: "5px 7px 0 -1px #f3f0f7, 5px 7px 0 0 #e4deec" }
             : undefined}
         >
-          <RatingCardHeaderControls
-            onReport={currentUserId && post.user?.id !== currentUserId ? () => setReportPostOpen(true) : undefined}
-            onDelete={currentUserId && (post.user?.id === currentUserId || post.user?.is_persona) && onDeletePost
-              ? () => { if (window.confirm('Delete this post?')) onDeletePost(post.id); }
-              : undefined}
-            onShare={() => setShareCardOpen(true)}
-            onNext={hasMoreReviews ? () => swipeProps!.navigate!(-1) : undefined}
-          />
-
-          {/* Heading-free cards reserve space for the corner controls above the reviewer. */}
-          <div className="h-11" />
-
           {/* Content row — poster anchored left, take on the right (updates as you swipe) */}
           {(() => {
             const enterDir = swipeProps?.enterDir ?? 'from-right';
             return (
           <div
             key={swipeProps?.animKey ?? 0}
-            className="flex px-4 pt-2 pb-1 gap-3 select-none"
+            className="flex px-4 pt-4 pb-1 gap-3 select-none"
             style={{ animation: `seen-it-${enterDir} 0.24s cubic-bezier(0.25, 0.46, 0.45, 0.94) both` }}
           >
             {/* Poster anchor (left) */}
@@ -2919,10 +2907,18 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p
-                      className={`truncate text-[13px] font-semibold leading-tight text-gray-700 ${post.user?.id ? 'cursor-pointer hover:text-violet-700' : ''}`}
-                      onClick={(e) => { if (post.user?.id) { e.stopPropagation(); setLocation(`/user/${post.user.id}`); } }}
-                    >{reviewerDisplayName}</p>
+                    <div className="flex min-w-0 items-center gap-1" data-testid="reviewer-name-row">
+                      <p
+                        className={`min-w-0 flex-1 truncate text-[13px] font-semibold leading-tight text-gray-700 ${post.user?.id ? 'cursor-pointer hover:text-violet-700' : ''}`}
+                        onClick={(e) => { if (post.user?.id) { e.stopPropagation(); setLocation(`/user/${post.user.id}`); } }}
+                      >{reviewerDisplayName}</p>
+                      <RatingCardHeaderControls
+                        onReport={currentUserId && post.user?.id !== currentUserId ? () => setReportPostOpen(true) : undefined}
+                        onDelete={currentUserId && (post.user?.id === currentUserId || post.user?.is_persona) && onDeletePost
+                          ? () => { if (window.confirm('Delete this post?')) onDeletePost(post.id); }
+                          : undefined}
+                      />
+                    </div>
                     {isOtherUser && tasteAlignment !== null ? (
                       <p className="mt-0.5 text-[10px] font-medium leading-tight text-violet-600"><span className="font-bold">{tasteAlignment}%</span> aligned with you</p>
                     ) : isOtherUser && alignmentNudge && !ratingSubmitted ? (
@@ -3015,10 +3011,10 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
           {/* Primary review actions stay above the discussion they open. */}
           <div data-testid="rating-card-actions" className="flex flex-wrap items-center justify-start gap-0 px-4 pb-1 pt-1" onClick={(e) => e.stopPropagation()}>
             {/* Compact icon-only actions; counts sit just beside their thumbs. */}
-            <div className="flex min-w-[52px] items-center">
+            <div className="flex min-w-11 items-center min-[360px]:min-w-[52px]">
               <button
                 onClick={(e) => { e.stopPropagation(); handleReaction('up'); }}
-                className="flex h-11 min-w-11 items-center justify-center active:scale-95 transition-transform"
+                className="flex h-11 min-w-9 items-center justify-center active:scale-95 transition-transform min-[360px]:min-w-11"
                 aria-label="Like"
               >
                 <ThumbsUp size={18} className={isLiked && !localReaction ? 'text-gray-900 fill-gray-900' : 'text-[#89909D]'} strokeWidth={1.75} />
@@ -3033,7 +3029,7 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
                 </button>
               )}
             </div>
-            <div className="flex min-w-[52px] items-center">
+            <div className="flex min-w-11 items-center min-[360px]:min-w-[52px]">
               <button
                 onClick={(e) => {
                   e.stopPropagation();
@@ -3041,7 +3037,7 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
                   handleReaction('down');
                   setShowCounterPrompt(!wasCountered);
                 }}
-                className="flex h-11 min-w-11 items-center justify-center active:scale-95 transition-transform"
+                className="flex h-11 min-w-9 items-center justify-center active:scale-95 transition-transform min-[360px]:min-w-11"
                 aria-label="Dislike"
               >
                 <ThumbsDown size={18} className={`translate-y-[1px] ${localReaction === 'down' ? 'text-gray-900 fill-gray-900' : 'text-[#89909D]'}`} strokeWidth={1.75} />
@@ -3074,7 +3070,7 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
                 }}
                 aria-label="Reply"
                 aria-expanded={replyOpen}
-                className="flex h-11 min-w-[52px] items-center justify-start gap-1 pl-[13px] active:scale-95 transition-transform"
+                className="flex h-11 min-w-11 items-center justify-start gap-1 pl-[9px] active:scale-95 transition-transform min-[360px]:min-w-[52px] min-[360px]:pl-[13px]"
               >
                 <MessageCircle size={18} className="text-[#89909D]" strokeWidth={1.75} />
                 <span className="text-[15px] font-normal text-[#89909D]" data-testid="post-comment-count">{conversationCount}</span>
@@ -3086,12 +3082,16 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
               <button
                 onClick={(e) => { e.stopPropagation(); setShowInlineRater(v => !v); }}
                 aria-label="Rate"
-                className="flex h-11 min-w-[52px] items-center justify-start pl-[13px] active:scale-95 transition-transform"
+                className="flex h-11 min-w-11 items-center justify-start pl-[9px] active:scale-95 transition-transform min-[360px]:min-w-[52px] min-[360px]:pl-[13px]"
               >
                 <Star size={18} className={ratingSubmitted ? 'text-yellow-400 fill-yellow-400' : 'text-[#89909D]'} strokeWidth={1.75} />
               </button>
             )}
 
+            <RatingCardFooterControls
+              onShare={() => setShareCardOpen(true)}
+              onNext={hasMoreReviews ? () => swipeProps!.navigate!(-1) : undefined}
+            />
         </div>
 
         {/* Counter follow-up — optional nudge to explain, never required */}
