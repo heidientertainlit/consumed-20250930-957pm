@@ -185,9 +185,9 @@ export function FeedIdentityHero() {
               <button
                 type="button"
                 onClick={() => setLocation("/profile?tab=dna")}
-                className="ml-1 mt-0.5 flex min-h-8 w-fit items-start rounded-md pt-0.5 text-[11px] font-normal leading-4 text-white/50 transition-colors hover:text-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
+                className="ml-1 mt-0.5 flex min-h-8 w-fit items-start rounded-md pt-0.5 text-[11px] font-normal italic leading-4 text-white/50 transition-colors hover:text-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
               >
-                Explore your DNA
+                Explore your DNA &gt;
               </button>
             )}
           </div>
