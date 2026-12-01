@@ -41,9 +41,7 @@ const compiled = await build({
 const css = await postcss([tailwindcss({
   content: [{ raw: `${description}\n${heading}\n${subtitle}`, extension: "tsx" }],
 })]).process("@tailwind base;@tailwind utilities;", { from: undefined });
-const font = readFileSync("server/assets/Fraunces.ttf").toString("base64");
-const fontClass = readFileSync("client/src/index.css", "utf8").match(/\.font-fraunces\s*\{[^}]*\}/)?.[0];
-assert(fontClass, "Use the app’s existing Fraunces class");
+const font = readFileSync("server/assets/Poppins-SemiBold.ttf").toString("base64");
 const browser = await chromium.launch({
   headless: true, args: ["--no-sandbox"],
   ...(existsSync("/repl/tools/bin/chromium") ? { executablePath: "/repl/tools/bin/chromium" } : {}),
@@ -54,8 +52,7 @@ try {
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.setContent(`<style>${css.css}
-    @font-face{font-family:"Consumed Fraunces";src:url(data:font/ttf;base64,${font});font-weight:100 900}
-    ${fontClass}
+    @font-face{font-family:Poppins;src:url(data:font/ttf;base64,${font});font-weight:600}
     </style><main style="padding:32px;background:#241533"><div id="root"></div></main>`);
   await page.addScriptTag({ content: compiled.outputFiles[0].text });
   await page.evaluate(() => document.fonts.ready);
@@ -70,7 +67,9 @@ try {
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await readMore.getAttribute("aria-expanded"), "false");
     const title = page.getByRole("heading", { name: "The Theory Crafter", exact: true });
-    assert((await title.evaluate(el => getComputedStyle(el).fontFamily)).includes("Consumed Fraunces"), "Archetype uses the app’s Fraunces");
+    assert((await title.evaluate(el => getComputedStyle(el).fontFamily)).includes("Poppins"), "Archetype matches the People heading font");
+    assert.equal(await title.evaluate(el => getComputedStyle(el).fontWeight), "600");
+    assert(await title.evaluate(el => parseFloat(getComputedStyle(el).fontSize) > Math.min(30, Math.max(20, innerWidth * .064))), "Archetype is larger than the previous heading");
     const titleBox = await title.boundingBox();
     const subtitleBox = await page.getByText("with shades of", { exact: true }).boundingBox();
     assert(Math.abs(subtitleBox.y - titleBox.y - titleBox.height - 4) < 1, "Subtitle sits directly beneath the archetype");

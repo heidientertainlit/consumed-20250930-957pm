@@ -3387,7 +3387,10 @@ export default function UserProfile() {
                     </div>
                   );
                   return (
-                    <h2 className="font-fraunces text-[clamp(1.25rem,6.4vw,1.875rem)] font-bold tracking-tight leading-[1.08] text-white">
+                    <h2
+                      className="text-[clamp(1.375rem,7.2vw,2rem)] font-semibold tracking-tight leading-[1.08] text-white"
+                      style={{ fontFamily: 'Poppins, sans-serif' }}
+                    >
                       {archetypeName}
                     </h2>
                   );
