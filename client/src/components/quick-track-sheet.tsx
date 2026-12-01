@@ -468,10 +468,24 @@ export function QuickTrackSheet({ isOpen, onClose, initialStep = "search", initi
   );
 
   const reactionControl = (
-    <div>
+    <div className={finishedReview ? "flex items-start gap-2" : ""}>
       <label htmlFor={finishedReview ? "finished-review-reaction" : "quick-track-take"} className="sr-only">
         Want to say something?
       </label>
+      {finishedReview && (
+        <div className="relative mt-0.5 shrink-0" data-testid="finished-review-face" aria-hidden="true">
+          <IdentityFace size={32} variant="frameless" />
+          <svg
+            aria-hidden="true"
+            data-testid="finished-review-comment-bubble"
+            viewBox="0 0 32 30"
+            className="absolute -right-1.5 -top-1 h-4 w-4"
+          >
+            <path d="M7 4.5h17a3.5 3.5 0 0 1 3.5 3.5v8a3.5 3.5 0 0 1-3.5 3.5h-7l-6 4v-4H7A3.5 3.5 0 0 1 3.5 16V8A3.5 3.5 0 0 1 7 4.5Z" fill="white" stroke="#8b5cf6" strokeWidth="2" strokeLinejoin="round" />
+            <path d="M9 12h.1M15 12h.1M21 12h.1" stroke="#8b5cf6" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        </div>
+      )}
       <textarea
         id={finishedReview ? "finished-review-reaction" : "quick-track-take"}
         value={takeText}
@@ -480,7 +494,7 @@ export function QuickTrackSheet({ isOpen, onClose, initialStep = "search", initi
         placeholder="Say something..."
         rows={finishedReview ? 4 : 3}
         className={finishedReview
-          ? "min-h-[100px] w-full resize-y border-0 bg-white p-0 text-base leading-7 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-0 disabled:opacity-60"
+          ? "min-h-[100px] min-w-0 flex-1 resize-y border-0 bg-white p-0 pr-10 text-base leading-7 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-0 disabled:opacity-60"
           : "w-full p-3 border border-gray-200 rounded-xl bg-gray-50 text-sm text-gray-900 resize-none focus:ring-2 focus:ring-purple-500 focus:border-transparent disabled:opacity-60"}
         data-testid="quick-track-take"
       />
@@ -688,26 +702,7 @@ export function QuickTrackSheet({ isOpen, onClose, initialStep = "search", initi
         {/* ── Compose / details step ── */}
         {step === "compose" && selectedMedia && (
           <>
-            {finishedReview ? (
-              <div data-testid="finished-review-header" className="relative flex shrink-0 items-center justify-end gap-2 bg-white px-4 py-2.5 text-gray-500">
-                <div className="relative shrink-0" data-testid="finished-review-face" aria-hidden="true">
-                  <IdentityFace size={32} variant="frameless" />
-                  <svg
-                    aria-hidden="true"
-                    data-testid="finished-review-comment-bubble"
-                    viewBox="0 0 32 30"
-                    className="absolute -right-1.5 -top-1 h-4 w-4"
-                  >
-                    <path d="M7 4.5h17a3.5 3.5 0 0 1 3.5 3.5v8a3.5 3.5 0 0 1-3.5 3.5h-7l-6 4v-4H7A3.5 3.5 0 0 1 3.5 16V8A3.5 3.5 0 0 1 7 4.5Z" fill="white" stroke="#8b5cf6" strokeWidth="2" strokeLinejoin="round" />
-                    <path d="M9 12h.1M15 12h.1M21 12h.1" stroke="#8b5cf6" strokeWidth="2" strokeLinecap="round" />
-                  </svg>
-                </div>
-                <button type="button" aria-label="Close Track" onClick={handleClose} disabled={isSaving}
-                  className="rounded-full p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-800 disabled:opacity-40">
-                  <X size={20} />
-                </button>
-              </div>
-            ) : (
+            {!finishedReview && (
               <div className="relative flex items-center justify-end px-5 py-2">
                 <button
                   onClick={handleSave}
@@ -724,7 +719,13 @@ export function QuickTrackSheet({ isOpen, onClose, initialStep = "search", initi
               </div>
             )}
 
-            <div data-testid={finishedReview ? "finished-review-body" : undefined} className={`${finishedReview ? "min-h-0 flex-[0_1_auto] overflow-y-auto px-6 pt-4 pb-3" : "min-h-0 flex-1 overflow-y-auto px-5 pb-5 space-y-4"}`}>
+            {finishedReview && (
+              <button type="button" aria-label="Close Track" onClick={handleClose} disabled={isSaving}
+                className="absolute right-3 top-0 z-10 rounded-full p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-800 disabled:opacity-40">
+                <X size={20} />
+              </button>
+            )}
+            <div data-testid={finishedReview ? "finished-review-body" : undefined} className={`${finishedReview ? "min-h-0 flex-[0_1_auto] overflow-y-auto px-6 pt-2 pb-3" : "min-h-0 flex-1 overflow-y-auto px-5 pb-5 space-y-4"}`}>
               {saveError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{saveError}</p>}
               {/* In the standard tracker this context stays up top; finished reviews
                   keep the writing space first and tuck it beside list controls. */}
