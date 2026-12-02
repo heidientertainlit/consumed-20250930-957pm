@@ -1093,7 +1093,7 @@ export default function FeedComposerBar({
                     : "whitespace-nowrap text-[clamp(1.25rem,7.5vw,2.5rem)] font-extrabold tracking-[-.04em] leading-tight text-white"}
                   style={pageMode ? { fontFamily: "Poppins, sans-serif", fontWeight: 600 } : undefined}
                 >
-                  {pageMode ? "Go ahead. Add Another." : "Go ahead. Add another."}
+                  {pageMode ? "Let's add to the list." : "Go ahead. Add another."}
                 </h2>
               </div>
 
