@@ -1070,7 +1070,7 @@ export default function FeedComposerBar({
               className={pageMode ? "relative flex-1 min-h-0 overflow-y-auto" : "absolute inset-0 overflow-y-auto"}
               style={{
                 zIndex: 1,
-                background: pageMode ? '#ffffff' : 'linear-gradient(to right, #0a0a0f 0%, #12121f 50%, #2d1f4e 100%)',
+                background: pageMode ? '#fbf8f5' : 'linear-gradient(to right, #0a0a0f 0%, #12121f 50%, #2d1f4e 100%)',
                 transform: searchSlideIn ? 'translateY(0)' : 'translateY(100%)',
                 transition: 'transform 260ms cubic-bezier(0.32, 0.72, 0, 1)',
               }}
@@ -1087,7 +1087,14 @@ export default function FeedComposerBar({
 
               {/* Big headline */}
               <div className="px-5 pt-4 pb-5">
-                <h2 className={`whitespace-nowrap text-[clamp(1.25rem,7.5vw,2.5rem)] font-extrabold tracking-[-.04em] leading-tight ${pageMode ? "text-gray-900" : "text-white"}`}>Go ahead. Add another.</h2>
+                <h2
+                  className={pageMode
+                    ? "text-[28px] leading-[1.12] tracking-[-.02em] text-gray-900"
+                    : "whitespace-nowrap text-[clamp(1.25rem,7.5vw,2.5rem)] font-extrabold tracking-[-.04em] leading-tight text-white"}
+                  style={pageMode ? { fontFamily: "Poppins, sans-serif", fontWeight: 600 } : undefined}
+                >
+                  {pageMode ? "Go ahead. Add Another." : "Go ahead. Add another."}
+                </h2>
               </div>
 
               {/* Search bar */}
@@ -1136,11 +1143,11 @@ export default function FeedComposerBar({
                 <button
                   type="button"
                   onClick={() => setIsImportOpen(true)}
-                  className="mx-4 mt-8 mb-6 flex min-h-11 w-[calc(100%-2rem)] items-center justify-start gap-2 rounded-lg px-4 py-2 text-sm font-medium text-gray-500 transition-colors hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2"
+                  className="mx-4 ml-auto mt-8 mb-6 flex min-h-11 w-fit items-center justify-end gap-2 rounded-lg px-2 py-2 text-sm font-medium text-gray-500 transition-colors hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2"
                   data-testid="add-page-import-open"
                 >
-                  <Upload size={16} className="shrink-0" />
-                  Import from Goodreads or Letterboxd
+                  <Upload size={14} className="shrink-0" />
+                  Import your lists
                 </button>
               )}
 
