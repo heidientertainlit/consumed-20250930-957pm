@@ -1123,7 +1123,7 @@ export default function FeedComposerBar({
 
               {/* Filter pills */}
               {pageMode && (
-                <p className="pl-6 pr-4 pb-2 text-xs font-normal tracking-normal text-white/60">Search by media type</p>
+                <p className="pl-6 pr-4 pb-2 text-xs font-normal tracking-normal text-white/60">Narrow by media type for better results</p>
               )}
               <div className={`flex gap-2 px-4 ${pageMode ? "pb-0" : "pb-5"} overflow-x-auto`} style={{ scrollbarWidth: 'none' }}>
                 {MEDIA_FILTERS.map(f => (

@@ -19,7 +19,7 @@ The app bottom nav (`navigation.tsx`) normally renders via its own `createPortal
 
 **How to apply:** Preserve the shared top and bottom navigation within the composer portal, keep scrolling content beneath the app bar, and leave non-page composer headers unchanged.
 
-**Rule:** The Add Media filter label should read “Search by media type” in regular-weight, sentence-case gray text with normal letter spacing.
+**Rule:** The Add Media filter label should read “Narrow by media type for better results” in regular-weight, sentence-case muted text with normal letter spacing.
 
 **Why:** The user replaced the earlier uppercase direction with a screenshot reference, saying “the all caps is too much.”
 
