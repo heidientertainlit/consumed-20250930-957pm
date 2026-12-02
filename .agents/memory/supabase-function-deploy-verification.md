@@ -90,6 +90,12 @@ Source verification may require a parsed comparison even after formatting normal
 
 **How to apply:** Normalize syntax without identifier renaming, then compare parsed node structure, operators, identifiers, and literal values while ignoring redundant grouping. Do not include the TypeScript SourceFile's `.text`, which contains the entire unnormalized source. Resolve relative archive namespaces with path normalization, not filesystem-absolute resolution; preserve `node:` built-ins as external imports when reconstructing immutable bundles.
 
+The deployment emitter can also reassociate homogeneous short-circuit chains inside bundled dependencies.
+
+**Why:** A downloaded deployed bundle represented `a && (b && c)` as `(a && b) && c`; a strict tree comparison reported a mismatch even though operand order and short-circuit behavior were unchanged.
+
+**How to apply:** Normalize only chains of the same `&&`, `||`, or `??` operator, preserving operand order and every operand's full structure. Keep identifier, literal, declaration-kind, and unary-operator checks. Never apply this equivalence to mixed operators or arithmetic, or use broad text stripping to declare different runtime code identical.
+
 Verify deployed caller-role compatibility after private-column permission changes; successful administrator reads do not prove authenticated-client reads work.
 
 **Why:** A deployed identity lookup still requested private email through the caller's database role, while the local implementation had already changed. The denied lookup was swallowed and surfaced as HTTP 200 with only a virtual list, making a real data-access failure appear to be an empty picker.

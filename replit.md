@@ -76,6 +76,7 @@ The user approved the relevance-first ranking and explicitly asked that future c
 - Exact-title TV matches for “Trinity” must rank above indirect Trinity Church books. Preserve useful creator searches, genuine book-volume order, provider identities, safety checks, and tracking.
 - Before changing this behavior or weakening its regression tests, explain the expected ranking difference and obtain the user's approval. Report ranking-test failures; do not change expected results merely to make a check pass.
 - The regression tests are in `supabase/functions/_shared/media-search-ranking.test.ts` and run through `npm test`, `npm run test:ci`, and the unit stage of `npm run verify`. These commands are not proof that the deployed Edge Function has changed or that an external build runs them.
+- The user declined adding ranking checks to the normal build. Keep the existing tests and written protection; do not add build-blocking ranking checks without new approval.
 
 ### 📁 Reference Docs (detailed notes moved out of this file — always check here)
 To keep this README scannable, the long deep-dive notes were moved into `docs/`. **Nothing was deleted — each topic now lives in its own file:**

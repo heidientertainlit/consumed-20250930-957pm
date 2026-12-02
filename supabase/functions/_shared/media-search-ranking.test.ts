@@ -6,7 +6,7 @@ import { mediaPopularityBonus, mediaRecencyBonus, orderMediaSearchResults, title
 
 // Execute the handler's actual scoring section, rather than duplicating its weights.
 // No handler, network, secrets, catalog writes or identity resolution execute here.
-const source = readFileSync(new URL("../media-search/index.ts", import.meta.url), "utf8");
+const source = readFileSync(process.env.MEDIA_SEARCH_TEST_SOURCE || new URL("../media-search/index.ts", import.meta.url), "utf8");
 const helperStart = source.indexOf("function levenshteinDistance(");
 const helperEnd = source.indexOf("// Fetch with timeout", helperStart);
 const start = source.indexOf("    const queryLower = searchQuery.toLowerCase().trim();");
