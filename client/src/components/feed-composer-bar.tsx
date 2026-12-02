@@ -1113,7 +1113,7 @@ export default function FeedComposerBar({
               {pageMode && (
                 <p className="pl-6 pr-4 pb-2 text-xs font-normal tracking-normal text-gray-500">Search by media type</p>
               )}
-              <div className="flex gap-2 px-4 pb-5 overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
+              <div className={`flex gap-2 px-4 ${pageMode ? "pb-0" : "pb-5"} overflow-x-auto`} style={{ scrollbarWidth: 'none' }}>
                 {MEDIA_FILTERS.map(f => (
                   <button key={f.id} onClick={() => setMediaFilter(f.id)}
                     className={`flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
@@ -1131,15 +1131,15 @@ export default function FeedComposerBar({
               </div>
 
               {/* ── Content area (white sheet in pageMode) ── */}
-              <div className={pageMode ? 'bg-[#fbf8f5] min-h-screen pt-5 pb-24' : ''}>
+              <div className={pageMode ? `bg-[#fbf8f5] min-h-screen ${searchQuery ? "pt-5" : ""} pb-24` : ''}>
               {pageMode && !searchQuery && (
                 <button
                   type="button"
                   onClick={() => setIsImportOpen(true)}
-                  className="mx-5 mb-6 flex w-[calc(100%-2.5rem)] items-center justify-center gap-2 rounded-2xl border border-dashed border-gray-300 py-3.5 text-sm font-medium text-gray-500 transition-colors hover:border-purple-300 hover:text-purple-600"
+                  className="mx-4 mt-8 mb-6 flex min-h-11 w-[calc(100%-2rem)] items-center justify-start gap-2 rounded-lg px-4 py-2 text-sm font-medium text-gray-500 transition-colors hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2"
                   data-testid="add-page-import-open"
                 >
-                  <Upload size={16} />
+                  <Upload size={16} className="shrink-0" />
                   Import from Goodreads or Letterboxd
                 </button>
               )}
