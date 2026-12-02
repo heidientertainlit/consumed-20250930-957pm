@@ -1,6 +1,6 @@
 ---
 name: /add page composer & nav layering
-description: Add-page navigation layering, return behavior, and the unified light background beneath the purple app bar.
+description: Add-page navigation layering, return behavior, and purple header through search and media filters.
 ---
 
 The `/add` page renders `FeedComposerBar` in `pageMode`, which mounts its content via `createPortal` to `document.body` inside a `fixed inset-0 z-[99999]` div. Inside that portal the browse/search layer is at inline `zIndex:1` and the series bulk-add sheet at `zIndex:20`.
@@ -45,8 +45,8 @@ Retain normal direct-Add behavior and the
 existing shared app bar. The user does not want an extra Back to Now button on
 the Add page; use the existing bottom navigation and browser/device Back instead.
 
-**Rule:** Keep the Add page's app bar purple, with the heading, search input and media-type filter section on the same light background as the lower content.
+**Rule:** Keep the Add page's purple header through the heading, search input, and media-type filters; the import and content area below stays light.
 
-**Why:** The user wants this section to feel “cleaner and more open and usable,” and subsequently asked for one continuous background matching the bottom part of the app instead of a separate white search section.
+**Why:** After trying a continuous light background, the user explicitly requested restoring the purple header and confirmed it should extend through the filters.
 
-**How to apply:** Treat this as an Add-page presentation boundary, not a global composer theme. Preserve the purple selection accent and existing non-page composer appearance, and leave search behavior unchanged. The Add headline should match the People page’s “Entertainment is better, together” heading size. Keep the import action understated and right-aligned, labeled “Import your lists.”
+**How to apply:** Treat this as an Add-page presentation boundary, not a global composer theme. Preserve existing non-page composer appearance and search behavior. “Let's add to the list.” should match the Now/Chatter “Comfort Rewatcher” heading size, not the earlier People heading reference. Keep the import action understated and right-aligned, labeled “Import your lists.”

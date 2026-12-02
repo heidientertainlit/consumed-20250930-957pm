@@ -1085,11 +1085,16 @@ export default function FeedComposerBar({
               </div>
               )}
 
+              <div
+                className={pageMode ? "pb-6" : "contents"}
+                style={pageMode ? { background: 'linear-gradient(to right, #0a0a0f 0%, #12121f 50%, #2d1f4e 100%)' } : undefined}
+              >
+
               {/* Big headline */}
               <div className="px-5 pt-4 pb-5">
                 <h2
                   className={pageMode
-                    ? "text-[28px] leading-[1.12] tracking-[-.02em] text-gray-900"
+                    ? "text-2xl sm:text-[28px] leading-[1.12] tracking-[-.02em] text-white"
                     : "whitespace-nowrap text-[clamp(1.25rem,7.5vw,2.5rem)] font-extrabold tracking-[-.04em] leading-tight text-white"}
                   style={pageMode ? { fontFamily: "Poppins, sans-serif", fontWeight: 600 } : undefined}
                 >
@@ -1099,51 +1104,52 @@ export default function FeedComposerBar({
 
               {/* Search bar */}
               <div className={`px-4 ${pageMode ? "pb-2" : "pb-4"}`}>
-                <div className="flex items-center gap-2 rounded-2xl px-4 py-3.5" style={{ background: pageMode ? '#f5f3f8' : 'rgba(255,255,255,0.1)' }}>
-                  <Search size={16} className={`flex-shrink-0 ${pageMode ? "text-gray-500" : "text-white/50"}`} />
+                <div className="flex items-center gap-2 rounded-2xl px-4 py-3.5" style={{ background: 'rgba(255,255,255,0.1)' }}>
+                  <Search size={16} className="flex-shrink-0 text-white/50" />
                   <input
                     ref={searchInputRef}
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
                     placeholder="Search movies, shows, books…"
-                    className={`flex-1 text-sm bg-transparent outline-none ${pageMode ? "text-gray-900 placeholder:text-gray-400" : "text-white placeholder:text-white/40"}`}
+                    className="flex-1 text-sm bg-transparent outline-none text-white placeholder:text-white/40"
                   />
                   {searchQuery && (
                     isSearching
-                      ? <Loader2 size={14} className={`${pageMode ? "text-gray-400" : "text-white/40"} animate-spin flex-shrink-0`} />
-                      : <button onClick={() => { setSearchQuery(""); setSearchResults([]); }}><X size={14} className={pageMode ? "text-gray-500" : "text-white/40"} /></button>
+                      ? <Loader2 size={14} className="text-white/40 animate-spin flex-shrink-0" />
+                      : <button onClick={() => { setSearchQuery(""); setSearchResults([]); }}><X size={14} className="text-white/40" /></button>
                   )}
                 </div>
               </div>
 
               {/* Filter pills */}
               {pageMode && (
-                <p className="pl-6 pr-4 pb-2 text-xs font-normal tracking-normal text-gray-500">Search by media type</p>
+                <p className="pl-6 pr-4 pb-2 text-xs font-normal tracking-normal text-white/60">Search by media type</p>
               )}
               <div className={`flex gap-2 px-4 ${pageMode ? "pb-0" : "pb-5"} overflow-x-auto`} style={{ scrollbarWidth: 'none' }}>
                 {MEDIA_FILTERS.map(f => (
                   <button key={f.id} onClick={() => setMediaFilter(f.id)}
                     className={`flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
                       mediaFilter === f.id
-                        ? (pageMode ? "text-purple-700" : "text-purple-400")
-                        : (pageMode ? "text-gray-600" : "text-white/60")
+                        ? (pageMode ? "text-purple-300" : "text-purple-400")
+                        : "text-white/60"
                     }`}
                     style={mediaFilter === f.id
-                      ? { background: pageMode ? 'rgba(124,58,237,0.12)' : 'rgba(40,40,48,0.9)' }
-                      : { background: pageMode ? '#f2f0f5' : 'rgba(255,255,255,0.08)' }}
+                      ? { background: 'rgba(40,40,48,0.9)' }
+                      : { background: 'rgba(255,255,255,0.08)' }}
                   >
                     {f.label}
                   </button>
                 ))}
               </div>
+              </div>
 
               {/* ── Content area (white sheet in pageMode) ── */}
-              <div className={pageMode ? `bg-[#fbf8f5] min-h-screen ${searchQuery ? "pt-5" : ""} pb-24` : ''}>
+              <div className={pageMode ? `bg-[#fbf8f5] min-h-screen ${searchQuery ? "pt-5" : "pt-8"} pb-24` : ''}>
               {pageMode && !searchQuery && (
                 <button
                   type="button"
                   onClick={() => setIsImportOpen(true)}
-                  className="mx-4 ml-auto mt-8 mb-6 flex min-h-11 w-fit items-center justify-end gap-2 rounded-lg px-2 py-2 text-sm font-medium text-gray-500 transition-colors hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2"
+                  className="mx-4 ml-auto mb-6 flex min-h-11 w-fit items-center justify-end gap-2 rounded-lg px-2 py-2 text-sm font-medium text-gray-500 transition-colors hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2"
                   data-testid="add-page-import-open"
                 >
                   <Upload size={14} className="shrink-0" />
