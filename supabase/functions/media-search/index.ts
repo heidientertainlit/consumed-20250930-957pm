@@ -4,6 +4,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { resolveCanonicalMedia } from '../_shared/canonical-media.ts';
 import { isAllowedCatalogVideo } from '../_shared/catalog-content-safety.ts';
 import { createCatalogVideoGate } from '../_shared/catalog-video-classification.ts';
+import { mediaPopularityBonus, mediaRecencyBonus, orderMediaSearchResults } from '../_shared/media-search-ranking.ts';
 
 const catalogVideoGate = createCatalogVideoGate({
   tmdbKey: () => Deno.env.get('TMDB_API_KEY'),
@@ -1309,7 +1310,8 @@ serve(async (req) => {
       }
       
       // 2. Creator matching - weaker signal
-      if (creator && queryLower.length > 2) {
+      const exactTitle = normalizedTitle === normalizedQuery || normalizedTitleNoSpaces === normalizedQueryNoSpaces;
+      if (!exactTitle && creator && queryLower.length > 2) {
         if (creator.includes(queryLower)) {
           score += 20;
         } else {
@@ -1324,29 +1326,29 @@ serve(async (req) => {
       // 2b. Artist/band search boost — when the query IS the artist name,
       // music results should surface strongly even if album titles differ.
       // e.g. searching "metallica" → "Master of Puppets" by Metallica scores high.
-      if (item.type === 'music' && creator && queryLower.length > 2) {
+      if (!exactTitle && item.type === 'music' && creator && queryLower.length > 2) {
         const creatorLower = creator.toLowerCase().trim();
         if (creatorLower === queryLower || creatorLower.includes(queryLower) || queryLower.includes(creatorLower)) {
-          score += 75;  // Strong: user is searching for this artist by name
+          score += 55;  // Total 75 with the general creator bonus, not 95.
         }
       }
       // Book author name match — query words appear in creator field
-      if (item.type === 'book' && creator && queryLower.length > 2) {
+      if (!exactTitle && item.type === 'book' && creator && queryLower.length > 2) {
         const creatorLower = creator.toLowerCase().trim();
         if (creatorLower === queryLower || creatorLower.includes(queryLower) || queryLower.includes(creatorLower)) {
-          score += 50;
+          score += 30;  // Total 50 with the general creator bonus.
         }
       }
       // Similar boost for podcasts searched by show host/creator name
-      if (item.type === 'podcast' && creator && queryLower.length > 2) {
+      if (!exactTitle && item.type === 'podcast' && creator && queryLower.length > 2) {
         const creatorLower = creator.toLowerCase().trim();
         if (creatorLower === queryLower || creatorLower.includes(queryLower)) {
-          score += 40;
+          score += 20;  // Total 40 with the general creator bonus.
         }
       }
       
       // 3. Description matching
-      if (description && queryLower.length > 2) {
+      if (!exactTitle && description && queryLower.length > 2) {
         if (description.includes(queryLower)) score += 10;
         // Per-word description bonus: helps movies whose TMDB title is short but
         // whose synopsis contains the subtitle words the user typed.
@@ -1413,48 +1415,17 @@ serve(async (req) => {
       }
       if (!queryHasGame && item.type === 'game') score -= 35;
 
-      // Book title-match confirmation bonus.
-      // Step 1 already scored title similarity; this section adds a SMALL extra signal
-      // only when the intitle: search confirmed a direct hit AND the title is a strong match.
-      // IMPORTANT: do NOT re-award points that step 1 already gave (avoid double-counting).
-      // e.g. "Paradise Lost" for query "paradise" already got +80 from step 1 (starts-with);
-      // adding another +65 here would push it above an exact-match TV show — which is wrong.
-      if (item.type === 'book') {
-        if ((item as any)._title_match) {
-          // intitle: search confirmed this book — only give extra credit for near-exact matches
-          if (title === queryLower || normalizedTitle === normalizedQuery) {
-            score += 20; // exact title confirmed by intitle: search
-          } else if (title.startsWith(queryLower) || normalizedTitle.startsWith(normalizedQuery)) {
-            score += 8;  // starts-with confirmed — step 1 already gave +80, just a small bump
-          }
-          // Titles that only CONTAIN the query (e.g. "Paradise Lost" for "paradise") get 0 extra
-        }
-        // No extra bonus for non-intitle: results — step 1 scoring is sufficient
-      }
+      // Provider intitle confirmation is not independent evidence of relevance:
+      // the title was already scored above. Do not award a book-only bonus.
       
       // 5. Type filter boost - if caller passed a specific type
       if (type && item.type === type) {
         score += 25;
       }
       
-      // 6. Popularity/social proof for providers that have it
-      const popularity = (item as any).popularity;
-      if (typeof popularity === 'number' && popularity > 0) {
-        score += Math.min(45, popularity / 2);
-      }
-      
-      const voteCount = (item as any).vote_count;
-      if (typeof voteCount === 'number' && voteCount > 0) {
-        score += Math.min(30, voteCount / 80);
-      }
-      
-      // For books: use logarithmic scale so popular novels beat companion books.
-      // Cap reduced to 35 (was 60) so a massively-reviewed classic (e.g. Paradise Lost)
-      // cannot outrank an exact-title TV/movie match purely on ratings volume.
-      const ratingsCount = (item as any).ratings_count;
-      if (typeof ratingsCount === 'number' && ratingsCount > 0) {
-        score += Math.min(35, Math.log10(ratingsCount + 1) * 12);
-      }
+      // Bounded, provider-specific popularity; do not stack correlated metrics.
+      score += mediaPopularityBonus(item);
+      score += mediaRecencyBonus(item);
       
       // Book quality signals: penalize companion/activity/illustrated books
       if (item.type === 'book') {
@@ -1483,70 +1454,19 @@ serve(async (req) => {
         }
       }
       
-      const editionCount = (item as any).edition_count;
-      if (typeof editionCount === 'number' && editionCount > 0) {
-        score += Math.min(25, Math.log10(editionCount + 1) * 12);
-      }
-      
-      // 7. CLASSIC BONUS - old content with high engagement = cultural classic
-      // This is OPPOSITE of recency bias - we WANT to boost classics like Anne of Green Gables
-      const releaseDate = (item as any).release_date;
-      if (releaseDate) {
-        const yearMatch = String(releaseDate).match(/^(\d{4})/);
-        if (yearMatch) {
-          const year = parseInt(yearMatch[1], 10);
-          const currentYear = new Date().getFullYear();
-          const age = currentYear - year;
-          
-          // NEW: Recency boost for recent releases (within last 2 years)
-          // Helps new movies/shows appear when users search for them
-          if (age <= 0) {
-            score += 20;  // Upcoming or current year release
-          } else if (age === 1) {
-            score += 15;  // Last year's release
-          } else if (age === 2) {
-            score += 10;  // 2 years old
-          }
-          
-          // Old AND popular = classic (books from 1900s still popular today)
-          if (age > 50 && (voteCount > 100 || ratingsCount > 10 || editionCount > 20)) {
-            score += 25;  // Classic bonus
-          } else if (age > 30 && (voteCount > 500 || ratingsCount > 50 || editionCount > 50)) {
-            score += 15;  // Established classic
-          }
-        }
-      }
-      
-      // 8. Book classic bonus - old books with many editions are literary classics.
-      // Reduced (was 20/10) so classics don't overwhelm an exact-title TV/movie match.
-      if (item.type === 'book') {
-        if (editionCount && editionCount > 50) {
-          score += 10;  // Many editions = enduring classic
-        } else if (editionCount && editionCount > 20) {
-          score += 5;
-        }
-      }
+      // Enduring popularity is already represented by engagement/editions above;
+      // avoid awarding it again merely because the work is old.
       
       return { ...item, _score: score };
     });
     
-    // Keep exact matching book-series volumes together and in reading order.
-    // Unrelated books and non-book media retain normal relevance ordering.
+    // Relevance groups precede score/popularity; only genuine series volumes
+    // share reading-order treatment, without promoting books over other media.
     const querySeriesKey = bookSeriesKey(searchQuery);
-    scoredResults.sort((a, b) => {
-      const aSeriesMatch = a.type === 'book' && a._series_key === querySeriesKey;
-      const bSeriesMatch = b.type === 'book' && b._series_key === querySeriesKey;
-      if (aSeriesMatch !== bSeriesMatch) return aSeriesMatch ? -1 : 1;
-      if (aSeriesMatch && bSeriesMatch) {
-        const aVolume = typeof a.volume_number === 'number' ? a.volume_number : Number.POSITIVE_INFINITY;
-        const bVolume = typeof b.volume_number === 'number' ? b.volume_number : Number.POSITIVE_INFINITY;
-        if (aVolume !== bVolume) return aVolume - bVolume;
-      }
-      return b._score - a._score;
-    });
+    const rankedResults = orderMediaSearchResults(scoredResults, searchQuery, querySeriesKey);
 
     const seenSeriesVolumes = new Set<string>();
-    const orderedResults = scoredResults.filter((item) => {
+    const orderedResults = rankedResults.filter((item) => {
       if (
         item.type !== 'book'
         || item._series_key !== querySeriesKey

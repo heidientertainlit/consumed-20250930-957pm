@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { transformSync } from "esbuild";
 import { isAllowedCatalogVideo } from "./catalog-content-safety";
 import { createCatalogVideoGate } from "./catalog-video-classification";
+import { mediaPopularityBonus, mediaRecencyBonus, orderMediaSearchResults } from "./media-search-ranking";
 import { catalogTitle, resolveCandidate, chartMetadata, runResearch, validateResearchInput } from "./content-research.ts";
 import { researchHandler } from "./content-research-handler.ts";
 import { createResearchServices, researchSearchBody } from "./content-research-providers.ts";
@@ -151,10 +152,11 @@ function downstreamMediaSearch() {
     return response({ results: [] });
   };
   const env: Record<string, string> = { TMDB_API_KEY: "fixture", YOUTUBE_API_KEY: "fixture", OPENAI_API_KEY: "fixture" };
-  new Function("serve", "createClient", "resolveCanonicalMedia", "Deno", "fetch", "EdgeRuntime", "console", "isAllowedCatalogVideo", "createCatalogVideoGate", code)(
+  new Function("serve", "createClient", "resolveCanonicalMedia", "Deno", "fetch", "EdgeRuntime", "console", "isAllowedCatalogVideo", "createCatalogVideoGate", "mediaPopularityBonus", "mediaRecencyBonus", "orderMediaSearchResults", code)(
     (fn: typeof handler) => handler = fn, () => { throw new Error("unexpected database"); }, () => { throw new Error("unexpected identity write"); },
     { env: { get: (key: string) => env[key] } }, fetcher, { waitUntil() {} }, { log() {}, error() {}, warn() {} }, isAllowedCatalogVideo,
     (options: Parameters<typeof createCatalogVideoGate>[0]) => createCatalogVideoGate({ ...options, fetcher }),
+    mediaPopularityBonus, mediaRecencyBonus, orderMediaSearchResults,
   );
   return { handler, providers };
 }

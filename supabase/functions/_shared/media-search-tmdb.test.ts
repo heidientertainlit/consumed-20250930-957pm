@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { transformSync } from "esbuild";
 import { isAllowedCatalogVideo } from "./catalog-content-safety";
 import { createCatalogVideoGate } from "./catalog-video-classification";
+import { mediaPopularityBonus, mediaRecencyBonus, orderMediaSearchResults } from "./media-search-ranking";
 
 // Run the real handler; only catalog/network and secret access are isolated.
 const source = readFileSync(new URL("../media-search/index.ts", import.meta.url), "utf8")
@@ -72,13 +73,14 @@ function fixture(overrides: Record<string, unknown> = {}, options: {
     if (url.pathname.endsWith("/media-search")) return Response.json({ results: options.retryResults || [] });
     throw new Error(`Unexpected provider: ${url.hostname}${url.pathname}`);
   };
-  new Function("serve", "createClient", "resolveCanonicalMedia", "Deno", "fetch", "EdgeRuntime", "console", "isAllowedCatalogVideo", "createCatalogVideoGate", code)(
+  new Function("serve", "createClient", "resolveCanonicalMedia", "Deno", "fetch", "EdgeRuntime", "console", "isAllowedCatalogVideo", "createCatalogVideoGate", "mediaPopularityBonus", "mediaRecencyBonus", "orderMediaSearchResults", code)(
     (fn: typeof handler) => { handler = fn; },
     () => { throw new Error("Unexpected database access"); },
     () => { throw new Error("Unexpected identity write"); },
     { env: { get: (key: string) => key === "TMDB_API_KEY" || key === "OPENAI_API_KEY" ? "fixture" : undefined } },
     fetcher, { waitUntil() {} }, { log() {}, warn() {}, error() {} }, isAllowedCatalogVideo,
     (config: Parameters<typeof createCatalogVideoGate>[0]) => createCatalogVideoGate({ ...config, fetcher }),
+    mediaPopularityBonus, mediaRecencyBonus, orderMediaSearchResults,
   );
   async function search(type?: string, query = "from", method = "POST") {
     const body = { query, ...(type ? { type } : {}), include_book_series: false };
