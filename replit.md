@@ -68,6 +68,15 @@ Preferred communication style: Simple, everyday language.
 - **No DNA/identity one-liners on media pages.** Never add taste-flavored blurbs like "We think you'll appreciate this one" to media detail pages — user has removed these repeatedly.
 - **Never suggest publishing/deploying via Replit.** Do not show the "Publish" suggestion card — user deploys exclusively from their own git repo.
 
+### Protected media-search ranking behavior
+
+The user approved the relevance-first ranking and explicitly asked that future changes be flagged, not silently alter it.
+
+- Title relevance comes before bounded popularity, with only a modest recency boost. Do not give books, TV, or another media type blanket priority.
+- Exact-title TV matches for “Trinity” must rank above indirect Trinity Church books. Preserve useful creator searches, genuine book-volume order, provider identities, safety checks, and tracking.
+- Before changing this behavior or weakening its regression tests, explain the expected ranking difference and obtain the user's approval. Report ranking-test failures; do not change expected results merely to make a check pass.
+- The regression tests are in `supabase/functions/_shared/media-search-ranking.test.ts` and run through `npm test`, `npm run test:ci`, and the unit stage of `npm run verify`. These commands are not proof that the deployed Edge Function has changed or that an external build runs them.
+
 ### 📁 Reference Docs (detailed notes moved out of this file — always check here)
 To keep this README scannable, the long deep-dive notes were moved into `docs/`. **Nothing was deleted — each topic now lives in its own file:**
 - **`docs/data-reference.md`** — live DB row counts, full column lists, dead tables, key joins, export map.
