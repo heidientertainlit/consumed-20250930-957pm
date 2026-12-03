@@ -10,16 +10,31 @@ function fixture() {
   const deps: PairingDependencies = {
     authenticate: async token => token === "valid" ? "owner" : token === "other" ? "other" : null,
     list: async user => { calls.push(`list:${user}`); return rows[user] || []; },
-    verify: async identity => { calls.push("verify"); return { ...identity, title: "Catalog title" }; },
-    save: async (user, item) => {
+    verify: async identity => { calls.push("verify"); return { ...identity, title: "Catalog title", poster_url: "https://example.invalid/verified.jpg" }; },
+    save: async (user, item, publish = false) => {
       calls.push(`save:${user}`);
+      const old = (rows[user] || []).find(row => row.suggested_external_id === item.externalId);
+      if (old) { old.is_public = publish || old.is_public; return; }
       rows[user] = [...(rows[user] || []), { id: "saved", suggested_title: item.title,
-        suggested_media_type: item.type, suggested_external_source: item.source, suggested_external_id: item.externalId }];
+        suggested_media_type: item.type, suggested_external_source: item.source, suggested_external_id: item.externalId,
+        is_public: publish, poster_url: item.poster_url }];
     },
     remove: async (user, identity) => {
       calls.push(`remove:${user}`);
       rows[user] = (rows[user] || []).filter(row => row.suggested_external_id !== identity.externalId);
     },
+    community: async () => {
+      calls.push("community");
+      const unique = new Map();
+      for (const row of Object.values(rows).flat().filter(row => row.is_public)) {
+        unique.set(`${row.suggested_media_type}:${row.suggested_external_source}:${row.suggested_external_id}`, {
+          title: row.suggested_title, type: row.suggested_media_type, poster_url: row.poster_url,
+          external_source: row.suggested_external_source, external_id: row.suggested_external_id,
+        });
+      }
+      return [...unique.values()];
+    },
+    publicationAllowed: async () => true,
   };
   const handler = createPairingHandler(deps);
   const request = (body: any, token = "valid") => handler(new Request("https://example.invalid", {
@@ -107,4 +122,70 @@ test("malformed JSON and oversized streaming requests are rejected", async () =>
   assert.equal((await send("{")).status, 400);
   assert.equal((await send(" ".repeat(5000))).status, 413);
   assert.deepEqual(f.calls, []);
+});
+
+test("shared read requires authentication and exact pilot; never reads own raw submissions", async () => {
+  const f = fixture();
+  assert.equal((await f.request({ action: "community", source: PAIRING_PILOT }, "invalid")).status, 401);
+  assert.equal((await f.request({ action: "community", source: { ...PAIRING_PILOT, externalId: "1" } })).status, 400);
+  assert.deepEqual(f.calls, []);
+  const response = await f.request({ action: "community", source: PAIRING_PILOT });
+  assert.deepEqual(await response.json(), { community: [] });
+  assert.deepEqual(f.calls, ["community"]);
+});
+
+test("legacy submissions stay private despite client flags; explicit publish verifies existing private identity", async () => {
+  const f = fixture();
+  await f.request({ action: "submit", source: PAIRING_PILOT, target, is_public: true });
+  assert.deepEqual(await (await f.request({ action: "community", source: PAIRING_PILOT }, "other")).json(), { community: [] });
+  const published = await f.request({ action: "publish", source: PAIRING_PILOT, target: { ...target, poster_url: "https://evil.invalid/fake" }, user_id: "victim" });
+  assert.equal(published.status, 200);
+  const result = await published.json();
+  assert.equal(result.community.length, 1);
+  assert.equal(result.community[0].poster_url, "https://example.invalid/verified.jpg");
+  assert.equal(result.suggestions[0].is_public, true);
+  assert.equal(f.rows.owner.length, 1);
+  assert.equal(f.calls.filter(call => call === "verify").length, 2);
+  assert.equal(f.rows.victim, undefined);
+  assert.deepEqual(Object.keys(result.community[0]).sort(), ["external_id", "external_source", "poster_url", "title", "type"]);
+});
+
+test("published pairs survive reader changes and removing one of multiple supporters", async () => {
+  const f = fixture();
+  const body = { action: "publish", source: PAIRING_PILOT, target };
+  await f.request(body); await f.request(body);
+  assert.equal(f.calls.filter(call => call === "verify").length, 1);
+  const otherRead = await (await f.request({ action: "community", source: PAIRING_PILOT }, "other")).json();
+  assert.equal(otherRead.community.length, 1);
+  await f.request(body, "other");
+  const removed = await (await f.request({ action: "remove", source: PAIRING_PILOT, target })).json();
+  assert.equal(removed.community.length, 1);
+  assert.equal(removed.suggestions.length, 0);
+  const last = await (await f.request({ action: "remove", source: PAIRING_PILOT, target }, "other")).json();
+  assert.deepEqual(last.community, []);
+});
+
+test("shared-read failures return an error, not false confirmed publication; retry is idempotent", async () => {
+  const f = fixture();
+  const read = f.deps.community;
+  f.deps.community = async () => { throw new Error("private details"); };
+  const request = { action: "publish", source: PAIRING_PILOT, target };
+  const failed = await f.request(request);
+  assert.equal(failed.status, 503);
+  assert.equal((await failed.text()).includes("private details"), false);
+  f.deps.community = read;
+  assert.equal((await f.request(request)).status, 200);
+  assert.equal(f.rows.owner.length, 1);
+});
+
+test("public contributions require safety clearance; uncertain screening never saves or exposes metadata", async () => {
+  const f = fixture();
+  f.deps.publicationAllowed = async () => false;
+  const response = await f.request({ action: "publish", source: PAIRING_PILOT, target });
+  assert.equal(response.status, 422);
+  assert.equal(f.calls.includes("verify"), false);
+  assert.equal(f.rows.owner, undefined);
+  // Existing private API contract is unchanged; it cannot publish.
+  assert.equal((await f.request({ action: "submit", source: PAIRING_PILOT, target })).status, 200);
+  assert.equal(f.rows.owner[0].is_public, false);
 });

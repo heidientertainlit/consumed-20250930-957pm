@@ -95,4 +95,53 @@ delete from public.users where id='00000000-0000-4000-8000-000000000003';
 select assert_true((select count(*)=0 from media_pairing_suggestions),'public account deletion cascades');
 select assert_true((select count(*)=0 from media_pairing_submission_limits where user_id='00000000-0000-4000-8000-000000000003'),'deletion cleans internal counters');
 SQL
-echo 'Media pairing disposable PostgreSQL checks passed.'
+# Apply the second migration over existing private data, not an empty schema.
+"${PSQL[@]}" <<'SQL'
+insert into auth.users values ('00000000-0000-4000-8000-000000000005'),('00000000-0000-4000-8000-000000000006');
+insert into public.users select id,false from auth.users where id in
+  ('00000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000006');
+set role service_role;
+select submit_media_pairing_pilot('00000000-0000-4000-8000-000000000005','Private book','book','googlebooks','book123');
+select submit_media_pairing_pilot('00000000-0000-4000-8000-000000000005','Private movie','movie','tmdb','101');
+reset role;
+SQL
+"${PSQL[@]}" -f "$ROOT/supabase/migrations/20261203170000_media_pairing_public_pilot.sql"
+"${PSQL[@]}" <<'SQL'
+select assert_true((select count(*)=0 from media_pairing_suggestions where is_public),'migration never retroactively publishes private rows');
+set role service_role;
+select assert_true((select count(*)=0 from get_media_pairing_community_pilot()),'shared projection initially excludes all old private data');
+select publish_media_pairing_pilot('00000000-0000-4000-8000-000000000005','Verified book','book','openlibrary','OL2W','https://example.invalid/book.jpg');
+select assert_true((select count(*)=1 from get_media_pairing_community_pilot()),'explicitly reselecting a private work publishes only that work');
+select assert_true((select count(*)=2 from media_pairing_suggestions where user_id='00000000-0000-4000-8000-000000000005'),'promotion through known alias does not duplicate owner records');
+select publish_media_pairing_pilot('00000000-0000-4000-8000-000000000006','Another book edition','book','openlibrary','OL2W','https://example.invalid/other.jpg');
+select assert_true((select count(*)=1 from get_media_pairing_community_pilot()),'independent cross-provider support creates one shared poster');
+select assert_true((select jsonb_array_length(aliases)=2 from get_media_pairing_community_pilot()),'only verified catalog aliases support cross-provider dedupe');
+select assert_true((select array_agg(k order by k)=array['aliases','canonical_media_id','external_id','external_source','poster_url','title','type']
+  from get_media_pairing_community_pilot() c cross join lateral jsonb_object_keys(to_jsonb(c)) k),'projection contains media metadata only, no contributor IDs or private records');
+select submit_media_pairing_pilot('00000000-0000-4000-8000-000000000006','Legacy remains private','movie','tmdb','102');
+select assert_true((select count(*)=1 from get_media_pairing_community_pilot()),'old clients can still save privately after the migration');
+select rejects($q$select publish_media_pairing_pilot('00000000-0000-4000-8000-000000000005','Self','tv','tmdb','244447','')$q$,'publication cannot bypass self rejection');
+select rejects($q$select publish_media_pairing_pilot('00000000-0000-4000-8000-000000000004','Persona','movie','tmdb','103','')$q$,'publication cannot bypass human account check');
+select rejects($q$select publish_media_pairing_pilot('00000000-0000-4000-8000-000000000001','Over limit','movie','tmdb','104','')$q$,'publication preserves daily limits');
+select rejects($q$select publish_media_pairing_pilot('00000000-0000-4000-8000-000000000005','Invalid artwork','movie','tmdb','105','javascript:alert(1)')$q$,'unsafe artwork cannot be stored');
+select assert_true((select count(*)=0 from media_pairing_suggestions where suggested_external_id='105'),'invalid artwork rolls back the underlying contribution too');
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000005',false);
+select assert_true((select count(*)=2 from media_pairing_suggestions),'raw-table owner-only policy preserved after publishing');
+select rejects($q$update media_pairing_suggestions set is_public=true$q$,'client cannot publish raw rows');
+select rejects($q$select * from get_media_pairing_community_pilot()$q$,'shared projection RPC is service-only, authenticated clients use checked HTTP handler');
+select rejects($q$select publish_media_pairing_pilot('00000000-0000-4000-8000-000000000006','Forged','movie','tmdb','106','')$q$,'client cannot impersonate a publisher');
+reset role;
+set role anon;
+select rejects($q$select * from get_media_pairing_community_pilot()$q$,'anonymous direct shared RPC rejected');
+select rejects($q$select * from media_pairing_suggestions$q$,'anonymous raw-table access still rejected');
+reset role;
+delete from public.users where id='00000000-0000-4000-8000-000000000005';
+set role service_role;
+select assert_true((select count(*)=1 from get_media_pairing_community_pilot()),'other support keeps a poster after account deletion');
+delete from media_pairing_suggestions where user_id='00000000-0000-4000-8000-000000000006' and is_public;
+select assert_true((select count(*)=0 from get_media_pairing_community_pilot()),'removing last public supporter removes the poster without publishing private rows');
+reset role;
+SQL
+echo 'Media pairing disposable PostgreSQL checks passed, including public-pilot migration.'

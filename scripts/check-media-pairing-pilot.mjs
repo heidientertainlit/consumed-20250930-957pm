@@ -10,17 +10,30 @@ import { chromium } from "playwright";
 import { createPairingHandler } from "../supabase/functions/_shared/media-pairing-handler.ts";
 
 const root = process.cwd();
-let rows = [], operations = [], failList = false, failSave = false;
+let rows = [], operations = [], failList = false, failSave = false, failCommunity = false, slowNextCommunity = 0;
 const handler = createPairingHandler({
   authenticate: async token => token === "fixture-token" ? "fixture-user" : null,
+  publicationAllowed: async () => true,
   list: async () => { if (failList) throw new Error("Unavailable"); return rows; },
   verify: async item => ({ ...item, title: item.type === "book" ? "Verified book" : "Verified movie" }),
-  save: async (_, item) => {
+  save: async (_, item, publish = false) => {
     if (failSave) throw new Error("Storage failure");
+    const old = rows.find(r => r.suggested_external_id === item.externalId && r.suggested_media_type === item.type);
+    if (old) { old.is_public = publish || old.is_public; return; }
     rows = [...rows, { id: `row-${rows.length}`, suggested_title: item.title, suggested_media_type: item.type,
-      suggested_external_source: item.source, suggested_external_id: item.externalId }];
+      suggested_external_source: item.source, suggested_external_id: item.externalId, is_public: publish }];
   },
   remove: async (_, item) => { rows = rows.filter(r => r.suggested_external_id !== item.externalId); },
+  community: async () => {
+    if (failCommunity) throw new Error("Shared read failed");
+    const snapshot = rows.filter(r => r.is_public).map(r => ({
+      title: r.suggested_title, type: r.suggested_media_type, poster_url: "",
+      external_source: r.suggested_external_source, external_id: r.suggested_external_id, aliases: r.aliases || [],
+    }));
+    const delay = slowNextCommunity; slowNextCommunity = 0;
+    if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+    return snapshot;
+  },
 });
 const doubles = {
   "@/lib/auth": `export const useAuth=()=>({session:{user:{id:"fixture-user"},access_token:"fixture-token"}});`,
@@ -108,19 +121,21 @@ try {
     await dialog.getByText("Type at least two characters to search.").waitFor();
     const input = dialog.getByRole("textbox");
     await input.fill("picked");
-    const suggest = dialog.getByRole("button", { name: "Suggest Selected title", exact: true });
+    const suggest = dialog.getByRole("button", { name: "Publish Selected title to the community", exact: true });
     await suggest.waitFor(); await suggest.click();
-    await dialog.getByText("Suggestion submitted", { exact: true }).waitFor();
+    await dialog.getByText("Published to the community", { exact: true }).waitFor();
     assert.equal(rows.length, 1);
     assert.equal(rows[0].suggested_title, "Verified movie", "Persist catalog truth, not supplied UI title");
-    assert.ok(operations.some(op => op.action === "submit" && op.source.externalId === "244447"));
-    await dialog.getByRole("button", { name: "Selected title, already in your suggestions" }).waitFor();
-    assert.equal(await dialog.getByRole("button", { name: "Selected title, already in your suggestions" }).isDisabled(), true);
+    assert.ok(operations.some(op => op.action === "publish" && op.source.externalId === "244447"));
+    assert.equal(await page.locator('a[aria-label="View Verified movie"]').count(), 2, "Confirmed publication immediately joins the row");
+    await dialog.getByRole("button", { name: "Selected title, already shared" }).waitFor();
+    assert.equal(await dialog.getByRole("button", { name: "Selected title, already shared" }).isDisabled(), true);
     // Cross-media selection uses the same confirmed-submit contract.
     await dialog.getByRole("button", { name: "Books", exact: true }).click();
-    await dialog.getByRole("button", { name: "Suggest Selected title", exact: true }).click();
+    await dialog.getByRole("button", { name: "Publish Selected title to the community", exact: true }).click();
     await dialog.getByText("Verified book", { exact: true }).waitFor();
     assert.equal(rows.length, 2);
+    assert.equal(await page.locator('[data-testid^="similar-media-"]').filter({ has: page.locator('a') }).count(), 4);
     if (width === 390) await page.screenshot({ path: "generated-artifacts/media-pairing-pilot/picker-mobile.jpg" });
     await dialog.getByRole("button", { name: "Remove your suggestion Verified movie" }).click();
     await dialog.getByText("Your suggestion was removed", { exact: true }).waitFor();
@@ -128,38 +143,90 @@ try {
     // A failed save must not create fake success or add a public poster.
     await dialog.getByRole("button", { name: "Movies", exact: true }).click();
     failSave = true;
-    await dialog.getByRole("button", { name: "Suggest Selected title", exact: true }).click();
+    await dialog.getByRole("button", { name: "Publish Selected title to the community", exact: true }).click();
     await dialog.getByRole("alert").filter({ hasText: "hasn't been confirmed" }).waitFor();
-    assert.equal(await dialog.getByText("Suggestion submitted", { exact: true }).count(), 0);
+    assert.equal(await dialog.getByText("Published to the community", { exact: true }).count(), 0);
     failSave = false;
     await dialog.getByRole("button", { name: "Close", exact: true }).click();
     await page.locator('[role="dialog"]').waitFor({ state: "detached" });
-    assert.equal(await page.locator('[data-testid^="similar-media-"]').filter({ has: page.locator('a') }).count(), 2);
+    assert.equal(await page.locator('[data-testid^="similar-media-"]').filter({ has: page.locator('a') }).count(), 3);
+    assert.equal(await page.locator('a[aria-label="View Verified movie"]').count(), 0);
+    assert.equal(await page.locator('a[aria-label="View Verified book"]').first().getAttribute("href"), "/media/book/googlebooks/book123");
     if (width === 390) await page.screenshot({ path: "generated-artifacts/media-pairing-pilot/row-mobile.jpg" });
     // List failures fail closed, expose Retry, then recover real own submissions.
     failList = true;
     await page.getByTestId("community-suggest-title").click();
-    await dialog.getByRole("button", { name: "Retry" }).waitFor();
+    await dialog.getByRole("button", { name: "Retry loading your picks" }).waitFor();
     await input.fill("another");
-    await dialog.getByRole("button", { name: "Suggest Selected title", exact: true }).waitFor();
-    assert.equal(await dialog.getByRole("button", { name: "Suggest Selected title", exact: true }).isDisabled(), true);
+    await dialog.getByRole("button", { name: "Publish Selected title to the community", exact: true }).waitFor();
+    assert.equal(await dialog.getByRole("button", { name: "Publish Selected title to the community", exact: true }).isDisabled(), true);
     failList = false;
-    await dialog.getByRole("button", { name: "Retry" }).click();
+    await dialog.getByRole("button", { name: "Retry loading your picks" }).click();
     await dialog.getByText("Verified book", { exact: true }).waitFor();
     await dialog.getByRole("button", { name: "Close", exact: true }).click();
+    await page.locator('[role="dialog"]').waitFor({ state: "detached" });
+    failCommunity = true;
+    await page.reload();
+    await page.getByText("Community posters couldn’t load. Your recommendations are still here.").waitFor();
+    assert.equal(await page.locator('[data-testid^="similar-media-"]').filter({ has: page.locator('a') }).count(), 2);
+    failCommunity = false;
+    await page.getByRole("button", { name: "Retry", exact: true }).click();
+    await page.getByRole("link", { name: "View Verified book", exact: true }).first().waitFor();
     // Existing title behavior remains the original component with four cards.
     await page.locator("#other-title").click();
     await page.getByRole("heading", { name: "More like this", exact: true }).waitFor();
     assert.equal(await page.getByTestId("community-suggest-title").count(), 0);
     assert.equal(await page.locator('[data-testid^="similar-media-"]').filter({ has: page.locator('a') }).count(), 4);
-    console.log(`PASS pilot UI + private submit/remove/error lifecycle at ${width}px`);
+    console.log(`PASS shared posters, publish/remove/reload/error lifecycle at ${width}px`);
   }
   await page.goto("http://127.0.0.1:8099/media/tv/tmdb/244447?pending");
   await page.getByTestId("community-suggest-title").click();
   await page.getByRole("dialog").waitFor();
   assert.equal(await page.getByTestId("similar-media-pending-0").count(), 1);
+  assert.equal(await page.getByTestId("similar-media-pending-1").count(), 1);
+  console.log("PASS plus and shared posters remain usable during automatic generation");
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await page.locator('[role="dialog"]').waitFor({ state: "detached" });
+  // Legacy private data remains owner-only until explicitly selected again.
+  rows = [{ id: "legacy", suggested_title: "Earlier private movie", suggested_media_type: "movie",
+    suggested_external_source: "tmdb", suggested_external_id: "123", is_public: false }];
+  await page.goto("http://127.0.0.1:8099/media/tv/tmdb/244447");
+  await page.getByTestId("community-suggest-title").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("heading", { name: "Previously private", exact: true }).waitFor();
+  assert.equal(await page.locator('a[aria-label="View Earlier private movie"]').count(), 0);
+  await dialog.getByRole("textbox").fill("selected");
+  await dialog.getByRole("button", { name: "Publish Selected title to the community", exact: true }).click();
+  await dialog.getByText("Published to the community", { exact: true }).waitFor();
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].is_public, true);
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await page.locator('[role="dialog"]').waitFor({ state: "detached" });
+  // Verified cross-provider aliases prevent an extra poster for an automatic pick.
+  rows.push({ id: "alias", suggested_title: "Alternate listing", suggested_media_type: "tv",
+    suggested_external_source: "tmdb", suggested_external_id: "9999", is_public: true,
+    aliases: [{ source: "tmdb", externalId: "600", type: "tv" }] });
+  await page.reload();
+  await page.getByRole("link", { name: "View Earlier private movie", exact: true }).first().waitFor();
+  assert.equal(await page.locator('[data-testid^="similar-media-"]').filter({ has: page.locator('a') }).count(), 3);
+  assert.equal(await page.locator('a[aria-label="View Alternate listing"]').count(), 0);
+  await page.getByRole("button", { name: "Add Earlier private movie to list", exact: true }).click();
+  assert.equal(await page.locator("#added").textContent(), "Earlier private movie");
+  console.log("PASS explicit legacy promotion, persisted posters, known-alias dedupe and poster Add action");
+  // A late mount read cannot erase the mutation's newer confirmed snapshot.
+  rows = [];
+  slowNextCommunity = 2500;
+  await page.reload();
+  await page.getByTestId("community-suggest-title").click();
+  await dialog.getByRole("textbox").fill("selected");
+  await dialog.getByRole("button", { name: "Publish Selected title to the community", exact: true }).click();
+  await dialog.getByText("Published to the community", { exact: true }).waitFor();
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await page.locator('[role="dialog"]').waitFor({ state: "detached" });
+  await new Promise(resolve => setTimeout(resolve, 2700));
+  assert.equal(await page.locator('a[aria-label="View Verified movie"]').count(), 2);
   assert.deepEqual(errors, []);
-  console.log("PASS plus remains usable during generation; no browser errors");
+  console.log("PASS stale mount response cannot overwrite confirmed publication; no browser errors");
 } finally {
   await browser.close();
   await new Promise(resolve => server.close(resolve));

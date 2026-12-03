@@ -1,17 +1,20 @@
-import { isPairingPilot, pairingTarget, type PairingIdentity } from "../../../shared/media-pairing.ts";
+import { isPairingPilot, pairingTarget, type PairingIdentity, type PairingCommunityItem } from "../../../shared/media-pairing.ts";
 
 export type PairingCatalogItem = {
   title: string;
   type: string;
   source: string;
   externalId: string;
+  poster_url?: string;
 };
 export type PairingDependencies = {
   authenticate: (token: string) => Promise<string | null>;
   list: (userId: string) => Promise<unknown[]>;
   verify: (target: PairingIdentity) => Promise<PairingCatalogItem>;
-  save: (userId: string, item: PairingCatalogItem) => Promise<void>;
+  save: (userId: string, item: PairingCatalogItem, publish?: boolean) => Promise<void>;
   remove: (userId: string, target: PairingIdentity) => Promise<void>;
+  community: () => Promise<PairingCommunityItem[]>;
+  publicationAllowed: (target: PairingIdentity) => Promise<boolean>;
 };
 const headers = {
   "Access-Control-Allow-Origin": "*",
@@ -56,8 +59,9 @@ export function createPairingHandler(deps: PairingDependencies) {
       catch { return json({ error: "Invalid suggestion request." }, 400); }
       if (!body?.source || !isPairingPilot(body.source))
         return json({ error: "Suggestions are being piloted on The Hunting Wives only." }, 400);
-      if (!["list", "submit", "remove"].includes(body.action))
+      if (!["list", "submit", "publish", "remove", "community"].includes(body.action))
         return json({ error: "Invalid suggestion action." }, 400);
+      if (body.action === "community") return json({ community: await deps.community() });
       if (body.action !== "list") {
         let target: PairingIdentity;
         try { target = pairingTarget(body.target); }
@@ -69,19 +73,24 @@ export function createPairingHandler(deps: PairingDependencies) {
           const duplicate = existing.some((row: any) =>
             row.suggested_external_source === target.source &&
             row.suggested_external_id === target.externalId &&
-            row.suggested_media_type === target.type);
+            row.suggested_media_type === target.type &&
+            (body.action !== "publish" || row.is_public === true));
           if (!duplicate) {
+            if (body.action === "publish" && !await deps.publicationAllowed(target))
+              return json({ error: "That title isn't available to share right now. Please try another title or retry later." }, 422);
             let item: PairingCatalogItem;
             try { item = await deps.verify(target); }
             catch { return json({ error: "We couldn't verify that catalog title. Please try again or choose another result." }, 422); }
             if (!item.title.trim() || item.title.length > 500 || item.source !== target.source ||
               item.externalId !== target.externalId || item.type !== target.type)
               return json({ error: "The catalog returned a different title identity. Please choose another result." }, 422);
-            await deps.save(userId, item);
+            await deps.save(userId, item, body.action === "publish");
           }
         }
       }
-      return json({ suggestions: await deps.list(userId) });
+      const suggestions = await deps.list(userId);
+      return json(body.action === "list" || body.action === "submit"
+        ? { suggestions } : { suggestions, community: await deps.community() });
     } catch (e) {
       const message = (e as Error).message;
       if (message?.includes("pairing_limit"))

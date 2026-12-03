@@ -1,11 +1,24 @@
 import { supabase } from "@/lib/supabase";
-import type { PairingAction, PairingSubmission } from "../../../shared/media-pairing";
+import type { PairingAction, PairingSubmission, PairingCommunityItem, PairingSnapshot } from "../../../shared/media-pairing";
 export { isPairingPilot, pairingTarget, PAIRING_PILOT } from "../../../shared/media-pairing";
-export type { PairingIdentity, PairingSubmission } from "../../../shared/media-pairing";
+export type { PairingIdentity, PairingSubmission, PairingCommunityItem, PairingSnapshot } from "../../../shared/media-pairing";
 
 export async function requestPairingSuggestions(body: PairingAction): Promise<PairingSubmission[]> {
+  return (await requestPairing(body, "suggestions")).suggestions;
+}
+
+export async function requestPairingCommunity(): Promise<PairingCommunityItem[]> {
+  return (await requestPairing({ action: "community", source: { source: "tmdb", externalId: "244447", type: "tv" } }, "community")).community;
+}
+
+export async function requestPairingUpdate(body: PairingAction): Promise<PairingSnapshot> {
+  return requestPairing(body, "both");
+}
+
+async function requestPairing(body: PairingAction, expected: "suggestions" | "community" | "both"): Promise<PairingSnapshot> {
   const { data, error } = await supabase.functions.invoke("media-pairing-suggestions", { body });
-  if (error || !data || !Array.isArray(data.suggestions)) {
+  if (error || !data || (expected !== "community" && !Array.isArray(data.suggestions)) ||
+      (expected !== "suggestions" && !Array.isArray(data.community))) {
     let message = "Suggestions couldn't connect. Nothing has been confirmed saved. Please try again.";
     // Function errors may include a safe, user-facing response. Never show raw
     // database errors or treat an unavailable endpoint as a successful save.
@@ -15,5 +28,5 @@ export async function requestPairingSuggestions(body: PairingAction): Promise<Pa
     }
     throw new Error(message);
   }
-  return data.suggestions as PairingSubmission[];
+  return { suggestions: data.suggestions || [], community: data.community || [] };
 }

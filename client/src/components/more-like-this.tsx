@@ -25,6 +25,7 @@ type MoreLikeThisProps = {
   appearance?: "default" | "inverse";
   heading?: string;
   slotLimit?: number;
+  appendedItems?: SimilarMediaItem[];
   trailingCard?: ReactNode;
   automaticLabel?: string;
 };
@@ -200,6 +201,7 @@ export default function MoreLikeThis({
   appearance = "default",
   heading = "More like this",
   slotLimit,
+  appendedItems = [],
   trailingCard,
   automaticLabel,
 }: MoreLikeThisProps) {
@@ -213,6 +215,7 @@ export default function MoreLikeThis({
   const hasPendingSlots = visibleSlots.some((slot) => slot.status === "pending");
   const showEmptyState =
     !hasRecommendations &&
+    appendedItems.length === 0 &&
     !hasPendingSlots &&
     !showInitialSkeletons;
 
@@ -248,6 +251,15 @@ export default function MoreLikeThis({
                   />
                 );
               })}
+          {appendedItems.map((item, index) => (
+            <PosterCard
+              key={`appended-${item.external_source}-${item.type}-${item.external_id}`}
+              item={item}
+              slotIndex={visibleSlots.length + index}
+              onAdd={onAdd}
+              inverse={inverse}
+            />
+          ))}
           {trailingCard}
         </div>
       </div>

@@ -33,11 +33,11 @@ Keep two to three existing automatic “More like this” results and add the co
 
 **How to apply:** Preserve the existing automatic recommendation path and data. No community contributions does not imply an empty recommendation section. Keep the plus interaction independent of automatic loading and never label automatic picks as member submissions.
 
-For the initial version, collect suggestions privately in Supabase only; do not automatically display them or create an approval workflow.
+New community suggestions on The Hunting Wives should appear in its scrollable recommendation row immediately after a confirmed save, without an approval queue.
 
-**Why:** The user proposed submitting them to the backend and pulling them from Supabase periodically to see how it is going.
+**Why:** After trying the private pilot, the user changed direction: “let them show immediately on the hunting wives page so i can see it.”
 
-**How to apply:** Keep existing automatic picks in the public row, confirm submission without implying publication or pending approval, and preserve readable relationship records for authorized administrative inspection. Public community results and moderation tools require separate scope.
+**How to apply:** Keep the existing automatic picks and backend relationship capture. Show shared catalog media rather than contributor records. Preserve the earlier private-submission promise: old private picks require a new explicit selection under the public wording before appearing. Broader rollout or moderation tools need separate scope; production changes still need exact approval.
 
 Pilot this on The Hunting Wives only before considering other titles.
 

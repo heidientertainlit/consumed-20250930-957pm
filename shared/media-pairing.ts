@@ -1,4 +1,4 @@
-// Private contribution pilot. This never changes tracking, Top 5, DNA or ranking.
+// Hunting Wives contribution pilot. Never changes tracking, Top 5, DNA or ranking.
 export const PAIRING_PILOT = { source: "tmdb", externalId: "244447", type: "tv" } as const;
 export type PairingIdentity = { source: string; externalId: string; type: string };
 export type PairingSubmission = {
@@ -7,9 +7,20 @@ export type PairingSubmission = {
   suggested_media_type: string;
   suggested_external_source: string;
   suggested_external_id: string;
+  is_public?: boolean;
 };
+export type PairingCommunityItem = {
+  title: string;
+  type: string;
+  poster_url: string;
+  external_source: string;
+  external_id: string;
+  canonical_media_id?: string | null;
+  aliases?: PairingIdentity[];
+};
+export type PairingSnapshot = { suggestions: PairingSubmission[]; community: PairingCommunityItem[] };
 export type PairingAction = {
-  action: "list" | "submit" | "remove";
+  action: "list" | "submit" | "publish" | "remove" | "community";
   source: PairingIdentity;
   target?: PairingIdentity;
 };

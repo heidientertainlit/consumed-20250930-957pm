@@ -7,17 +7,60 @@ Only `/media/tv/tmdb/244447` opts in. Other media pages keep their existing
 recommendation slots in generator order and a “Suggest a similar title” poster card
 under “More from the Consumed Community.”
 
+## Prepared update: immediately visible community posters
+
+The requested next version appends newly published community posters after the
+two automatic slots and before the suggestion card. It is still Hunting Wives
+only. Own successful publish/removal responses include a fresh shared-media
+snapshot, so the row updates without waiting for another page load.
+
+**This update has not been applied to hosted Supabase.** It needs separate
+approval to apply only
+`supabase/migrations/20261203170000_media_pairing_public_pilot.sql`, then redeploy
+only `media-pairing-suggestions`. Do not reapply the original migration.
+
+The additive migration preserves existing private rows. A previously private
+choice becomes shared only if its owner explicitly selects it again after seeing
+the new public-submission copy. Legacy `submit` calls remain private; new clients
+use the distinct `publish` action, which fails on an older server rather than
+falsely confirming publication.
+
+The shared action requires the same authenticated human-account check as saving.
+It returns only media title, type, cover, provider identity, and verified work
+aliases/canonical identity—not submission IDs, user IDs, names, or private
+records. Raw-table RLS remains owner-only. Both new RPCs are service-only.
+
+The bounded projection examines up to the 1,000 most recent public contributions,
+returns at most 40 distinct works, and includes at most 50 verified aliases per
+work. The frontend merges by exact provider identity or verified work aliases,
+never fuzzy title matching. Removing one contribution does not remove a title
+still supported by another contributor.
+
+Publishing movie/TV titles reuses the existing cached catalog-video safety gate.
+Uncertain or failed checks cannot publish. This can add model cost and first-save
+latency on a cold function; it does not change search or the safety policy.
+Title/artwork metadata comes from server-side provider verification, never a
+client-supplied snapshot. Other media use the existing provider verification.
+
+Controlled browser checks cover immediate poster appearance, reload persistence,
+cross-media choices, known-alias dedupe against automatic cards, private legacy
+promotion, removal, own/shared read failures, unchanged other pages, generation
+placeholders, and a late initial read arriving after publication. These are not
+live signed-in save or installed-native verification.
+
 The existing generator, polling, caches and fallback remain unchanged. Showing
 two slots does **not** reduce generation work, improve its latency, or repair
 recommendation quality.
 
 The picker uses the existing media search with type filters. Selection submits
 directly; there is no reason field, follow-up, points, tracking update, DNA
-update, public poster, approval process, email, or automatic model learning.
-Successful writes get inline confirmation. Failed or unavailable requests never
-show a false success. The plus is usable while automatic picks load.
+update, approval process, email, or automatic model learning. The original
+private version creates no public poster; the prepared update above adds that
+behavior only for explicit publish actions. Successful writes get inline
+confirmation. Failed or unavailable requests never show a false success.
+The plus is usable while automatic picks load.
 
-## Hosted activation
+## Original private-pilot hosted activation
 
 The user approved applying the pilot migration and deploying only
 `media-pairing-suggestions`. Both actions were completed on the hosted project

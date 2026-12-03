@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, Check, Film, LoaderCircle, Mic, Music, Plus, Search, Tv, X, Youtube } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import MoreLikeThis, { type SimilarMediaItem } from "@/components/more-like-this";
@@ -7,7 +7,10 @@ import { useAuth } from "@/lib/auth";
 import {
   PAIRING_PILOT,
   pairingTarget,
+  requestPairingCommunity,
   requestPairingSuggestions,
+  requestPairingUpdate,
+  type PairingCommunityItem,
   type PairingIdentity,
   type PairingSubmission,
 } from "@/lib/media-pairing-suggestions";
@@ -53,6 +56,63 @@ function targetOfSubmission(item: PairingSubmission): PairingIdentity {
     externalId: item.suggested_external_id,
     type: item.suggested_media_type,
   });
+}
+
+function identityKey(value: PairingIdentity): string {
+  const target = pairingTarget(value);
+  return `${target.source}:${target.type}:${target.externalId}`;
+}
+
+function identityKeyFromMedia(item: SimilarMediaItem): string | null {
+  try {
+    return identityKey({ source: item.external_source, externalId: item.external_id, type: item.type });
+  } catch {
+    return null;
+  }
+}
+
+function communityIdentityKeys(item: PairingCommunityItem): string[] {
+  const keys: string[] = [];
+  try {
+    keys.push(identityKey({
+      source: item.external_source,
+      externalId: item.external_id,
+      type: item.type,
+    }));
+  } catch { /* Items without a supported catalog identity remain displayable. */ }
+  for (const alias of item.aliases || []) {
+    try {
+      keys.push(identityKey(alias));
+    } catch { /* Ignore malformed aliases; never fall back to title matching. */ }
+  }
+  if (item.canonical_media_id) keys.push(`canonical:${item.canonical_media_id}`);
+  return [...new Set(keys)];
+}
+
+function mergeCommunityCards(
+  automaticSlots: Array<{ key: string; status: "pending" | "ready" | "unavailable"; item?: SimilarMediaItem }>,
+  community: PairingCommunityItem[],
+): SimilarMediaItem[] {
+  const seen = new Set<string>();
+  for (const slot of automaticSlots) {
+    if (slot.status !== "ready" || !slot.item) continue;
+    const key = identityKeyFromMedia(slot.item);
+    if (key) seen.add(key);
+  }
+  const cards: SimilarMediaItem[] = [];
+  for (const item of community) {
+    const keys = communityIdentityKeys(item);
+    if (keys.some((key) => seen.has(key))) continue;
+    keys.forEach((key) => seen.add(key));
+    cards.push({
+      title: item.title,
+      type: item.type,
+      poster_url: item.poster_url || "",
+      external_source: item.external_source,
+      external_id: item.external_id,
+    });
+  }
+  return cards;
 }
 
 function PosterGlyph({ type }: { type: string }) {
@@ -108,11 +168,16 @@ export function CommunityMediaPilot({
   const [submissions, setSubmissions] = useState<PairingSubmission[]>([]);
   const [listLoading, setListLoading] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
+  const [community, setCommunity] = useState<PairingCommunityItem[]>([]);
+  const [communityLoading, setCommunityLoading] = useState(false);
+  const [communityError, setCommunityError] = useState<string | null>(null);
+  const [communityRetry, setCommunityRetry] = useState(0);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [listRetry, setListRetry] = useState(0);
   const epoch = useRef(0);
+  const communityEpoch = useRef(0);
   const alive = useRef(true);
   const accountKey = session?.user?.id || "";
   const sourceKey = `${accountKey}:${PAIRING_PILOT.source}:${PAIRING_PILOT.type}:${PAIRING_PILOT.externalId}`;
@@ -127,15 +192,38 @@ export function CommunityMediaPilot({
 
   useEffect(() => {
     epoch.current += 1;
+    communityEpoch.current += 1;
     setOpen(false);
     setQuery("");
     setResults([]);
+    setSearching(false);
     setSubmissions([]);
+    setListLoading(false);
+    setCommunity([]);
+    setCommunityLoading(false);
+    setCommunityError(null);
     setListError(null);
     setFeedback(null);
     setActionError(null);
     setPendingId(null);
   }, [sourceKey]);
+
+  useEffect(() => {
+    const requestEpoch = ++communityEpoch.current;
+    let active = true;
+    setCommunityLoading(true);
+    setCommunityError(null);
+    void requestPairingCommunity().then((items) => {
+      if (active && alive.current && communityEpoch.current === requestEpoch) setCommunity(items);
+    }).catch((error: unknown) => {
+      if (active && alive.current && communityEpoch.current === requestEpoch) {
+        setCommunityError(errorMessage(error));
+      }
+    }).finally(() => {
+      if (active && alive.current && communityEpoch.current === requestEpoch) setCommunityLoading(false);
+    });
+    return () => { active = false; };
+  }, [sourceKey, communityRetry]);
 
   useEffect(() => {
     if (!open) return;
@@ -221,6 +309,19 @@ export function CommunityMediaPilot({
     setOpen(nextOpen);
   };
 
+  const reloadCommunity = () => {
+    const requestEpoch = ++communityEpoch.current;
+    setCommunityLoading(true);
+    setCommunityError(null);
+    void requestPairingCommunity().then((items) => {
+      if (alive.current && communityEpoch.current === requestEpoch) setCommunity(items);
+    }).catch((error: unknown) => {
+      if (alive.current && communityEpoch.current === requestEpoch) setCommunityError(errorMessage(error));
+    }).finally(() => {
+      if (alive.current && communityEpoch.current === requestEpoch) setCommunityLoading(false);
+    });
+  };
+
   const submitResult = async (result: SearchResult) => {
     setActionError(null);
     setFeedback(null);
@@ -234,14 +335,23 @@ export function CommunityMediaPilot({
     }
     const identityKey = `${target.source}:${target.type}:${target.externalId}`;
     setPendingId(identityKey);
+    const communityRequest = ++communityEpoch.current;
+    setCommunityLoading(false);
     try {
-      const updated = await requestPairingSuggestions({ action: "submit", source: PAIRING_PILOT, target });
+      const snapshot = await requestPairingUpdate({ action: "publish", source: PAIRING_PILOT, target });
       if (alive.current && epoch.current === requestEpoch) {
-        setSubmissions(updated);
-        setFeedback("Suggestion submitted");
+        if (communityEpoch.current === communityRequest) {
+          setSubmissions(snapshot.suggestions);
+          setCommunity(snapshot.community);
+          setCommunityError(null);
+          setFeedback("Published to the community");
+        }
       }
     } catch (error) {
-      if (alive.current && epoch.current === requestEpoch) setActionError(errorMessage(error));
+      if (alive.current && epoch.current === requestEpoch) {
+        setActionError(errorMessage(error));
+        if (communityEpoch.current === communityRequest) reloadCommunity();
+      }
     } finally {
       if (alive.current && epoch.current === requestEpoch) setPendingId(null);
     }
@@ -252,33 +362,49 @@ export function CommunityMediaPilot({
     setFeedback(null);
     const requestEpoch = epoch.current;
     setPendingId(item.id);
+    const communityRequest = ++communityEpoch.current;
+    setCommunityLoading(false);
     try {
       const target = targetOfSubmission(item);
-      const updated = await requestPairingSuggestions({ action: "remove", source: PAIRING_PILOT, target });
+      const snapshot = await requestPairingUpdate({ action: "remove", source: PAIRING_PILOT, target });
       if (alive.current && epoch.current === requestEpoch) {
-        setSubmissions(updated);
-        setFeedback("Your suggestion was removed");
+        if (communityEpoch.current === communityRequest) {
+          setSubmissions(snapshot.suggestions);
+          setCommunity(snapshot.community);
+          setCommunityError(null);
+          setFeedback("Your suggestion was removed");
+        }
       }
     } catch (error) {
-      if (alive.current && epoch.current === requestEpoch) setActionError(errorMessage(error));
+      if (alive.current && epoch.current === requestEpoch) {
+        setActionError(errorMessage(error));
+        if (communityEpoch.current === communityRequest) reloadCommunity();
+      }
     } finally {
       if (alive.current && epoch.current === requestEpoch) setPendingId(null);
     }
   };
 
-  const ownedIdentities = new Set(submissions.map((item) => {
+  const sharedIdentities = new Set(submissions.filter((item) => item.is_public === true).map((item) => {
     try {
-      const target = targetOfSubmission(item);
-      return `${target.source}:${target.type}:${target.externalId}`;
+      return identityKey(targetOfSubmission(item));
     } catch {
       return "";
     }
   }));
+  const automaticSlots = useMemo(
+    () => slots.filter((slot) => slot.status !== "unavailable").slice(0, 2),
+    [slots],
+  );
+  const communityCards = useMemo(
+    () => mergeCommunityCards(automaticSlots, community),
+    [automaticSlots, community],
+  );
 
   return (
     <>
       <MoreLikeThis
-        slots={slots}
+        slots={automaticSlots}
         isGenerating={isGenerating}
         hasError={hasError}
         onAdd={onAdd}
@@ -286,15 +412,29 @@ export function CommunityMediaPilot({
         appearance="inverse"
         heading="More from the Consumed Community"
         slotLimit={2}
+        appendedItems={communityCards}
         trailingCard={<SuggestionCard onClick={() => changeOpen(true)} />}
       />
+      {communityError && (
+        <div role="alert" className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-rose-200/20 bg-rose-200/[0.06] px-3 py-2 text-xs text-violet-100">
+          <span>Community posters couldn’t load. Your recommendations are still here.</span>
+          <button
+            type="button"
+            onClick={() => setCommunityRetry((value) => value + 1)}
+            className="min-h-8 font-semibold text-violet-200 underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+      {communityLoading && <span className="sr-only" aria-live="polite">Loading community posters</span>}
       <Dialog open={open} onOpenChange={changeOpen}>
         <DialogContent className="flex max-h-[min(88dvh,760px)] flex-col gap-0 overflow-hidden rounded-2xl border-violet-200/20 bg-[#21183a] p-0 text-violet-50 shadow-2xl [&>button]:text-violet-200 [&>button:hover]:bg-violet-200/10">
           <DialogHeader className="shrink-0 border-b border-violet-200/15 px-5 pb-4 pr-12 pt-5 text-left">
-            <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-violet-300">Community picks · private</p>
+            <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-violet-300">Community picks · public</p>
             <DialogTitle className="mt-1 text-xl font-semibold text-white">Suggest a similar title</DialogTitle>
             <DialogDescription className="text-xs leading-relaxed text-violet-200/75">
-              Your suggestion is sent privately to the Consumed team. It won’t appear in this row.
+              New suggestions you publish appear on this page for other members. Your name isn’t shown. Older private picks stay private unless you select them again.
             </DialogDescription>
           </DialogHeader>
           <div className="flex min-h-0 flex-1 flex-col px-5 pb-5 pt-4">
@@ -338,28 +478,35 @@ export function CommunityMediaPilot({
                 </div>
               )}
               {!listLoading && !listError && submissions.length > 0 && (
-                <section className="mb-4" aria-label="Your private suggestions">
-                  <h3 className="mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-violet-300">Your private picks</h3>
-                  <ul className="space-y-1">
-                    {submissions.map((item) => (
-                      <li key={item.id} className="flex min-h-12 items-center gap-3 rounded-xl bg-violet-100/[0.07] px-3 py-2">
-                        <span className="flex h-8 w-6 shrink-0 items-center justify-center rounded bg-violet-200/10 text-violet-200"><PosterGlyph type={item.suggested_media_type} /></span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-xs font-medium text-violet-50">{item.suggested_title}</span>
-                          <span className="block text-[10px] text-violet-300/70">{item.suggested_media_type}</span>
-                        </span>
-                        <button
-                          type="button"
-                          disabled={!!pendingId}
-                          aria-label={`Remove your suggestion ${item.suggested_title}`}
-                          onClick={() => void removeSubmission(item)}
-                          className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg text-violet-300 hover:bg-violet-200/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 disabled:opacity-45"
-                        >
-                          {pendingId === item.id ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <X className="h-4 w-4" aria-hidden="true" />}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
+                <section className="mb-4 space-y-3" aria-label="Your community picks">
+                  {([
+                    { label: "Already shared", items: submissions.filter((item) => item.is_public === true) },
+                    { label: "Previously private", items: submissions.filter((item) => item.is_public !== true) },
+                  ]).map(({ label, items }) => items.length > 0 && (
+                    <div key={label}>
+                      <h3 className="mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-violet-300">{label}</h3>
+                      <ul className="space-y-1">
+                        {items.map((item) => (
+                          <li key={item.id} className="flex min-h-12 items-center gap-3 rounded-xl bg-violet-100/[0.07] px-3 py-2">
+                            <span className="flex h-8 w-6 shrink-0 items-center justify-center rounded bg-violet-200/10 text-violet-200"><PosterGlyph type={item.suggested_media_type} /></span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-xs font-medium text-violet-50">{item.suggested_title}</span>
+                              <span className="block text-[10px] text-violet-300/70">{item.suggested_media_type}</span>
+                            </span>
+                            <button
+                              type="button"
+                              disabled={!!pendingId}
+                              aria-label={`Remove your suggestion ${item.suggested_title}`}
+                              onClick={() => void removeSubmission(item)}
+                              className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg text-violet-300 hover:bg-violet-200/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 disabled:opacity-45"
+                            >
+                              {pendingId === item.id ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <X className="h-4 w-4" aria-hidden="true" />}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
                 </section>
               )}
               {searching && (
@@ -379,15 +526,15 @@ export function CommunityMediaPilot({
                       const target = resultIdentity(result);
                       identity = `${target.source}:${target.type}:${target.externalId}`;
                     } catch { /* Unsupported provider results stay visible but cannot be submitted. */ }
-                    const own = !!identity && ownedIdentities.has(identity);
+                    const alreadyShared = !!identity && sharedIdentities.has(identity);
                     const image = result.poster_url || result.image_url || result.image;
                     return (
                       <li key={`${identity || "result"}:${index}`}>
                         <button
                           type="button"
-                          disabled={!identity || !!pendingId || listLoading || !!listError || own}
+                          disabled={!identity || !!pendingId || listLoading || !!listError || alreadyShared}
                           onClick={() => void submitResult(result)}
-                          aria-label={own ? `${title}, already in your suggestions` : `Suggest ${title}`}
+                          aria-label={alreadyShared ? `${title}, already shared` : `Publish ${title} to the community`}
                           className="flex min-h-[80px] w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-violet-100/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           {image ? <img src={image} alt="" onError={(event) => { event.currentTarget.style.visibility = "hidden"; }} className="h-[64px] w-[43px] shrink-0 rounded-md object-cover" /> : <span className="flex h-[64px] w-[43px] shrink-0 items-center justify-center rounded-md bg-violet-100/10 text-violet-300"><PosterGlyph type={result.type || result.media_type || ""} /></span>}
@@ -396,8 +543,8 @@ export function CommunityMediaPilot({
                             <span className="mt-1 block truncate text-xs text-violet-200/60">{result.creator || result.media_subtype || result.type || result.media_type || "Title"}</span>
                           </span>
                           <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-violet-200">
-                            {pendingId === identity ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : own ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Plus className="h-3.5 w-3.5" aria-hidden="true" />}
-                            {own ? "Added" : pendingId === identity ? "Sending…" : "Suggest"}
+                            {pendingId === identity ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : alreadyShared ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Plus className="h-3.5 w-3.5" aria-hidden="true" />}
+                            {alreadyShared ? "Shared" : pendingId === identity ? "Publishing…" : "Publish"}
                           </span>
                         </button>
                       </li>
