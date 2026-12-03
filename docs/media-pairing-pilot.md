@@ -17,7 +17,23 @@ update, public poster, approval process, email, or automatic model learning.
 Successful writes get inline confirmation. Failed or unavailable requests never
 show a false success. The plus is usable while automatic picks load.
 
-## Prepared hosted changes — not automatically applied
+## Hosted activation
+
+The user approved applying the pilot migration and deploying only
+`media-pairing-suggestions`. Both actions were completed on the hosted project
+`mahpgcogwpawvviapqza`.
+
+Post-deployment checks confirmed the function is active, all 186 pre-existing
+functions remained unchanged, both new tables have RLS enabled, the owner-read
+policy is present, client writes and direct RPC calls are denied, and the hosted
+RPC source matches the approved migration. Requests without a valid session
+return HTTP 401. No test contribution was inserted; a real signed-in save has
+not been verified.
+
+The frontend changes remain local for the user's normal manual Git release.
+The pilot is not expanded to any other media page.
+
+## Release scope — never automatically applied
 
 1. Apply **only** `supabase/migrations/20261203150000_media_pairing_hunting_wives_pilot.sql`
    after separate approval. It creates:

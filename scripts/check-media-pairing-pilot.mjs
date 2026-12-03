@@ -96,6 +96,8 @@ try {
     await page.getByRole("heading", { name: "From the Consumed Community" }).waitFor();
     assert.equal(await page.locator('[data-testid^="similar-media-"]').filter({ has: page.locator('a') }).count(), 2);
     await page.getByTestId("community-suggest-title").waitFor({ state: "visible" });
+    assert.equal(await page.getByRole("button", { name: "Suggest a similar title", exact: true }).count(), 1);
+    assert.equal(await page.getByText("Automatic pick", { exact: true }).count(), 0);
     const plus = await page.getByTestId("community-suggest-title").boundingBox();
     assert.ok(plus.x >= 0 && plus.x + plus.width <= width, "Plus remains visible on mobile");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);

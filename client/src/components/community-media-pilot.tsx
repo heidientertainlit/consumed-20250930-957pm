@@ -71,7 +71,7 @@ function SuggestionCard({ onClick }: { onClick: () => void }) {
       type="button"
       onClick={onClick}
       data-testid="community-suggest-title"
-      aria-label="Suggest a title"
+      aria-label="Suggest a similar title"
       className="group w-[5.25rem] shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 focus-visible:ring-offset-2 focus-visible:ring-offset-[#21183a]"
     >
       <span className="mb-1.5 flex aspect-[2/3] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-violet-300/55 bg-violet-300/[0.08] text-violet-200 transition-colors group-hover:bg-violet-300/[0.15]">
@@ -80,7 +80,7 @@ function SuggestionCard({ onClick }: { onClick: () => void }) {
         </span>
         <span className="px-1 text-center text-[9px] font-medium uppercase tracking-[0.12em]">Your pick</span>
       </span>
-      <span className="block text-xs font-medium leading-4 text-white">Suggest a title</span>
+      <span className="block text-xs font-medium leading-4 text-white">Suggest a similar title</span>
     </button>
   );
 }
@@ -286,14 +286,13 @@ export function CommunityMediaPilot({
         appearance="inverse"
         heading="From the Consumed Community"
         slotLimit={2}
-        automaticLabel="Automatic pick"
         trailingCard={<SuggestionCard onClick={() => changeOpen(true)} />}
       />
       <Dialog open={open} onOpenChange={changeOpen}>
         <DialogContent className="flex max-h-[min(88dvh,760px)] flex-col gap-0 overflow-hidden rounded-2xl border-violet-200/20 bg-[#21183a] p-0 text-violet-50 shadow-2xl [&>button]:text-violet-200 [&>button:hover]:bg-violet-200/10">
           <DialogHeader className="shrink-0 border-b border-violet-200/15 px-5 pb-4 pr-12 pt-5 text-left">
             <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-violet-300">Community picks · private</p>
-            <DialogTitle className="mt-1 text-xl font-semibold text-white">Suggest a title</DialogTitle>
+            <DialogTitle className="mt-1 text-xl font-semibold text-white">Suggest a similar title</DialogTitle>
             <DialogDescription className="text-xs leading-relaxed text-violet-200/75">
               Your suggestion is sent privately to the Consumed team. It won’t appear in this row.
             </DialogDescription>
