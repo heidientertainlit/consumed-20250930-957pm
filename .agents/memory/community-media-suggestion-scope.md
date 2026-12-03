@@ -1,0 +1,22 @@
+---
+name: Community media suggestion scope
+description: User requirements for the proposed media-detail contribution experience and its data value.
+---
+
+Reuse Top 5 only as a UX reference: empty poster-shaped plus slot, search, selection, and filled poster. This is not a Top 5 save or a change to personal favorites.
+
+**Why:** The user explicitly corrected conflating the UX reference with Top 5 functionality or storage.
+
+**How to apply:** Keep contribution semantics separate from personal Top 5s.
+
+Capturing the source-to-suggested-title relationship on the backend is a core requirement, not a possible later benefit.
+
+**Why:** The user said the captured similarities “would be gold for us.”
+
+**How to apply:** Preserve attributable catalog identities and distinguish a contributed connection from an inferred reason for it.
+
+Do not ask “What makes it a good match?” or add an explanation follow-up.
+
+**Why:** The user said it is too much work for the user.
+
+**How to apply:** The search-and-select contribution must not require or prompt for a reason. Discussion and a requested implementation plan do not authorize implementation or production activation.

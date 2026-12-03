@@ -112,3 +112,4 @@
 - [Safety release workflow](safety-release-workflow.md) — preserve Replit → GitHub → Vercel and automatic releases; no extra manual routine; prove replacement gates before removing build checks.
 - [Book description scope](book-description-correction-scope.md) — The Bodyguard synopsis correction is book-specific; do not generalize it to all non-English books or change saved identity.
 - [Trending conversation intent](trending-conversation-intent.md) — emphasize the original opening, not a later reply; keep posting as one field rather than title plus body.
+- [Community media suggestions](community-media-suggestion-scope.md) — Top 5 UX only; backend title relationships are core; no explanation follow-up.
