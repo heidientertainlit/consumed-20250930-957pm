@@ -80,7 +80,7 @@ function SuggestionCard({ onClick }: { onClick: () => void }) {
         </span>
         <span className="px-1 text-center text-[9px] font-medium uppercase tracking-[0.12em]">Your pick</span>
       </span>
-      <span className="block text-xs font-medium leading-4 text-white">Suggest a similar title</span>
+      <span className="block text-center text-xs font-medium leading-4 text-white">Suggest a similar title</span>
     </button>
   );
 }
@@ -284,7 +284,7 @@ export function CommunityMediaPilot({
         onAdd={onAdd}
         onInteraction={onInteraction}
         appearance="inverse"
-        heading="From the Consumed Community"
+        heading="More from the Consumed Community"
         slotLimit={2}
         trailingCard={<SuggestionCard onClick={() => changeOpen(true)} />}
       />

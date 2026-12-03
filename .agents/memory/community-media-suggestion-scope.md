@@ -21,9 +21,9 @@ Do not ask “What makes it a good match?” or add an explanation follow-up.
 
 **How to apply:** The search-and-select contribution must not require or prompt for a reason. Discussion and a requested implementation plan do not authorize implementation or production activation.
 
-Use the exact section heading “From the Consumed Community.”
+Use the exact section heading “More from the Consumed Community.”
 
-**Why:** The user explicitly replaced “Recommended by the community” with this wording.
+**Why:** The user explicitly requested this wording, replacing the earlier “From the Consumed Community.”
 
 **How to apply:** Preserve this heading when implementing or revising the proposed section.
 

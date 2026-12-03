@@ -93,7 +93,7 @@ try {
     rows = []; operations = []; failList = false; failSave = false;
     await page.setViewportSize({ width, height: 844 });
     await page.goto("http://127.0.0.1:8099/media/tv/tmdb/244447");
-    await page.getByRole("heading", { name: "From the Consumed Community" }).waitFor();
+    await page.getByRole("heading", { name: "More from the Consumed Community" }).waitFor();
     assert.equal(await page.locator('[data-testid^="similar-media-"]').filter({ has: page.locator('a') }).count(), 2);
     await page.getByTestId("community-suggest-title").waitFor({ state: "visible" });
     assert.equal(await page.getByRole("button", { name: "Suggest a similar title", exact: true }).count(), 1);

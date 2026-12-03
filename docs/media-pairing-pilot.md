@@ -4,8 +4,8 @@
 
 Only `/media/tv/tmdb/244447` opts in. Other media pages keep their existing
 “More like this” experience. The pilot shows the first two available automatic
-recommendation slots in generator order and a “Suggest a title” poster card
-under “From the Consumed Community.”
+recommendation slots in generator order and a “Suggest a similar title” poster card
+under “More from the Consumed Community.”
 
 The existing generator, polling, caches and fallback remain unchanged. Showing
 two slots does **not** reduce generation work, improve its latency, or repair
