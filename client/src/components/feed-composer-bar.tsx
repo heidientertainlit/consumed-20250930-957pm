@@ -1162,7 +1162,7 @@ export default function FeedComposerBar({
                     <Upload size={19} />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-base font-semibold leading-5 text-[#302b37]">Import your lists</span>
+                    <span className="block text-base font-semibold leading-5 text-[#302b37]">Import your media</span>
                     <span className="mt-1 block text-sm leading-5 text-[#817b84]">Bring your entertainment with you.</span>
                   </span>
                   <ChevronRight size={20} className="shrink-0 text-[#817b84]" />
