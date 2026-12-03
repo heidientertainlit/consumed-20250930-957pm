@@ -38,3 +38,9 @@ For the initial version, collect suggestions privately in Supabase only; do not 
 **Why:** The user proposed submitting them to the backend and pulling them from Supabase periodically to see how it is going.
 
 **How to apply:** Keep existing automatic picks in the public row, confirm submission without implying publication or pending approval, and preserve readable relationship records for authorized administrative inspection. Public community results and moderation tools require separate scope.
+
+Pilot this on The Hunting Wives only before considering other titles.
+
+**Why:** The user said to try it on Hunting Wives first and expand only if it works.
+
+**How to apply:** Gate the experience by exact TV/TMDB identity `244447`, not by fuzzy title matching. Keep every other media page unchanged; neither local pilot approval nor a hosted-save approval authorizes broader rollout.

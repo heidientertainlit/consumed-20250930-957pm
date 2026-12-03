@@ -44,7 +44,9 @@ import { isTerminalListConversationPilot } from "@/lib/media-conversation-pilot"
 import { supabase } from "@/lib/supabase";
 import MediaPlayTab from "@/components/media-play-tab";
 import MoreLikeThis, { type SimilarMediaItem } from "@/components/more-like-this";
+import CommunityMediaPilot from "@/components/community-media-pilot";
 import { useSimilarMedia } from "@/hooks/use-similar-media";
+import { isPairingPilot } from "@/lib/media-pairing-suggestions";
 import { useBlockedUsers } from "@/hooks/use-blocked-users";
 import { apiRequest } from "@/lib/queryClient";
 import {
@@ -2074,10 +2076,21 @@ export default function MediaDetail() {
             </div>
           )}
 
-          {session?.access_token && <MoreLikeThis {...similarMediaState} appearance="inverse" onAdd={(item) => {
-            setRecommendationToAdd(item);
-            setIsListSheetOpen(true);
-          }} />}
+          {session?.access_token && (isPairingPilot({
+            source: params?.source || "",
+            externalId: params?.id || "",
+            type: params?.type || "",
+          }) ? (
+            <CommunityMediaPilot {...similarMediaState} onAdd={(item) => {
+              setRecommendationToAdd(item);
+              setIsListSheetOpen(true);
+            }} />
+          ) : (
+            <MoreLikeThis {...similarMediaState} appearance="inverse" onAdd={(item) => {
+              setRecommendationToAdd(item);
+              setIsListSheetOpen(true);
+            }} />
+          ))}
 
           {/* Stat row — hidden for now until there's more engagement (flip false → true to restore) */}
           {false && (

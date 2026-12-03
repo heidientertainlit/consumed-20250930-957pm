@@ -1,4 +1,5 @@
 import { BookOpen, Film, Mic, Music, Plus, Tv, Youtube } from "lucide-react";
+import type { ReactNode } from "react";
 import { Link } from "wouter";
 
 export type SimilarMediaItem = {
@@ -22,6 +23,10 @@ type MoreLikeThisProps = {
   onAdd?: (item: SimilarMediaItem) => void;
   onInteraction?: () => void;
   appearance?: "default" | "inverse";
+  heading?: string;
+  slotLimit?: number;
+  trailingCard?: ReactNode;
+  automaticLabel?: string;
 };
 
 function getMediaType(type: string): {
@@ -75,11 +80,13 @@ function PosterCard({
   slotIndex,
   onAdd,
   inverse,
+  automaticLabel,
 }: {
   item: SimilarMediaItem;
   slotIndex: number;
   onAdd?: (item: SimilarMediaItem) => void;
   inverse: boolean;
+  automaticLabel?: string;
 }) {
   const isVerified =
     Boolean(item.title.trim()) &&
@@ -160,6 +167,11 @@ function PosterCard({
         aria-label={`View ${item.title}`}
       >
         {title}
+        {automaticLabel ? (
+          <span className={`mt-1 block text-[9px] font-medium uppercase tracking-[0.12em] ${inverse ? "text-violet-300" : "text-purple-600"}`}>
+            {automaticLabel}
+          </span>
+        ) : null}
       </Link>
     </div>
   );
@@ -186,23 +198,28 @@ export default function MoreLikeThis({
   onAdd,
   onInteraction,
   appearance = "default",
+  heading = "More like this",
+  slotLimit,
+  trailingCard,
+  automaticLabel,
 }: MoreLikeThisProps) {
   const inverse = appearance === "inverse";
-  const hasAvailableSlots = slots.some((slot) => slot.status !== "unavailable");
+  const visibleSlots = slotLimit === undefined ? slots : slots.filter(slot => slot.status !== "unavailable").slice(0, slotLimit);
+  const hasAvailableSlots = visibleSlots.some((slot) => slot.status !== "unavailable");
   const showInitialSkeletons = isGenerating && !hasAvailableSlots;
-  const hasRecommendations = slots.some(
-    (slot) => slot.status === "ready" && slot.item,
+  const hasRecommendations = visibleSlots.some(
+    slot => slot.status === "ready" && slot.item,
   );
-  const hasPendingSlots = slots.some((slot) => slot.status === "pending");
+  const hasPendingSlots = visibleSlots.some((slot) => slot.status === "pending");
   const showEmptyState =
     !hasRecommendations &&
     !hasPendingSlots &&
     !showInitialSkeletons;
 
   return (
-    <section className="min-w-0 mb-5" aria-label="More like this" data-testid="more-like-this"
+    <section className="min-w-0 mb-5" aria-label={heading} data-testid="more-like-this"
       onPointerDownCapture={onInteraction} onKeyDownCapture={onInteraction}>
-      <h2 className={`mb-3 text-sm font-bold ${inverse ? "text-violet-100" : "text-violet-950"}`}>More like this</h2>
+      <h2 className={`mb-3 text-sm font-bold ${inverse ? "text-violet-100" : "text-violet-950"}`}>{heading}</h2>
       <div
         className="-mx-4 overflow-x-auto overscroll-x-contain px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         data-testid="more-like-this-scroll"
@@ -211,10 +228,10 @@ export default function MoreLikeThis({
       >
         <div className="flex w-max items-start gap-3">
           {showInitialSkeletons
-            ? Array.from({ length: 4 }, (_, index) => (
+            ? Array.from({ length: slotLimit ?? 4 }, (_, index) => (
                 <PendingPoster key={`initial-${index}`} slotIndex={index} />
               ))
-            : slots.map((slot, index) => {
+            : visibleSlots.map((slot, index) => {
                 if (slot.status === "unavailable") return null;
                 if (slot.status === "pending") {
                   return <PendingPoster key={slot.key} slotIndex={index} />;
@@ -227,9 +244,11 @@ export default function MoreLikeThis({
                     slotIndex={index}
                     onAdd={onAdd}
                     inverse={inverse}
+                    automaticLabel={automaticLabel}
                   />
                 );
               })}
+          {trailingCard}
         </div>
       </div>
 

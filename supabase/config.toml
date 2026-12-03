@@ -21,3 +21,8 @@ verify_jwt = false
 # Consumer endpoint validates the session and human account before cache/model work.
 [functions.media-similarity]
 verify_jwt = false
+
+# Private Hunting Wives contribution pilot; session and human-account checks
+# run inside the handler before any reads, provider validation or writes.
+[functions.media-pairing-suggestions]
+verify_jwt = false
