@@ -32,3 +32,9 @@ Keep two to three existing automatic “More like this” results and add the co
 **Why:** The user corrected the replacement-only plan: “we don't need to dleet what we already have.”
 
 **How to apply:** Preserve the existing automatic recommendation path and data. No community contributions does not imply an empty recommendation section. Keep the plus interaction independent of automatic loading and never label automatic picks as member submissions.
+
+For the initial version, collect suggestions privately in Supabase only; do not automatically display them or create an approval workflow.
+
+**Why:** The user proposed submitting them to the backend and pulling them from Supabase periodically to see how it is going.
+
+**How to apply:** Keep existing automatic picks in the public row, confirm submission without implying publication or pending approval, and preserve readable relationship records for authorized administrative inspection. Public community results and moderation tools require separate scope.
