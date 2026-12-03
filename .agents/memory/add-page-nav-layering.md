@@ -1,6 +1,6 @@
 ---
 name: /add page composer & nav layering
-description: Add-page navigation layering, return behavior, and purple header through search and media filters.
+description: Add-page navigation layering, return behavior, and reference-led light search and import layout.
 ---
 
 The `/add` page renders `FeedComposerBar` in `pageMode`, which mounts its content via `createPortal` to `document.body` inside a `fixed inset-0 z-[99999]` div. Inside that portal the browse/search layer is at inline `zIndex:1` and the series bulk-add sheet at `zIndex:20`.
@@ -45,8 +45,8 @@ Retain normal direct-Add behavior and the
 existing shared app bar. The user does not want an extra Back to Now button on
 the Add page; use the existing bottom navigation and browser/device Back instead.
 
-**Rule:** Keep the Add page's purple header through the heading, search input, and media-type filters; the import and content area below stays light.
+**Rule:** Keep the shared purple app bar, with a light heading/search/filter area below, an outlined search field, and purple/lavender filter pills.
 
-**Why:** After trying a continuous light background, the user explicitly requested restoring the purple header and confirmed it should extend through the filters.
+**Why:** The user's latest reference replaces the extended purple search header with a light layout; they explicitly require retaining their headline and media-filter helper wording.
 
-**How to apply:** Treat this as an Add-page presentation boundary, not a global composer theme. Preserve existing non-page composer appearance and search behavior. “Let's add to the list.” should match the Now/Chatter “Comfort Rewatcher” heading size, not the earlier People heading reference. Keep the import action understated and right-aligned, labeled “Import your lists.”
+**How to apply:** Treat this as an Add-page presentation boundary, not a global composer theme. Preserve existing non-page composer appearance and search behavior. Keep “Let's add to the list.” and “Narrow by media type for better results” unchanged. Place the helper below the filters and use the reference's divided import row with icon tile, subtitle and chevron. Retain the Now/Chatter heading size unless requested otherwise.

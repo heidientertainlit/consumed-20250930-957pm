@@ -1086,15 +1086,15 @@ export default function FeedComposerBar({
               )}
 
               <div
-                className={pageMode ? "pb-6" : "contents"}
-                style={pageMode ? { background: 'linear-gradient(to right, #0a0a0f 0%, #12121f 50%, #2d1f4e 100%)' } : undefined}
+                className={pageMode ? "pb-0" : "contents"}
+                style={pageMode ? { background: '#fbf8f5' } : undefined}
               >
 
               {/* Big headline */}
               <div className="px-5 pt-4 pb-5">
                 <h2
                   className={pageMode
-                    ? "text-2xl sm:text-[28px] leading-[1.12] tracking-[-.02em] text-white"
+                    ? "text-2xl sm:text-[28px] leading-[1.12] tracking-[-.02em] text-[#272331]"
                     : "whitespace-nowrap text-[clamp(1.25rem,7.5vw,2.5rem)] font-extrabold tracking-[-.04em] leading-tight text-white"}
                   style={pageMode ? { fontFamily: "Poppins, sans-serif", fontWeight: 600 } : undefined}
                 >
@@ -1104,56 +1104,65 @@ export default function FeedComposerBar({
 
               {/* Search bar */}
               <div className={`px-4 ${pageMode ? "pb-2" : "pb-4"}`}>
-                <div className="flex items-center gap-2 rounded-2xl px-4 py-3.5" style={{ background: 'rgba(255,255,255,0.1)' }}>
-                  <Search size={16} className="flex-shrink-0 text-white/50" />
+                <div
+                  className={`flex items-center gap-2 rounded-2xl px-4 ${pageMode ? "py-4 border border-[#e6e1e4] bg-white" : "py-3.5"}`}
+                  style={pageMode ? undefined : { background: 'rgba(255,255,255,0.1)' }}
+                >
+                  <Search size={16} className={`flex-shrink-0 ${pageMode ? "text-[#716b78]" : "text-white/50"}`} />
                   <input
                     ref={searchInputRef}
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
                     placeholder="Search movies, shows, books…"
-                    className="flex-1 text-sm bg-transparent outline-none text-white placeholder:text-white/40"
+                    className={`flex-1 text-sm bg-transparent outline-none ${pageMode ? "text-[#302b37] placeholder:text-[#88828b]" : "text-white placeholder:text-white/40"}`}
                   />
                   {searchQuery && (
                     isSearching
-                      ? <Loader2 size={14} className="text-white/40 animate-spin flex-shrink-0" />
-                      : <button onClick={() => { setSearchQuery(""); setSearchResults([]); }}><X size={14} className="text-white/40" /></button>
+                      ? <Loader2 size={14} className={`${pageMode ? "text-[#88828b]" : "text-white/40"} animate-spin flex-shrink-0`} />
+                      : <button onClick={() => { setSearchQuery(""); setSearchResults([]); }}><X size={14} className={pageMode ? "text-[#716b78]" : "text-white/40"} /></button>
                   )}
                 </div>
               </div>
 
               {/* Filter pills */}
-              {pageMode && (
-                <p className="pl-6 pr-4 pb-2 text-[11px] font-light tracking-normal text-white/80">Narrow by media type for better results</p>
-              )}
               <div className={`flex gap-2 px-4 ${pageMode ? "pb-0" : "pb-5"} overflow-x-auto`} style={{ scrollbarWidth: 'none' }}>
                 {MEDIA_FILTERS.map(f => (
                   <button key={f.id} onClick={() => setMediaFilter(f.id)}
                     className={`flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
                       mediaFilter === f.id
-                        ? (pageMode ? "text-purple-300" : "text-purple-400")
-                        : "text-white/60"
+                        ? (pageMode ? "text-white" : "text-purple-400")
+                        : (pageMode ? "text-[#514b5c]" : "text-white/60")
                     }`}
                     style={mediaFilter === f.id
-                      ? { background: 'rgba(40,40,48,0.9)' }
-                      : { background: 'rgba(255,255,255,0.08)' }}
+                      ? { background: pageMode ? '#71378f' : 'rgba(40,40,48,0.9)' }
+                      : { background: pageMode ? '#eee9f2' : 'rgba(255,255,255,0.08)' }}
                   >
                     {f.label}
                   </button>
                 ))}
               </div>
+              {pageMode && (
+                <p className="px-6 pt-3 pb-5 text-sm leading-5 text-[#817b84]">Narrow by media type for better results</p>
+              )}
               </div>
 
               {/* ── Content area (white sheet in pageMode) ── */}
-              <div className={pageMode ? `bg-[#fbf8f5] min-h-screen ${searchQuery ? "pt-5" : "pt-8"} pb-24` : ''}>
+              <div className={pageMode ? `bg-[#fbf8f5] min-h-screen ${searchQuery ? "pt-5" : "pt-0"} pb-24` : ''}>
               {pageMode && !searchQuery && (
                 <button
                   type="button"
                   onClick={() => setIsImportOpen(true)}
-                  className="mx-4 ml-auto mb-6 flex min-h-11 w-fit items-center justify-end gap-2 rounded-lg px-2 py-2 text-sm font-medium text-gray-500 transition-colors hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2"
+                  className="mx-6 mb-6 flex w-[calc(100%-3rem)] items-center gap-4 border-y border-[#e8e2df] py-6 text-left transition-colors hover:bg-[#f7f2f8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2"
                   data-testid="add-page-import-open"
                 >
-                  <Upload size={14} className="shrink-0" />
-                  Import your lists
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#eee7f3] text-[#71378f]">
+                    <Upload size={19} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-base font-semibold leading-5 text-[#302b37]">Import your lists</span>
+                    <span className="mt-1 block text-sm leading-5 text-[#817b84]">Bring your entertainment with you.</span>
+                  </span>
+                  <ChevronRight size={20} className="shrink-0 text-[#817b84]" />
                 </button>
               )}
 
