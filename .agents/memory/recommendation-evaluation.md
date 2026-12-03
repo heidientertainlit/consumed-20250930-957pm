@@ -7,7 +7,7 @@ The user selected “B” (the saved GPT-4.1 bounded-candidate selection approac
 
 **Why:** The user said “let's just roll with B for now because we need to move on,” then approved connecting B in place of the existing selection step while retaining retrieval, caching and a fallback.
 
-**How to apply:** Reuse existing infrastructure and budget protections; do not add a trending blend or another architecture. Approval to use B is provisional, not proof of recommendation quality across the catalog. Implementation approval is separate from activating a deployed function.
+**How to apply:** Reuse existing infrastructure and budget protections; do not add a trending blend or another architecture. Approval to use B is provisional, not proof of recommendation quality across the catalog. Implementation approval is separate from activating a deployed function. When investigating poor consumer results, inspect the active function bundle before attributing them to B or proposing another redesign; an absent versioned cache entry during preparation is not evidence of a failed selector.
 
 Verify the actual new candidate-construction and model-selection path in isolation before proposing activation. Mocked tests and replaying a saved B output are not substitutes for a fresh pre-deployment check.
 
