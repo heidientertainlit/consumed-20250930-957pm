@@ -1091,10 +1091,13 @@ export default function FeedComposerBar({
               >
 
               {/* Big headline */}
-              <div className="px-5 pt-4 pb-5">
+              <div
+                className={pageMode ? "px-6 pt-4 pb-5" : "px-5 pt-4 pb-5"}
+                style={pageMode ? { background: 'linear-gradient(to right, #0a0a0f, #12121f, #2d1f4e)' } : undefined}
+              >
                 <h2
                   className={pageMode
-                    ? "text-2xl sm:text-[28px] leading-[1.12] tracking-[-.02em] text-[#272331]"
+                    ? "text-2xl sm:text-[28px] leading-[1.12] tracking-[-.02em] text-white"
                     : "whitespace-nowrap text-[clamp(1.25rem,7.5vw,2.5rem)] font-extrabold tracking-[-.04em] leading-tight text-white"}
                   style={pageMode ? { fontFamily: "Poppins, sans-serif", fontWeight: 600 } : undefined}
                 >
@@ -1103,7 +1106,7 @@ export default function FeedComposerBar({
               </div>
 
               {/* Search bar */}
-              <div className={`px-4 ${pageMode ? "pb-2" : "pb-4"}`}>
+              <div className={`px-4 ${pageMode ? "bg-[#fbf8f5] pt-5 pb-4" : "pb-4"}`}>
                 <div
                   className={`flex items-center gap-2 rounded-2xl px-4 ${pageMode ? "py-4 border border-[#e6e1e4] bg-white" : "py-3.5"}`}
                   style={pageMode ? undefined : { background: 'rgba(255,255,255,0.1)' }}
@@ -1125,7 +1128,7 @@ export default function FeedComposerBar({
               </div>
 
               {/* Filter pills */}
-              <div className={`flex gap-2 px-4 ${pageMode ? "pb-0" : "pb-5"} overflow-x-auto`} style={{ scrollbarWidth: 'none' }}>
+              <div className={`flex gap-2 ${pageMode ? "px-6 pb-0" : "px-4 pb-5"} overflow-x-auto`} style={{ scrollbarWidth: 'none' }}>
                 {MEDIA_FILTERS.map(f => (
                   <button key={f.id} onClick={() => setMediaFilter(f.id)}
                     className={`flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${

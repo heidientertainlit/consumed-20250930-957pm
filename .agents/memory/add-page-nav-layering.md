@@ -45,8 +45,8 @@ Retain normal direct-Add behavior and the
 existing shared app bar. The user does not want an extra Back to Now button on
 the Add page; use the existing bottom navigation and browser/device Back instead.
 
-**Rule:** Keep the shared purple app bar, with a light heading/search/filter area below, an outlined search field, and purple/lavender filter pills.
+**Rule:** Extend the exact shared app-bar gradient behind the headline seamlessly, not a second purple gradient; start the light area at search, with an outlined search field and purple/lavender filter pills.
 
-**Why:** The user's latest reference replaces the extended purple search header with a light layout; they explicitly require retaining their headline and media-filter helper wording.
+**Why:** The user liked the reference-led light search layout, then requested purple specifically behind the headline, aligned pills/helper, and more search-to-filter spacing.
 
-**How to apply:** Treat this as an Add-page presentation boundary, not a global composer theme. Preserve existing non-page composer appearance and search behavior. Keep “Let's add to the list.” and “Narrow by media type for better results” unchanged. Place the helper below the filters and use the reference's divided import row with icon tile, subtitle and chevron. Retain the Now/Chatter heading size unless requested otherwise.
+**How to apply:** Treat this as an Add-page presentation boundary, not a global composer theme. Preserve existing non-page composer appearance and search behavior. Keep “Let's add to the list.” and “Narrow by media type for better results” unchanged. Align the All pill with the helper’s N; preserve horizontal overflow, including partially visible trailing pills. Place the helper below the filters and use the reference's divided import row with icon tile, subtitle and chevron. Retain the Now/Chatter heading size unless requested otherwise.
