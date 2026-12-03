@@ -20,3 +20,9 @@ Do not ask “What makes it a good match?” or add an explanation follow-up.
 **Why:** The user said it is too much work for the user.
 
 **How to apply:** The search-and-select contribution must not require or prompt for a reason. Discussion and a requested implementation plan do not authorize implementation or production activation.
+
+Use the exact section heading “From the Consumed Community.”
+
+**Why:** The user explicitly replaced “Recommended by the community” with this wording.
+
+**How to apply:** Preserve this heading when implementing or revising the proposed section.
