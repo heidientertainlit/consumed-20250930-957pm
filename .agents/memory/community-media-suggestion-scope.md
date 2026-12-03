@@ -26,3 +26,9 @@ Use the exact section heading “From the Consumed Community.”
 **Why:** The user explicitly replaced “Recommended by the community” with this wording.
 
 **How to apply:** Preserve this heading when implementing or revising the proposed section.
+
+Keep two to three existing automatic “More like this” results and add the community contribution ability alongside them; do not replace the existing recommendations.
+
+**Why:** The user corrected the replacement-only plan: “we don't need to dleet what we already have.”
+
+**How to apply:** Preserve the existing automatic recommendation path and data. No community contributions does not imply an empty recommendation section. Keep the plus interaction independent of automatic loading and never label automatic picks as member submissions.
