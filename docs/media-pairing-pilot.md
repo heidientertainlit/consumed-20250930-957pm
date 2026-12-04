@@ -1,4 +1,4 @@
-# The Hunting Wives: private suggestion pilot
+# The Hunting Wives: community suggestion pilot
 
 ## Scope
 
@@ -7,17 +7,26 @@ Only `/media/tv/tmdb/244447` opts in. Other media pages keep their existing
 recommendation slots in generator order and a “Suggest a similar title” poster card
 under “More from the Consumed Community.”
 
-## Prepared update: immediately visible community posters
+## Activated update: immediately visible community posters
 
 The requested next version appends newly published community posters after the
 two automatic slots and before the suggestion card. It is still Hunting Wives
 only. Own successful publish/removal responses include a fresh shared-media
 snapshot, so the row updates without waiting for another page load.
 
-**This update has not been applied to hosted Supabase.** It needs separate
-approval to apply only
-`supabase/migrations/20261203170000_media_pairing_public_pilot.sql`, then redeploy
-only `media-pairing-suggestions`. Do not reapply the original migration.
+**The user explicitly approved and this update was applied to hosted Supabase.**
+Only `supabase/migrations/20261203170000_media_pairing_public_pilot.sql` was
+applied, then only `media-pairing-suggestions` was redeployed. Do not reapply
+either migration.
+
+Post-deployment verification confirmed active function version 2 and matched all
+seven runtime source modules to the tested local implementation. All 186 other
+functions were unchanged. Owner-only RLS and service-only RPC execution were
+verified; anonymous and invalid-token requests returned HTTP 401. The one
+existing private contribution remained private, with zero public contributions
+at verification. No test contribution was inserted. Real signed-in publication
+and installed-native behavior have not been verified. Evidence is under
+`generated-artifacts/media-pairing-shared-release/`.
 
 The additive migration preserves existing private rows. A previously private
 choice becomes shared only if its owner explicitly selects it again after seeing
@@ -55,7 +64,7 @@ recommendation quality.
 The picker uses the existing media search with type filters. Selection submits
 directly; there is no reason field, follow-up, points, tracking update, DNA
 update, approval process, email, or automatic model learning. The original
-private version creates no public poster; the prepared update above adds that
+private version creates no public poster; the activated update above adds that
 behavior only for explicit publish actions. Successful writes get inline
 confirmation. Failed or unavailable requests never show a false success.
 The plus is usable while automatic picks load.
