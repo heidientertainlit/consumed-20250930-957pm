@@ -37,7 +37,13 @@ New community suggestions on The Hunting Wives should appear in its scrollable r
 
 **Why:** After trying the private pilot, the user changed direction: “let them show immediately on the hunting wives page so i can see it.”
 
-**How to apply:** Keep the existing automatic picks and backend relationship capture. Show shared catalog media rather than contributor records. Preserve the earlier private-submission promise: old private picks require a new explicit selection under the public wording before appearing. Broader rollout or moderation tools need separate scope; production changes still need exact approval.
+**How to apply:** Keep the existing automatic picks and backend relationship capture. Show shared catalog media rather than contributor records. Preserve the earlier private-submission promise: old private picks require a new explicit selection before appearing. Broader rollout or moderation tools need separate scope; production changes still need exact approval.
+
+Keep the contribution picker simple: “Suggest a similar title,” search, and Add. Do not show public/private categories, publishing language, or an explanatory paragraph.
+
+**Why:** The user said public/private labels complicate the experience: “just it's all public and doesn't need a description you just add it.”
+
+**How to apply:** New selections are community suggestions by default, without a privacy choice. Do not silently publish earlier private records or display them as community picks.
 
 Pilot this on The Hunting Wives only before considering other titles.
 

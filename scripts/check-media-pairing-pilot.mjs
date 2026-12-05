@@ -121,18 +121,18 @@ try {
     await dialog.getByText("Type at least two characters to search.").waitFor();
     const input = dialog.getByRole("textbox");
     await input.fill("picked");
-    const suggest = dialog.getByRole("button", { name: "Publish Selected title to the community", exact: true });
+    const suggest = dialog.getByRole("button", { name: "Add Selected title to community picks", exact: true });
     await suggest.waitFor(); await suggest.click();
-    await dialog.getByText("Published to the community", { exact: true }).waitFor();
+    await dialog.getByText("Added to community picks", { exact: true }).waitFor();
     assert.equal(rows.length, 1);
     assert.equal(rows[0].suggested_title, "Verified movie", "Persist catalog truth, not supplied UI title");
     assert.ok(operations.some(op => op.action === "publish" && op.source.externalId === "244447"));
     assert.equal(await page.locator('a[aria-label="View Verified movie"]').count(), 2, "Confirmed publication immediately joins the row");
-    await dialog.getByRole("button", { name: "Selected title, already shared" }).waitFor();
-    assert.equal(await dialog.getByRole("button", { name: "Selected title, already shared" }).isDisabled(), true);
+    await dialog.getByRole("button", { name: "Selected title, already added" }).waitFor();
+    assert.equal(await dialog.getByRole("button", { name: "Selected title, already added" }).isDisabled(), true);
     // Cross-media selection uses the same confirmed-submit contract.
     await dialog.getByRole("button", { name: "Books", exact: true }).click();
-    await dialog.getByRole("button", { name: "Publish Selected title to the community", exact: true }).click();
+    await dialog.getByRole("button", { name: "Add Selected title to community picks", exact: true }).click();
     await dialog.getByText("Verified book", { exact: true }).waitFor();
     assert.equal(rows.length, 2);
     assert.equal(await page.locator('[data-testid^="similar-media-"]').filter({ has: page.locator('a') }).count(), 4);
@@ -143,9 +143,9 @@ try {
     // A failed save must not create fake success or add a public poster.
     await dialog.getByRole("button", { name: "Movies", exact: true }).click();
     failSave = true;
-    await dialog.getByRole("button", { name: "Publish Selected title to the community", exact: true }).click();
+    await dialog.getByRole("button", { name: "Add Selected title to community picks", exact: true }).click();
     await dialog.getByRole("alert").filter({ hasText: "hasn't been confirmed" }).waitFor();
-    assert.equal(await dialog.getByText("Published to the community", { exact: true }).count(), 0);
+    assert.equal(await dialog.getByText("Added to community picks", { exact: true }).count(), 0);
     failSave = false;
     await dialog.getByRole("button", { name: "Close", exact: true }).click();
     await page.locator('[role="dialog"]').waitFor({ state: "detached" });
@@ -158,8 +158,8 @@ try {
     await page.getByTestId("community-suggest-title").click();
     await dialog.getByRole("button", { name: "Retry loading your picks" }).waitFor();
     await input.fill("another");
-    await dialog.getByRole("button", { name: "Publish Selected title to the community", exact: true }).waitFor();
-    assert.equal(await dialog.getByRole("button", { name: "Publish Selected title to the community", exact: true }).isDisabled(), true);
+    await dialog.getByRole("button", { name: "Add Selected title to community picks", exact: true }).waitFor();
+    assert.equal(await dialog.getByRole("button", { name: "Add Selected title to community picks", exact: true }).isDisabled(), true);
     failList = false;
     await dialog.getByRole("button", { name: "Retry loading your picks" }).click();
     await dialog.getByText("Verified book", { exact: true }).waitFor();
@@ -193,11 +193,12 @@ try {
   await page.goto("http://127.0.0.1:8099/media/tv/tmdb/244447");
   await page.getByTestId("community-suggest-title").click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("heading", { name: "Previously private", exact: true }).waitFor();
+  assert.equal(await dialog.getByText(/private|public|publish/i).count(), 0, "Picker has no privacy categories or publishing explanation");
+  assert.equal(await dialog.getByText("Earlier private movie", { exact: true }).count(), 0, "Legacy entries do not masquerade as community picks");
   assert.equal(await page.locator('a[aria-label="View Earlier private movie"]').count(), 0);
   await dialog.getByRole("textbox").fill("selected");
-  await dialog.getByRole("button", { name: "Publish Selected title to the community", exact: true }).click();
-  await dialog.getByText("Published to the community", { exact: true }).waitFor();
+  await dialog.getByRole("button", { name: "Add Selected title to community picks", exact: true }).click();
+  await dialog.getByText("Added to community picks", { exact: true }).waitFor();
   assert.equal(rows.length, 1);
   assert.equal(rows[0].is_public, true);
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
@@ -219,8 +220,8 @@ try {
   await page.reload();
   await page.getByTestId("community-suggest-title").click();
   await dialog.getByRole("textbox").fill("selected");
-  await dialog.getByRole("button", { name: "Publish Selected title to the community", exact: true }).click();
-  await dialog.getByText("Published to the community", { exact: true }).waitFor();
+  await dialog.getByRole("button", { name: "Add Selected title to community picks", exact: true }).click();
+  await dialog.getByText("Added to community picks", { exact: true }).waitFor();
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
   await page.locator('[role="dialog"]').waitFor({ state: "detached" });
   await new Promise(resolve => setTimeout(resolve, 2700));

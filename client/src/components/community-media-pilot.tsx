@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, Check, Film, LoaderCircle, Mic, Music, Plus, Search, Tv, X, Youtube } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import MoreLikeThis, { type SimilarMediaItem } from "@/components/more-like-this";
 import { requestMediaSearch } from "@/components/media-search-panel";
 import { useAuth } from "@/lib/auth";
@@ -344,7 +344,7 @@ export function CommunityMediaPilot({
           setSubmissions(snapshot.suggestions);
           setCommunity(snapshot.community);
           setCommunityError(null);
-          setFeedback("Published to the community");
+          setFeedback("Added to community picks");
         }
       }
     } catch (error) {
@@ -429,13 +429,9 @@ export function CommunityMediaPilot({
       )}
       {communityLoading && <span className="sr-only" aria-live="polite">Loading community posters</span>}
       <Dialog open={open} onOpenChange={changeOpen}>
-        <DialogContent className="flex max-h-[min(88dvh,760px)] flex-col gap-0 overflow-hidden rounded-2xl border-violet-200/20 bg-[#21183a] p-0 text-violet-50 shadow-2xl [&>button]:text-violet-200 [&>button:hover]:bg-violet-200/10">
+        <DialogContent aria-describedby={undefined} className="flex max-h-[min(88dvh,760px)] flex-col gap-0 overflow-hidden rounded-2xl border-violet-200/20 bg-[#21183a] p-0 text-violet-50 shadow-2xl [&>button]:text-violet-200 [&>button:hover]:bg-violet-200/10">
           <DialogHeader className="shrink-0 border-b border-violet-200/15 px-5 pb-4 pr-12 pt-5 text-left">
-            <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-violet-300">Community picks · public</p>
-            <DialogTitle className="mt-1 text-xl font-semibold text-white">Suggest a similar title</DialogTitle>
-            <DialogDescription className="text-xs leading-relaxed text-violet-200/75">
-              New suggestions you publish appear on this page for other members. Your name isn’t shown. Older private picks stay private unless you select them again.
-            </DialogDescription>
+            <DialogTitle className="text-xl font-semibold text-white">Suggest a similar title</DialogTitle>
           </DialogHeader>
           <div className="flex min-h-0 flex-1 flex-col px-5 pb-5 pt-4">
             <div className="-mx-1 mb-3 flex shrink-0 gap-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filter media type">
@@ -480,8 +476,7 @@ export function CommunityMediaPilot({
               {!listLoading && !listError && submissions.length > 0 && (
                 <section className="mb-4 space-y-3" aria-label="Your community picks">
                   {([
-                    { label: "Already shared", items: submissions.filter((item) => item.is_public === true) },
-                    { label: "Previously private", items: submissions.filter((item) => item.is_public !== true) },
+                    { label: "Your suggestions", items: submissions.filter((item) => item.is_public === true) },
                   ]).map(({ label, items }) => items.length > 0 && (
                     <div key={label}>
                       <h3 className="mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-violet-300">{label}</h3>
@@ -534,7 +529,7 @@ export function CommunityMediaPilot({
                           type="button"
                           disabled={!identity || !!pendingId || listLoading || !!listError || alreadyShared}
                           onClick={() => void submitResult(result)}
-                          aria-label={alreadyShared ? `${title}, already shared` : `Publish ${title} to the community`}
+                          aria-label={alreadyShared ? `${title}, already added` : `Add ${title} to community picks`}
                           className="flex min-h-[80px] w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-violet-100/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           {image ? <img src={image} alt="" onError={(event) => { event.currentTarget.style.visibility = "hidden"; }} className="h-[64px] w-[43px] shrink-0 rounded-md object-cover" /> : <span className="flex h-[64px] w-[43px] shrink-0 items-center justify-center rounded-md bg-violet-100/10 text-violet-300"><PosterGlyph type={result.type || result.media_type || ""} /></span>}
@@ -544,7 +539,7 @@ export function CommunityMediaPilot({
                           </span>
                           <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-violet-200">
                             {pendingId === identity ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : alreadyShared ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Plus className="h-3.5 w-3.5" aria-hidden="true" />}
-                            {alreadyShared ? "Shared" : pendingId === identity ? "Publishing…" : "Publish"}
+                            {alreadyShared ? "Added" : pendingId === identity ? "Adding…" : "Add"}
                           </span>
                         </button>
                       </li>
