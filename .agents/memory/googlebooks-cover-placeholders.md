@@ -25,6 +25,12 @@ A coverless saved edition is not evidence that its external catalog lacks same-w
 
 **How to apply:** Trace recovery eligibility and check alternate editions with identity evidence before declaring a provider-coverage gap or recommending another provider. Preserve the saved edition's identity when borrowing same-work artwork.
 
+Google Books' `printType: BOOK` and author-filtered search results are not sufficient proof that a candidate is the intended book.
+
+**Why:** Provider checks returned a television-season catalog record marked BOOK, and a same-author book search also returned a stationery set. Catalog titles can embed author by-statements that make literal alternate-edition queries too restrictive.
+
+**How to apply:** Keep work/edition identity separate from cover availability. Corroborate author, meaningful title/subtitle, series volume, language, format, and authoritative identifiers; normalize only verified catalog noise. Do not hide ambiguous or non-book records by assigning an attractive cover.
+
 **Second trap (same bug, July 2026):** fixing the DB image_url is not enough — feed.tsx had multiple client-side spots that *unconditionally rebuilt* a bare `books/content?id=...` URL from external_id for googlebooks posts, clobbering the good stored URL. Any book-cover fix must check the client pipelines too; constructed URLs may only be used as a fallback when no stored image exists. Prefer the API's `imageLinks.thumbnail` (signed `imgtk` URLs) — those render real covers in browsers.
 
 Treat a saved cover URL as **unverified**, not automatically good artwork. Existing saved links can already return Google's placeholder.

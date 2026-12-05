@@ -748,3 +748,17 @@ mtime_ms = 1795589437260
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:b8e97142-1e2f-4984-85d7-841fe132d810/1a4e8664-65ac-4b7e-8769-baa69c20252c/202aaa0c-4d4e-4ccf-9b6a-0b051efdf150"
 storage_version_token = "1795589444369637"
 content_type = "text/markdown"
+
+[[outputs]]
+id = "EgGctHrIrUFGrAVYMfmn2"
+uri = "file://generated-artifacts/book-cover-investigation/additional-book-contact-sheet.jpg"
+type = "image"
+title = "24 additional saved book images"
+description = "Read-only image audit: 21 show artwork and three show Google’s placeholder. Artwork presence does not certify an exact-edition match."
+logical_id = "0c657d72-c70d-4133-b2b0-4efeaf467140"
+content_hash = "sha256:c3f18680b9db331cecd32e95713042783969ad17790ad4f7d03e94d0c2f576f3"
+size = 347769
+mtime_ms = 1796446773145
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:b8e97142-1e2f-4984-85d7-841fe132d810/0c657d72-c70d-4133-b2b0-4efeaf467140/6f2651a5-5d01-4d53-9807-72c264382506"
+storage_version_token = "1796447067612926"
+content_type = "image/jpeg"
