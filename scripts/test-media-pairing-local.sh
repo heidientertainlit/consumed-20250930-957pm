@@ -144,4 +144,64 @@ delete from media_pairing_suggestions where user_id='00000000-0000-4000-8000-000
 select assert_true((select count(*)=0 from get_media_pairing_community_pilot()),'removing last public supporter removes the poster without publishing private rows');
 reset role;
 SQL
-echo 'Media pairing disposable PostgreSQL checks passed, including public-pilot migration.'
+"${PSQL[@]}" -f "$ROOT/supabase/migrations/20261205010000_media_pairing_all_media.sql"
+"${PSQL[@]}" <<'SQL'
+insert into auth.users values ('00000000-0000-4000-8000-000000000007'),('00000000-0000-4000-8000-000000000008');
+insert into public.users select id,false from auth.users where id in
+  ('00000000-0000-4000-8000-000000000007','00000000-0000-4000-8000-000000000008');
+set role service_role;
+select assert_true((select count(*)=0 from get_media_pairing_community_pilot()),'all-media migration preserves prior public/private status');
+select save_media_pairing('00000000-0000-4000-8000-000000000007','Movie source','movie','tmdb','500',
+  'Book','book','googlebooks','book123','https://example.invalid/book.jpg',true);
+select save_media_pairing('00000000-0000-4000-8000-000000000007','Podcast source','podcast','itunes','501',
+  'Book','book','openlibrary','OL2W','https://example.invalid/book.jpg',true);
+select assert_true((select count(*)=1 from get_media_pairing_community('movie','tmdb','500')),'movie source gets its own community row');
+select assert_true((select count(*)=1 from get_media_pairing_community('podcast','itunes','501')),'same target can be suggested to a second source');
+select assert_true((select count(*)=0 from get_media_pairing_community('tv','tmdb','500')),'source media type is part of the lookup');
+select assert_true((select count(*)=0 from get_media_pairing_community_pilot()),'other sources do not leak into legacy pilot reads');
+select save_media_pairing('00000000-0000-4000-8000-000000000007','Movie source','movie','tmdb','500',
+  'Alias','book','openlibrary','OL2W','https://example.invalid/book.jpg',true);
+reset role;
+select assert_true((select submissions=2 from media_pairing_submission_limits where user_id='00000000-0000-4000-8000-000000000007'),'alias retry does not consume another rate slot within one source');
+set role service_role;
+select submit_media_pairing_pilot('00000000-0000-4000-8000-000000000007','Private old client','book','googlebooks','book123');
+select assert_true((select count(*)=0 from get_media_pairing_community_pilot()),'legacy private save stays private independently of other source publications');
+select publish_media_pairing_pilot('00000000-0000-4000-8000-000000000007','Pilot book','book','openlibrary','OL2W','');
+select assert_true((select count(*)=1 from get_media_pairing_community_pilot()),'legacy explicit publish still works after expansion');
+select assert_true((select count(*)=3 from media_pairing_suggestions where user_id='00000000-0000-4000-8000-000000000007'),'legacy publish does not overwrite or deduplicate other source relationships');
+select rejects($q$select save_media_pairing('00000000-0000-4000-8000-000000000007','Book','book','openlibrary','OL2W',
+  'Alias of source','book','googlebooks','book123','',true)$q$,'generic save rejects canonical self across providers');
+select rejects($q$select save_media_pairing('00000000-0000-4000-8000-000000000007','Movie','movie','tmdb','500',
+  'Same movie','movie','tmdb','500','',true)$q$,'generic save rejects exact source identity');
+select rejects($q$select save_media_pairing('00000000-0000-4000-8000-000000000004','Movie','movie','tmdb','500',
+  'Persona pick','movie','tmdb','501','',true)$q$,'generic save preserves human-account validation');
+select save_media_pairing('00000000-0000-4000-8000-000000000008','Movie source','movie','tmdb','500',
+  'Book','book','openlibrary','OL2W','',true);
+select assert_true((select count(*)=1 from get_media_pairing_community('movie','tmdb','500')),'different contributors still produce one target poster per source');
+select save_media_pairing('00000000-0000-4000-8000-000000000007','Verified source','tv','tmdb',(6000+n)::text,
+  'Target','movie','tmdb','300','',true) from generate_series(1,17) n;
+select rejects($q$select save_media_pairing('00000000-0000-4000-8000-000000000007','Another page','tv','tmdb','9999',
+  'Over limit','movie','tmdb','300','',true)$q$,'daily limit stays account-wide across all source pages');
+delete from media_pairing_suggestions where user_id='00000000-0000-4000-8000-000000000007' and source_external_id='500';
+select assert_true((select count(*)=1 from get_media_pairing_community('movie','tmdb','500')),'removal leaves independent contributor support');
+select assert_true((select count(*)=1 from get_media_pairing_community('podcast','itunes','501')),'removal cannot remove another source page');
+select rejects($q$select save_media_pairing('00000000-0000-4000-8000-000000000007','Another page','tv','tmdb','9999',
+  'Over limit','movie','tmdb','300','',true)$q$,'removing on one page cannot reset global daily cap');
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000008',false);
+select assert_true((select count(*)=1 from media_pairing_suggestions),'owner-only RLS survives all-media migration');
+select rejects($q$select save_media_pairing('00000000-0000-4000-8000-000000000007','Forged','tv','tmdb','500',
+  'Forged','movie','tmdb','500','',true)$q$,'generic write RPC stays service-only');
+select rejects($q$select * from get_media_pairing_community('movie','tmdb','500')$q$,'generic read RPC requires checked Edge authorization');
+reset role;
+set role anon;
+select rejects($q$select * from get_media_pairing_community('movie','tmdb','500')$q$,'anonymous direct shared read is denied after expansion');
+reset role;
+delete from auth.users where id='00000000-0000-4000-8000-000000000008';
+set role service_role;
+select assert_true((select count(*)=0 from get_media_pairing_community('movie','tmdb','500')),'account deletion removes last public support only for that source');
+select assert_true((select count(*)=1 from get_media_pairing_community('podcast','itunes','501')),'account deletion preserves other source support');
+reset role;
+SQL
+echo 'Media pairing disposable PostgreSQL checks passed, including all-media source isolation.'

@@ -1,14 +1,14 @@
 import { supabase } from "@/lib/supabase";
 import type { PairingAction, PairingSubmission, PairingCommunityItem, PairingSnapshot } from "../../../shared/media-pairing";
-export { isPairingPilot, pairingTarget, PAIRING_PILOT } from "../../../shared/media-pairing";
+export { isPairingPilot, supportsMediaPairings, pairingTarget, PAIRING_PILOT } from "../../../shared/media-pairing";
 export type { PairingIdentity, PairingSubmission, PairingCommunityItem, PairingSnapshot } from "../../../shared/media-pairing";
 
 export async function requestPairingSuggestions(body: PairingAction): Promise<PairingSubmission[]> {
   return (await requestPairing(body, "suggestions")).suggestions;
 }
 
-export async function requestPairingCommunity(): Promise<PairingCommunityItem[]> {
-  return (await requestPairing({ action: "community", source: { source: "tmdb", externalId: "244447", type: "tv" } }, "community")).community;
+export async function requestPairingCommunity(source: PairingAction["source"]): Promise<PairingCommunityItem[]> {
+  return (await requestPairing({ action: "community", source }, "community")).community;
 }
 
 export async function requestPairingUpdate(body: PairingAction): Promise<PairingSnapshot> {

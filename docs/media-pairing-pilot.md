@@ -1,6 +1,54 @@
 # The Hunting Wives: community suggestion pilot
 
-## Scope
+## Prepared expansion: all existing catalog media detail pages
+
+The user approved expanding the same experience beyond Hunting Wives. The local
+frontend now uses the community row for valid movie, TV, book, music, podcast,
+and YouTube identities supported by the existing detail providers. Unknown or
+invalid catalog routes retain the prior recommendation component; this does not
+introduce a new game catalog or provider. Guest behavior remains unchanged.
+
+The white picker stays search-and-Add only, with no privacy categories or
+explanation. A confirmed addition closes the picker and briefly shows “Added!”
+with the existing Consumed face over the source page. Failed requests keep the
+picker open without a success message. Two original automatic slots remain,
+followed by distinct community posters and the suggestion card.
+
+**The expansion has not been applied to hosted Supabase.** It requires separate
+approval to apply only
+`supabase/migrations/20261205010000_media_pairing_all_media.sql`, then deploy
+only `media-pairing-suggestions`. No whole-history push or unrelated deployment.
+Until then, the hosted handler still permits only Hunting Wives.
+
+The prepared migration keeps the existing tables and contributions, expands
+source-column constraints, scopes known-target uniqueness to each source page,
+and adds indexed source-specific reads. It creates service-only
+`save_media_pairing(...)` and `get_media_pairing_community(type,source,id)`.
+Legacy pilot RPCs remain compatible and cannot affect other source pages.
+Owner-only RLS and direct-client write restrictions are unchanged.
+
+Every request carries a validated source identity; successful writes use
+server-verified source and target metadata. Exact self-pairings and known
+canonical self-aliases are rejected. Reads, removal, duplicate checks and target
+aggregation are scoped by source type/provider/ID, not title strings. Verified
+source canonical IDs are retained for analysis, but different provider source
+pages are not automatically merged. Target aliases still deduplicate within a
+source page. Account-wide limits remain 20 new contributions/day and 100 active,
+not 20/100 per page. Prior private rows are not automatically published.
+
+Movie/TV source and target publication use the existing safety policy. Source
+verification adds a catalog request on new contributions; no automatic
+recommendation generator, search ranking, ratings, tracking, DNA, or Top 5
+storage behavior changed.
+
+Local verification: TypeScript, all 812 unit tests, disposable PostgreSQL over
+both existing migrations plus the new expansion, and controlled browser flows
+at 320/390/768px passed. Browser checks cover all six supported media types,
+Google Books/Open Library routes, source navigation isolation, confirmed
+publication/reload/removal, white styling, and Added! dismissal. This is not a
+live signed-in or installed-native verification.
+
+## Original pilot scope
 
 Only `/media/tv/tmdb/244447` opts in. Other media pages keep their existing
 “More like this” experience. The pilot shows the first two available automatic
@@ -29,8 +77,8 @@ and installed-native behavior have not been verified. Evidence is under
 `generated-artifacts/media-pairing-shared-release/`.
 
 The additive migration preserves existing private rows. A previously private
-choice becomes shared only if its owner explicitly selects it again after seeing
-the new public-submission copy. Legacy `submit` calls remain private; new clients
+choice becomes shared only if its owner explicitly selects it again.
+Legacy `submit` calls remain private; new clients
 use the distinct `publish` action, which fails on an older server rather than
 falsely confirming publication.
 

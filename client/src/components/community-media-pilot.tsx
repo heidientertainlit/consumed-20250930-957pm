@@ -7,7 +7,6 @@ import MoreLikeThis, { type SimilarMediaItem } from "@/components/more-like-this
 import { requestMediaSearch } from "@/components/media-search-panel";
 import { useAuth } from "@/lib/auth";
 import {
-  PAIRING_PILOT,
   pairingTarget,
   requestPairingCommunity,
   requestPairingSuggestions,
@@ -148,12 +147,14 @@ function SuggestionCard({ onClick }: { onClick: () => void }) {
 }
 
 export function CommunityMediaPilot({
+  source,
   slots,
   isGenerating,
   hasError,
   onAdd,
   onInteraction,
 }: {
+  source: PairingIdentity;
   slots: Array<{ key: string; status: "pending" | "ready" | "unavailable"; item?: SimilarMediaItem }>;
   isGenerating: boolean;
   hasError?: boolean;
@@ -183,7 +184,7 @@ export function CommunityMediaPilot({
   const communityEpoch = useRef(0);
   const alive = useRef(true);
   const accountKey = session?.user?.id || "";
-  const sourceKey = `${accountKey}:${PAIRING_PILOT.source}:${PAIRING_PILOT.type}:${PAIRING_PILOT.externalId}`;
+  const sourceKey = `${accountKey}:${source.source}:${source.type}:${source.externalId}`;
 
   useEffect(() => {
     alive.current = true;
@@ -223,7 +224,7 @@ export function CommunityMediaPilot({
     let active = true;
     setCommunityLoading(true);
     setCommunityError(null);
-    void requestPairingCommunity().then((items) => {
+    void requestPairingCommunity(source).then((items) => {
       if (active && alive.current && communityEpoch.current === requestEpoch) setCommunity(items);
     }).catch((error: unknown) => {
       if (active && alive.current && communityEpoch.current === requestEpoch) {
@@ -242,7 +243,7 @@ export function CommunityMediaPilot({
     setListLoading(true);
     setListError(null);
     setFeedback(null);
-    void requestPairingSuggestions({ action: "list", source: PAIRING_PILOT }).then((items) => {
+    void requestPairingSuggestions({ action: "list", source }).then((items) => {
       if (active && alive.current && epoch.current === requestEpoch) setSubmissions(items);
     }).catch((error: unknown) => {
       if (active && alive.current && epoch.current === requestEpoch) {
@@ -324,7 +325,7 @@ export function CommunityMediaPilot({
     const requestEpoch = ++communityEpoch.current;
     setCommunityLoading(true);
     setCommunityError(null);
-    void requestPairingCommunity().then((items) => {
+    void requestPairingCommunity(source).then((items) => {
       if (alive.current && communityEpoch.current === requestEpoch) setCommunity(items);
     }).catch((error: unknown) => {
       if (alive.current && communityEpoch.current === requestEpoch) setCommunityError(errorMessage(error));
@@ -349,7 +350,7 @@ export function CommunityMediaPilot({
     const communityRequest = ++communityEpoch.current;
     setCommunityLoading(false);
     try {
-      const snapshot = await requestPairingUpdate({ action: "publish", source: PAIRING_PILOT, target });
+      const snapshot = await requestPairingUpdate({ action: "publish", source, target });
       if (alive.current && epoch.current === requestEpoch) {
         if (communityEpoch.current === communityRequest) {
           setSubmissions(snapshot.suggestions);
@@ -380,7 +381,7 @@ export function CommunityMediaPilot({
     setCommunityLoading(false);
     try {
       const target = targetOfSubmission(item);
-      const snapshot = await requestPairingUpdate({ action: "remove", source: PAIRING_PILOT, target });
+      const snapshot = await requestPairingUpdate({ action: "remove", source, target });
       if (alive.current && epoch.current === requestEpoch) {
         if (communityEpoch.current === communityRequest) {
           setSubmissions(snapshot.suggestions);

@@ -16,9 +16,9 @@ const publicationGate = createCatalogVideoGate({
 Deno.serve(async (req: Request) => {
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     { auth: { persistSession: false, autoRefreshToken: false } });
-  const query = () => db.from("media_pairing_suggestions").select(
+  const query = (source: { type: string; source: string; externalId: string }) => db.from("media_pairing_suggestions").select(
     "id,suggested_title,suggested_media_type,suggested_external_source,suggested_external_id,is_public",
-  ).eq("source_media_type", "tv").eq("source_external_source", "tmdb").eq("source_external_id", "244447");
+  ).eq("source_media_type", source.type).eq("source_external_source", source.source).eq("source_external_id", source.externalId);
   return createPairingHandler({
     async authenticate(token) {
       const { data: { user }, error } = await db.auth.getUser(token);
@@ -27,8 +27,8 @@ Deno.serve(async (req: Request) => {
       if (account.error) throw new Error("Account validation unavailable");
       return account.data && account.data.is_persona === false ? user.id : null;
     },
-    async list(userId) {
-      const { data, error } = await query().eq("user_id", userId).order("created_at", { ascending: false }).limit(100);
+    async list(userId, source) {
+      const { data, error } = await query(source).eq("user_id", userId).order("created_at", { ascending: false }).limit(100);
       if (error) throw new Error("Contribution storage unavailable");
       return data || [];
     },
@@ -48,24 +48,28 @@ Deno.serve(async (req: Request) => {
       }
       return { title: work.title, type: work.media_type, source: work.external_source, externalId: work.external_id, poster_url };
     },
-    async save(userId, item, publish = false) {
-      const { error } = await db.rpc(publish ? "publish_media_pairing_pilot" : "submit_media_pairing_pilot", {
+    async save(userId, item, publish, source) {
+      const { error } = await db.rpc("save_media_pairing", {
         p_user_id: userId, p_title: item.title, p_type: item.type,
         p_source: item.source, p_external_id: item.externalId,
-        ...(publish ? { p_poster_url: item.poster_url || "" } : {}),
+        p_poster_url: item.poster_url || "", p_publish: publish,
+        p_origin_title: source.title, p_origin_type: source.type,
+        p_origin_source: source.source, p_origin_id: source.externalId,
       });
       if (error) throw new Error(error.message?.includes("pairing_limit") ? "pairing_limit"
         : error.message?.includes("pairing_self") ? "pairing_self" : "Contribution save failed");
     },
-    async remove(userId, target) {
+    async remove(userId, target, source) {
       const { error } = await db.from("media_pairing_suggestions").delete()
-        .eq("user_id", userId).eq("source_external_source", "tmdb").eq("source_external_id", "244447")
-        .eq("source_media_type", "tv").eq("suggested_external_source", target.source)
+        .eq("user_id", userId).eq("source_external_source", source.source).eq("source_external_id", source.externalId)
+        .eq("source_media_type", source.type).eq("suggested_external_source", target.source)
         .eq("suggested_external_id", target.externalId).eq("suggested_media_type", target.type);
       if (error) throw new Error("Contribution removal failed");
     },
-    async community() {
-      const { data, error } = await db.rpc("get_media_pairing_community_pilot");
+    async community(source) {
+      const { data, error } = await db.rpc("get_media_pairing_community", {
+        p_origin_type: source.type, p_origin_source: source.source, p_origin_id: source.externalId,
+      });
       if (error) throw new Error("Community suggestions unavailable");
       return data || [];
     },

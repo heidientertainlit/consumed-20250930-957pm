@@ -46,7 +46,7 @@ import MediaPlayTab from "@/components/media-play-tab";
 import MoreLikeThis, { type SimilarMediaItem } from "@/components/more-like-this";
 import CommunityMediaPilot from "@/components/community-media-pilot";
 import { useSimilarMedia } from "@/hooks/use-similar-media";
-import { isPairingPilot } from "@/lib/media-pairing-suggestions";
+import { supportsMediaPairings, pairingTarget } from "@/lib/media-pairing-suggestions";
 import { useBlockedUsers } from "@/hooks/use-blocked-users";
 import { apiRequest } from "@/lib/queryClient";
 import {
@@ -2076,12 +2076,14 @@ export default function MediaDetail() {
             </div>
           )}
 
-          {session?.access_token && (isPairingPilot({
+          {session?.access_token && (supportsMediaPairings({
             source: params?.source || "",
             externalId: params?.id || "",
             type: params?.type || "",
           }) ? (
-            <CommunityMediaPilot {...similarMediaState} onAdd={(item) => {
+            <CommunityMediaPilot key={`${params?.type}:${params?.source}:${params?.id}`}
+              source={pairingTarget({ source: params?.source || "", externalId: params?.id || "", type: params?.type || "" })}
+              {...similarMediaState} onAdd={(item) => {
               setRecommendationToAdd(item);
               setIsListSheetOpen(true);
             }} />

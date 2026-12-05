@@ -11,22 +11,24 @@ import { createPairingHandler } from "../supabase/functions/_shared/media-pairin
 
 const root = process.cwd();
 let rows = [], operations = [], failList = false, failSave = false, failCommunity = false, slowNextCommunity = 0;
+const key = source => `${source.type}:${source.source}:${source.externalId}`;
+const origin = row => row.origin || "tv:tmdb:244447";
 const handler = createPairingHandler({
   authenticate: async token => token === "fixture-token" ? "fixture-user" : null,
   publicationAllowed: async () => true,
-  list: async () => { if (failList) throw new Error("Unavailable"); return rows; },
+  list: async (_, source) => { if (failList) throw new Error("Unavailable"); return rows.filter(row => origin(row) === key(source)); },
   verify: async item => ({ ...item, title: item.type === "book" ? "Verified book" : "Verified movie" }),
-  save: async (_, item, publish = false) => {
+  save: async (_, item, publish, source) => {
     if (failSave) throw new Error("Storage failure");
-    const old = rows.find(r => r.suggested_external_id === item.externalId && r.suggested_media_type === item.type);
+    const old = rows.find(r => r.suggested_external_id === item.externalId && r.suggested_media_type === item.type && origin(r) === key(source));
     if (old) { old.is_public = publish || old.is_public; return; }
     rows = [...rows, { id: `row-${rows.length}`, suggested_title: item.title, suggested_media_type: item.type,
-      suggested_external_source: item.source, suggested_external_id: item.externalId, is_public: publish }];
+      suggested_external_source: item.source, suggested_external_id: item.externalId, is_public: publish, origin: key(source) }];
   },
-  remove: async (_, item) => { rows = rows.filter(r => r.suggested_external_id !== item.externalId); },
-  community: async () => {
+  remove: async (_, item, source) => { rows = rows.filter(r => r.suggested_external_id !== item.externalId || origin(r) !== key(source)); },
+  community: async source => {
     if (failCommunity) throw new Error("Shared read failed");
-    const snapshot = rows.filter(r => r.is_public).map(r => ({
+    const snapshot = rows.filter(r => r.is_public && origin(r) === key(source)).map(r => ({
       title: r.suggested_title, type: r.suggested_media_type, poster_url: "",
       external_source: r.suggested_external_source, external_id: r.suggested_external_id, aliases: r.aliases || [],
     }));
@@ -50,15 +52,16 @@ const bundle = await build({
     import React from "react";import {createRoot} from "react-dom/client";import {useLocation,Link} from "wouter";
     import {CommunityMediaPilot} from "./client/src/components/community-media-pilot";
     import MoreLikeThis from "./client/src/components/more-like-this";
-    import {isPairingPilot} from "./shared/media-pairing";
+    import {supportsMediaPairings,pairingTarget} from "./shared/media-pairing";
     const slots=[0,1,2,3].map(i=>({key:"slot"+i,status:"ready",item:{title:"Automatic "+i,type:"tv",poster_url:"",
       external_source:"tmdb",external_id:String(600+i)}}));
     function App(){const [path]=useLocation();const pending=location.search.includes("pending");
       const props={slots:pending?[]:slots,isGenerating:pending,onAdd:item=>document.getElementById("added").textContent=item.title};
-      const pilot=isPairingPilot({type:"tv",source:"tmdb",externalId:path.split("/").pop()});
+      const parts=path.split("/");const source={type:parts[2],source:parts[3],externalId:parts.slice(4).join("/")};
+      const supported=supportsMediaPairings(source);
       return <main style={{padding:"20px 16px",maxWidth:620,margin:"auto",background:"linear-gradient(to right,#0a0a0f,#12121f,#2d1f4e)",minHeight:"100vh"}}>
         <h1 style={{color:"white",fontSize:24,marginBottom:24}}>The Hunting Wives</h1>
-        {pilot?<CommunityMediaPilot {...props}/>:<MoreLikeThis {...props} appearance="inverse"/>}
+        {supported?<CommunityMediaPilot key={path} source={pairingTarget(source)} {...props}/>:<MoreLikeThis {...props} appearance="inverse"/>}
         <Link href="/media/tv/tmdb/30957" id="other-title">Other title</Link><output id="added"/>
       </main>;}
     createRoot(document.getElementById("root")).render(<App/>);`, loader: "tsx", resolveDir: root },
@@ -183,13 +186,40 @@ try {
     failCommunity = false;
     await page.getByRole("button", { name: "Retry", exact: true }).click();
     await page.getByRole("link", { name: "View Verified book", exact: true }).first().waitFor();
-    // Existing title behavior remains the original component with four cards.
+    // Another title gets the same picker without borrowing the previous row.
     await page.locator("#other-title").click();
-    await page.getByRole("heading", { name: "More like this", exact: true }).waitFor();
-    assert.equal(await page.getByTestId("community-suggest-title").count(), 0);
-    assert.equal(await page.locator('[data-testid^="similar-media-"]').filter({ has: page.locator('a') }).count(), 4);
+    await page.getByRole("heading", { name: "More from the Consumed Community", exact: true }).waitFor();
+    assert.equal(await page.getByTestId("community-suggest-title").count(), 1);
+    assert.equal(await page.locator('[data-testid^="similar-media-"]').filter({ has: page.locator('a') }).count(), 2);
+    assert.equal(await page.getByRole("link", { name: "View Verified book", exact: true }).count(), 0);
     console.log(`PASS shared posters, publish/remove/reload/error lifecycle at ${width}px`);
   }
+  for (const [path, expected] of [
+    ["/media/tv/tmdb/30957","tv:tmdb:30957"],
+    ["/media/movie/tmdb/550","movie:tmdb:550"],
+    ["/media/book/googlebooks/sourcebook","book:googlebooks:sourcebook"],
+    ["/media/book/open_library/works/OL10W","book:openlibrary:OL10W"],
+    ["/media/music/itunes/12345","music:itunes:12345"],
+    ["/media/podcast/spotify/AAAAAAAAAAAAAAAAAAAAAA","podcast:spotify:AAAAAAAAAAAAAAAAAAAAAA"],
+    ["/media/youtube/youtube/abcdefghijk","youtube:youtube:abcdefghijk"],
+  ]) {
+    rows=[];operations=[];
+    await page.goto("http://127.0.0.1:8099"+path);
+    await page.getByTestId("community-suggest-title").click();
+    const picker=page.getByRole("dialog");
+    await picker.getByRole("textbox").fill("selected");
+    await picker.getByRole("button",{name:"Add Selected title to community picks",exact:true}).click();
+    await page.getByText("Added!",{exact:true}).waitFor();
+    await picker.waitFor({state:"detached"});
+    assert.equal(rows.length,1);
+    assert.equal(rows[0].origin,expected,"Contribution belongs to the current source identity");
+    assert.equal(page.url(),"http://127.0.0.1:8099"+path,"Happy-face confirmation keeps original source page");
+    await page.reload();
+    await page.getByRole("link",{name:"View Verified movie",exact:true}).first().waitFor();
+    assert.equal(await page.locator('[data-testid^="similar-media-"]').filter({has:page.locator('a')}).count(),3);
+  }
+  console.log("PASS TV/movie/book/music/podcast/YouTube source pages, normalized work routes and reload persistence");
+  rows=[];
   await page.goto("http://127.0.0.1:8099/media/tv/tmdb/244447?pending");
   await page.getByTestId("community-suggest-title").click();
   await page.getByRole("dialog").waitFor();

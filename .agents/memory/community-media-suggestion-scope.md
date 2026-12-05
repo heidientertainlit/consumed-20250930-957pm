@@ -33,11 +33,11 @@ Keep two to three existing automatic “More like this” results and add the co
 
 **How to apply:** Preserve the existing automatic recommendation path and data. No community contributions does not imply an empty recommendation section. Keep the plus interaction independent of automatic loading and never label automatic picks as member submissions.
 
-New community suggestions on The Hunting Wives should appear in its scrollable recommendation row immediately after a confirmed save, without an approval queue.
+New community suggestions should appear in the source title's scrollable recommendation row immediately after a confirmed save, without an approval queue.
 
 **Why:** After trying the private pilot, the user changed direction: “let them show immediately on the hunting wives page so i can see it.”
 
-**How to apply:** Keep the existing automatic picks and backend relationship capture. Show shared catalog media rather than contributor records. Preserve the earlier private-submission promise: old private picks require a new explicit selection before appearing. Broader rollout or moderation tools need separate scope; production changes still need exact approval.
+**How to apply:** Keep the existing automatic picks and backend relationship capture. Show shared catalog media rather than contributor records. Preserve the earlier private-submission promise: old private picks require a new explicit selection before appearing. Moderation tools need separate scope; production changes still need exact approval.
 
 Keep the contribution picker simple: “Suggest a similar title,” search, and Add. Do not show public/private categories, publishing language, or an explanatory paragraph.
 
@@ -57,8 +57,8 @@ After a confirmed add, close the picker and show a brief “Added!” with the e
 
 **How to apply:** Keep the user on the title they contributed a suggestion to, not the newly suggested title. Failed saves must leave the picker open without success feedback.
 
-Pilot this on The Hunting Wives only before considering other titles.
+Expand the approved experience to all existing supported catalog media detail pages, not only The Hunting Wives.
 
-**Why:** The user said to try it on Hunting Wives first and expand only if it works.
+**Why:** After approving the white picker and happy-face completion, the user explicitly said “implement for all media detail pages not just hunting wives.”
 
-**How to apply:** Gate the experience by exact TV/TMDB identity `244447`, not by fuzzy title matching. Keep every other media page unchanged; neither local pilot approval nor a hosted-save approval authorizes broader rollout.
+**How to apply:** Scope each relationship to the actual source catalog identity, not a title string or a shared pilot ID. Keep the approved UX consistent across supported media types. Expansion approval does not bypass exact approval for hosted migrations or function deployment.
