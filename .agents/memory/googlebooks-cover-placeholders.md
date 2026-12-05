@@ -31,6 +31,12 @@ Google Books' `printType: BOOK` and author-filtered search results are not suffi
 
 **How to apply:** Keep work/edition identity separate from cover availability. Corroborate author, meaningful title/subtitle, series volume, language, format, and authoritative identifiers; normalize only verified catalog noise. Do not hide ambiguous or non-book records by assigning an attractive cover.
 
+Repair and consolidate the existing artwork functionality rather than introduce another competing artwork system. Keep implementation and existing-data repair plans independently approvable.
+
+**Why:** The user explicitly agreed to repair and consolidation and requested the smallest reliable architectural fix, with separate approval for existing-data changes.
+
+**How to apply:** Reuse the existing resolver, lookups and caching where appropriate; do not turn code approval into historical repair-on-read. Artwork recovery must not change media identity, lists, reviews, ratings, conversations or Entertainment DNA. Verify trigger and refresh side effects and do not replay user-action endpoints to repair images.
+
 **Second trap (same bug, July 2026):** fixing the DB image_url is not enough — feed.tsx had multiple client-side spots that *unconditionally rebuilt* a bare `books/content?id=...` URL from external_id for googlebooks posts, clobbering the good stored URL. Any book-cover fix must check the client pipelines too; constructed URLs may only be used as a fallback when no stored image exists. Prefer the API's `imageLinks.thumbnail` (signed `imgtk` URLs) — those render real covers in browsers.
 
 Treat a saved cover URL as **unverified**, not automatically good artwork. Existing saved links can already return Google's placeholder.
