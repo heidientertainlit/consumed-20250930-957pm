@@ -1,6 +1,6 @@
 # The Hunting Wives: community suggestion pilot
 
-## Prepared expansion: all existing catalog media detail pages
+## Activated expansion: all existing catalog media detail pages
 
 The user approved expanding the same experience beyond Hunting Wives. The local
 frontend now uses the community row for valid movie, TV, book, music, podcast,
@@ -14,13 +14,21 @@ with the existing Consumed face over the source page. Failed requests keep the
 picker open without a success message. Two original automatic slots remain,
 followed by distinct community posters and the suggestion card.
 
-**The expansion has not been applied to hosted Supabase.** It requires separate
-approval to apply only
-`supabase/migrations/20261205010000_media_pairing_all_media.sql`, then deploy
-only `media-pairing-suggestions`. No whole-history push or unrelated deployment.
-Until then, the hosted handler still permits only Hunting Wives.
+**The user explicitly approved and the expansion was applied to hosted Supabase.**
+Only `supabase/migrations/20261205010000_media_pairing_all_media.sql` was applied,
+then only `media-pairing-suggestions` was deployed. Do not reapply the migration.
+No whole-history push, Git operation, or app deployment was performed.
 
-The prepared migration keeps the existing tables and contributions, expands
+Post-deployment verification confirmed active function version 3 and matched
+all seven runtime source modules to the tested local implementation. All 186
+other functions remained unchanged. Both existing contributions and all
+submission counters were unchanged by the migration. Owner-only RLS, service-only
+RPC grants, source-specific indexes, and exact deployed SQL bodies were verified.
+Anonymous and invalid-token requests returned HTTP 401. No live test contribution
+was inserted; signed-in production publication remains unverified. Release
+evidence is under `generated-artifacts/media-pairing-all-media-release/`.
+
+The migration keeps the existing tables and contributions, expands
 source-column constraints, scopes known-target uniqueness to each source page,
 and adds indexed source-specific reads. It creates service-only
 `save_media_pairing(...)` and `get_media_pairing_community(type,source,id)`.
