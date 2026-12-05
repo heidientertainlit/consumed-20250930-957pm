@@ -3,11 +3,21 @@ name: Google Books cover placeholders
 description: Why some book posters show "image not available" and how cover URLs must be built
 ---
 
-Google Books serves a valid 200 PNG (tiny gray "image not available", ~1.3KB, 128px grayscale) for editions that have no cover art. A constructed `books.google.com/books/content?id=<volumeId>...` URL therefore never errors, so client-side `onError` fallbacks never fire.
+Google Books can serve a valid 200 PNG saying "image not available" for editions with no cover art. The default has multiple sizes, and small-thumbnail requests can return a generic brown book icon instead. These successful responses do not trigger client-side `onError` fallbacks.
 
 **Why:** The Cinder bug (July 2026): media-search built poster URLs blindly from the volume ID for every Google Books result, so coverless editions (e.g. `...CAAJ` catalog-only entries) shipped gray placeholders into posts/lists.
 
-**How to apply:** Only emit a Google Books cover URL when the volume's `volumeInfo.imageLinks` exists; otherwise return '' so the app renders its own gradient fallback. If checking whether a stored cover is real, curl it — placeholder is ~1269 bytes, 8-bit grayscale PNG.
+**How to apply:** Do not manufacture a Google Books cover URL when the volume lacks `volumeInfo.imageLinks`. Even supplied or saved URLs need content verification; inspect the returned body rather than assuming URL presence, HTTP success, or size proves artwork.
+
+**Why size-only detection fails:** Real provider checks returned a 1,269-byte 128x170 text placeholder, a 9,103-byte 575x750 text placeholder, and a 1,782-byte 57x80 generic book icon for the same coverless edition. A “below 3 KB” or “below 50 pixels” rule misses confirmed defaults.
+
+**How to apply:** Recognize confirmed Google default image contents conservatively, preserve real small/grayscale covers, and keep unknown images distinct from confirmed placeholders. Known-image fingerprints are bounded evidence, not a promise to recognize every future provider variation.
+
+Do not propose finding each book's author page, or maintaining a growing manual title-specific cover list, as the ongoing missing-cover solution.
+
+**Why:** The user explicitly said finding books' own pages individually is not a realistic option for the future.
+
+**How to apply:** Separate proof that artwork exists from proof that Consumed can obtain it through a supported programmatic lookup. If existing catalogs cannot recover a title, report the source/access gap rather than calling a hand-picked image a scalable fix.
 
 **Second trap (same bug, July 2026):** fixing the DB image_url is not enough — feed.tsx had multiple client-side spots that *unconditionally rebuilt* a bare `books/content?id=...` URL from external_id for googlebooks posts, clobbering the good stored URL. Any book-cover fix must check the client pipelines too; constructed URLs may only be used as a fallback when no stored image exists. Prefer the API's `imageLinks.thumbnail` (signed `imgtk` URLs) — those render real covers in browsers.
 
