@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 import { transformSync } from 'esbuild';
+import { resolveBookCover } from './book-cover-quality';
+import { googleBookEdition, isBookType, isBookSource } from './book-cover-candidates';
 
 const handlerSource = readFileSync(new URL('../get-media-details/index.ts', import.meta.url), 'utf8');
 const fixedExpression = "externalId.replace(/^\\/?works\\//, '')";
@@ -42,9 +44,10 @@ function fixture(options: { legacy?: boolean; missingWork?: boolean; isbnFallbac
     : handlerSource;
   const sdkImport = /import \{ createClient \} from 'https:\/\/esm\.sh\/@supabase\/supabase-js@2';/;
   assert.match(source, sdkImport);
-  source = source.replace(sdkImport, '');
+  source = source.replace(/^import .*;\r?$/gm, '');
   let handler: Handler | undefined;
   const calls: string[] = [];
+  const imageCalls: string[] = [];
   const failures: string[] = [];
   const json = (body: unknown, status = 200) => Response.json(body, { status });
   const context = {
@@ -55,8 +58,18 @@ function fixture(options: { legacy?: boolean; missingWork?: boolean; isbnFallbac
       serve: (callback: Handler) => { handler = callback; },
     },
     createClient: () => { throw new Error('Database access is forbidden in lookup tests'); },
+    googleBookEdition, isBookType, isBookSource,
+    resolveBookCover: (book: any, options: any) => resolveBookCover(book, { ...options, fetcher: context.fetch }),
     fetch: async (input: string | URL | Request, init?: RequestInit) => {
       const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
+      // Keep image-body checks separate from the original metadata request assertions.
+      if (url.origin === 'https://covers.openlibrary.org' &&
+          ['/b/id/123-L.jpg', `/b/isbn/${isbn}-L.jpg`].includes(url.pathname)) {
+        imageCalls.push(url.href);
+        return new Response(Buffer.from(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aXioAAAAASUVORK5CYII=', 'base64'),
+          { headers: { 'Content-Type': 'image/png' } });
+      }
       calls.push(url.href);
       if (init?.method && init.method !== 'GET') {
         failures.push(`Unexpected method: ${init.method}`);
@@ -99,7 +112,7 @@ function fixture(options: { legacy?: boolean; missingWork?: boolean; isbnFallbac
   vm.runInNewContext(transformSync(source, { loader: 'ts', format: 'iife', target: 'es2022' }).code, context);
   assert.ok(handler, 'The actual Deno handler must register');
   return {
-    calls,
+    calls, imageCalls,
     async request(id: string, provider = 'openlibrary', type = 'book') {
       const url = new URL('https://fixture.test/get-media-details');
       url.searchParams.set('source', provider);

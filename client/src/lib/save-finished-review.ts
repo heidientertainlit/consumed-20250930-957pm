@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { FinishedReviewRequest } from "./media-added-confirmation";
 import { buildQuickTrackThoughtPostPayload, type QuickTrackThoughtPostInput } from "./quick-track-post";
 import { isValidRating } from "./rating";
+import { prepareBookArtwork } from "./book-artwork";
 
 interface FinishedReviewSave extends QuickTrackThoughtPostInput {
   supabaseUrl: string;
@@ -102,6 +103,9 @@ export async function saveFinishedReview(
   if (!mediaType) {
     throw new Error("This title is missing its media type. Please reopen the review and try again.");
   }
+  input = { ...input, media: await prepareBookArtwork({ ...input.media, type: mediaType }, {
+    supabaseUrl: input.supabaseUrl, accessToken: input.accessToken, fetcher,
+  }) };
   const { data: saved, error: readError } = await db.from("list_items")
     .select("id,notes").eq("id", input.listItemId).eq("user_id", input.userId).maybeSingle();
   if (readError || !saved) throw new Error("Couldn't find your saved title. Your review has not been posted.");

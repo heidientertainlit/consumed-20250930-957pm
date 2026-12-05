@@ -41,7 +41,8 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { applyCommentVoteToTree, commentIndentStep, CommentVoteActions, ConversationStarterPrompts, fetchVisibleCommentTree, isCurrentCommentVisibility, isShortSingleSentenceTake, MEDIA_CONVERSATION_PROMPTS, nestedReplyCount, normalizeCommentTree, normalizeCommentVote, previewReplies, remainingReplyCount, requestCommentVote, splitTakeOpeningSentence, visibleReplySlice } from "@/components/media-detail-conversation";
 import { isTerminalListConversationPilot } from "@/lib/media-conversation-pilot";
 
-import { supabase } from "@/lib/supabase";
+import { supabase, SUPABASE_URL } from "@/lib/supabase";
+import { prepareBookArtwork } from "@/lib/book-artwork";
 import MediaPlayTab from "@/components/media-play-tab";
 import MoreLikeThis, { type SimilarMediaItem } from "@/components/more-like-this";
 import CommunityMediaPilot from "@/components/community-media-pilot";
@@ -1317,6 +1318,10 @@ export default function MediaDetail() {
           setIsComposePosting(false);
           return false;
         }
+        const artworkMedia = await prepareBookArtwork({
+          ...mediaItem, type: mediaItem.type || params?.type,
+          external_source: params?.source, external_id: params?.id, image: resolvedImageUrl || "",
+        }, { supabaseUrl: SUPABASE_URL, accessToken: session.access_token });
         const { error: postError } = await supabase.from('social_posts').insert({
           user_id: authUser.id,
           content: text || null,
@@ -1328,7 +1333,7 @@ export default function MediaDetail() {
           media_external_id: params?.id,
           media_external_source: params?.source || 'tmdb',
           canonical_media_id: canonicalMediaId,
-          image_url: resolvedImageUrl || '',
+          image_url: artworkMedia.image || '',
           fire_votes: 0,
           ice_votes: 0,
         });
@@ -1448,15 +1453,6 @@ export default function MediaDetail() {
   }
 
   // Use fetched data or fallback to mock data structure
-  const getBooksCoverUrl = (id: string) => `https://books.google.com/books/content?id=${id}&printsec=frontcover&img=1&zoom=1`;
-  const getOpenLibraryCoverUrl = (id: string) => {
-    const cleanId = id.replace(/^works\//, '');
-    // ISBNs are all digits (possibly with hyphens) — use isbn endpoint
-    if (/^[\d-]+$/.test(cleanId)) {
-      return `https://covers.openlibrary.org/b/isbn/${cleanId}-L.jpg`;
-    }
-    return `https://covers.openlibrary.org/b/olid/${cleanId}-L.jpg`;
-  };
   const resolvedImageUrl = (() => {
     const src = params?.source || mediaItem?.external_source;
     const eid = params?.id || mediaItem?.external_id;
@@ -1464,13 +1460,10 @@ export default function MediaDetail() {
     const apiArtwork = mediaItem?.artwork || mediaItem?.image_url || mediaItem?.poster_url || '';
     console.log('[media-detail] resolvedImageUrl debug:', { src, eid, artwork: mediaItem?.artwork, image_url: mediaItem?.image_url, poster_url: mediaItem?.poster_url });
     if (apiArtwork) return apiArtwork;
-    // Fallback: construct cover URL from external ID for book sources
-    if (src === 'googlebooks' && eid) {
-      return getBooksCoverUrl(eid);
-    }
-    if ((src === 'openlibrary' || src === 'open_library') && eid) {
-      return getOpenLibraryCoverUrl(eid);
-    }
+    // A verified empty result must not fall through to a rejected/constructed image.
+    if (mediaItem?.artwork_resolution_version === 1) return '';
+    // Google volume IDs alone never prove that cover artwork exists.
+    if (src === 'googlebooks' || src === 'google_books') return '';
     return '';
   })();
 

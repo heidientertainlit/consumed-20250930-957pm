@@ -8,6 +8,8 @@ import { restoreSystemLists, importSystemListId, canReadFriendLists, isVisibleTo
 import { IMPORT_POINT_WEIGHTS, importPointsForInserted, reconcileImportOutcomes } from "./import-ledger.ts";
 import { registerOpenGraphRoutes } from "../../../server/open-graph.ts";
 import { verifiedListViewer } from "../../../shared/list-read-access.ts";
+import { isBookType, isBookSource } from "./book-cover-candidates.ts";
+import { resolveBookCover } from "./book-cover-quality.ts";
 
 const owner = "11111111-1111-4111-8111-111111111111";
 const standardRows = () => SYSTEM_LIST_TITLES.map((title, i) =>
@@ -161,6 +163,7 @@ function handler(slug: string, db: any) {
     .replace(/^import .*;\r?$/gm, "");
   const code = transformSync(source, { loader: "ts", format: "cjs" }).code;
   const bindings = {
+    isBookType, isBookSource, resolveBookCover,
     createClient: () => ({ auth: { getUser: async () => ({ data: { user: null }, error: null }) }, ...db }),
     serve: (fn: any) => { callback = fn; },
     Deno: { env: { get: (name: string) => name === "SUPABASE_ANON_KEY" ? "fixture" : "fixture-only" } },

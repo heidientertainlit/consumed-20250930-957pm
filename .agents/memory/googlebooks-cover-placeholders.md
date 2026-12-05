@@ -37,7 +37,23 @@ Repair and consolidate the existing artwork functionality rather than introduce 
 
 **How to apply:** Reuse the existing resolver, lookups and caching where appropriate; do not turn code approval into historical repair-on-read. Artwork recovery must not change media identity, lists, reviews, ratings, conversations or Entertainment DNA. Verify trigger and refresh side effects and do not replay user-action endpoints to repair images.
 
-**Second trap (same bug, July 2026):** fixing the DB image_url is not enough — feed.tsx had multiple client-side spots that *unconditionally rebuilt* a bare `books/content?id=...` URL from external_id for googlebooks posts, clobbering the good stored URL. Any book-cover fix must check the client pipelines too; constructed URLs may only be used as a fallback when no stored image exists. Prefer the API's `imageLinks.thumbnail` (signed `imgtk` URLs) — those render real covers in browsers.
+Do not reconstruct Google cover URLs from saved IDs, including as a missing-image fallback. Prefer actual provider-returned image links after validation.
+
+**Why:** Independent saving and rendering paths rebuilt a Google URL even when search had found no artwork or supplied a better image. Fixing only the stored image or only search left the defect active.
+
+**How to apply:** Check selected-media handling, every writer and every renderer against the same image-only decision. Retain working exact Open Library edition/ISBN behavior centrally instead of losing it when removing client-side construction.
+
+Recovery fixtures must use the actual URL formats and metadata returned by providers, not a familiar hand-reconstructed success URL.
+
+**Why:** A synthetic success URL did not exercise the official image URL format used by a real alternate edition. Only a real-provider evidence check exposed the gap.
+
+**How to apply:** Test captured real metadata through the matcher and inspect the actual candidate image body. Distinguish capture replay, fresh provider checks and deployed end-to-end verification.
+
+Provider rate-limit and availability failures are not evidence of catalog absence.
+
+**Why:** Known same-work artwork remained accessible as an image while fresh metadata requests returned HTTP 429.
+
+**How to apply:** Report unavailable lookups explicitly, use bounded failure backoff, and require fresh evidence before a historical repair. Do not add a manual title exception or another provider system merely to conceal a failed lookup.
 
 Treat a saved cover URL as **unverified**, not automatically good artwork. Existing saved links can already return Google's placeholder.
 

@@ -6,6 +6,7 @@ import { getBookVolumeLabel } from "@/lib/book-volume";
 import { BookSeriesSearchResult } from "@/components/book-series-search-result";
 import { MovieCollectionRow, useMovieCollectionSearch } from "@/components/movie-collection-search-results";
 import { blendMovieCollections } from "@/lib/blend-movie-collections";
+import { prepareBookArtwork } from "@/lib/book-artwork";
 
 /**
  * MediaSearchPanel — THE shared media search experience.
@@ -111,7 +112,28 @@ export interface MediaSearchPanelProps {
   addAnythingPresentation?: boolean;
 }
 
-export default function MediaSearchPanel({ onSelect, autoFocus = true, emptyStateExtra, emptyStateIcon: EmptyStateIcon = Sparkles, bookSeriesDiscovery = "always", expandableBookSeries = false, expandableMovieCollections = false, addAnythingPresentation = false }: MediaSearchPanelProps) {
+export default function MediaSearchPanel({ onSelect: notifySelection, autoFocus = true, emptyStateExtra, emptyStateIcon: EmptyStateIcon = Sparkles, bookSeriesDiscovery = "always", expandableBookSeries = false, expandableMovieCollections = false, addAnythingPresentation = false }: MediaSearchPanelProps) {
+  const artworkSelection = useRef(false);
+  const selectionMounted = useRef(true);
+  const [preparingArtwork, setPreparingArtwork] = useState(false);
+  useEffect(() => {
+    selectionMounted.current = true;
+    return () => { selectionMounted.current = false; };
+  }, []);
+  const onSelect = async (result: any) => {
+    if (artworkSelection.current) return;
+    artworkSelection.current = true;
+    setPreparingArtwork(true);
+    try {
+      const prepared = await prepareBookArtwork(result, {
+        supabaseUrl: SUPABASE_URL, accessToken: session?.access_token || import.meta.env.VITE_SUPABASE_ANON_KEY || "",
+      });
+      if (selectionMounted.current) notifySelection(prepared);
+    } finally {
+      artworkSelection.current = false;
+      if (selectionMounted.current) setPreparingArtwork(false);
+    }
+  };
   const { session } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<any[]>([]);
@@ -214,7 +236,8 @@ export default function MediaSearchPanel({ onSelect, autoFocus = true, emptyStat
     currentSearchResolved ? collectionSearch.collections : []);
 
   return (
-    <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
+    <div className="flex flex-1 min-h-0 flex-col overflow-hidden" aria-busy={preparingArtwork}>
+      {preparingArtwork && <p role="status" className="shrink-0 px-5 py-2 text-xs text-purple-700">Preparing your title…</p>}
       {addAnythingPresentation && !searchQuery.trim() && (
         <div className="shrink-0 px-6 pt-3 pb-5 sm:px-8 sm:pt-5 [@media(max-height:600px)]:hidden">
           <h1 className="font-fraunces font-bold text-[clamp(1.8rem,7vw,2.5rem)] leading-[0.98] tracking-[-0.045em] text-[#292437]">

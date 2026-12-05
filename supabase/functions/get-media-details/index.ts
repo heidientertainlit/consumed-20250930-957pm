@@ -1,5 +1,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { resolveBookCover } from "../_shared/book-cover-quality.ts";
+import { googleBookEdition, isBookSource, isBookType, type BookEdition } from "../_shared/book-cover-candidates.ts";
 
 function stripHtml(raw: string | undefined | null): string | null {
   if (!raw) return null;
@@ -61,7 +63,20 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Public metadata-only path reused by selected-media/direct-save clients.
+    // No Supabase client or user-action function is called here.
+    if (searchParams.get("artwork_only") === "1" && isBookSource(source) && isBookType(mediaType)) {
+      const choice = await resolveBookCover({
+        media_type: "book", external_source: source, external_id: externalId,
+        title: "", image_url: (searchParams.get("image_url") || "").slice(0, 3000),
+      }, { mode: "missing", googleBooksKey: Deno.env.get("GOOGLE_BOOKS_API_KEY") });
+      return Response.json({
+        artwork: choice.image_url, artwork_status: choice.cover_status, artwork_resolution_version: 1,
+      }, { headers: corsHeaders });
+    }
+
     let mediaDetails = null;
+    let originalArtworkEdition: BookEdition | undefined;
 
     console.log('Request params:', { source, externalId, mediaType, seasonNumber });
 
@@ -367,7 +382,7 @@ Deno.serve(async (req) => {
           };
         }
       }
-    } else if (source === 'googlebooks') {
+    } else if (source === 'googlebooks' || source === 'google_books') {
       // Google Books API
       const googleBooksKey = Deno.env.get('GOOGLE_BOOKS_API_KEY') || '';
       const apiUrl = googleBooksKey 
@@ -414,6 +429,7 @@ Deno.serve(async (req) => {
           }
         }
         
+        originalArtworkEdition = googleBookEdition({ id: externalId, volumeInfo });
         // Get the best cover image
         let coverUrl = volumeInfo.imageLinks?.extraLarge || 
                        volumeInfo.imageLinks?.large || 
@@ -511,27 +527,12 @@ Deno.serve(async (req) => {
           const vol = gbData.items?.[0];
           if (vol) {
             const vi = vol.volumeInfo;
-            // Only use Google Books thumbnail URL if imageLinks.thumbnail exists.
-            // If not, do a title+author search to find any edition that HAS a cover.
-            let coverUrl = vi.imageLinks?.thumbnail
+            // Exact ISBN first. Alternate-edition selection belongs to the shared resolver,
+            // never the first search hit that happens to contain a thumbnail.
+            let coverUrl = vi.industryIdentifiers?.some((id: any) =>
+              String(id.identifier).replace(/[-\s]/g, "") === externalId.replace(/[-\s]/g, "")) && vi.imageLinks?.thumbnail
               ? vi.imageLinks.thumbnail.replace('http://', 'https://')
               : null;
-            if (!coverUrl && vi.title) {
-              const titleAuthor = encodeURIComponent(
-                vi.authors?.[0] ? `${vi.title} ${vi.authors[0]}` : vi.title
-              );
-              const searchUrl = `https://www.googleapis.com/books/v1/volumes?q=${titleAuthor}&orderBy=relevance&maxResults=5${googleBooksKey ? `&key=${googleBooksKey}` : ''}`;
-              const searchResp = await fetch(searchUrl);
-              if (searchResp.ok) {
-                const searchData = await searchResp.json();
-                const withCover = (searchData.items || []).find(
-                  (item: any) => item.volumeInfo?.imageLinks?.thumbnail
-                );
-                if (withCover) {
-                  coverUrl = withCover.volumeInfo.imageLinks.thumbnail.replace('http://', 'https://');
-                }
-              }
-            }
             if (!coverUrl) {
               coverUrl = `https://covers.openlibrary.org/b/isbn/${externalId}-L.jpg`;
             }
@@ -672,6 +673,19 @@ Deno.serve(async (req) => {
         status: 404,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       });
+    }
+
+    if (isBookSource(source) && (isBookType(mediaType) || isBookType(mediaDetails.type))) {
+      const choice = await resolveBookCover({
+        media_type: "book", external_source: source, external_id: externalId,
+        title: mediaDetails.title || "", creator: mediaDetails.creator, image_url: mediaDetails.artwork || "",
+      }, {
+        mode: "missing", originalEdition: originalArtworkEdition,
+        googleBooksKey: Deno.env.get("GOOGLE_BOOKS_API_KEY"),
+      });
+      mediaDetails.artwork = choice.image_url;
+      mediaDetails.artwork_status = choice.cover_status;
+      mediaDetails.artwork_resolution_version = 1;
     }
 
     return new Response(JSON.stringify(mediaDetails), {

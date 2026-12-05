@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LoaderCircle, Plus, Search } from "lucide-react";
 import { requestMediaSearch } from "@/components/media-search-panel";
 import { useAuth } from "@/lib/auth";
+import { prepareBookArtwork } from "@/lib/book-artwork";
+import { SUPABASE_URL } from "@/lib/supabase";
 import type { TopFiveType } from "@/lib/profile-top-five";
 import {
   Dialog,
@@ -40,6 +42,17 @@ export function ProfileTopFivePicker({
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [selectionError, setSelectionError] = useState<string | null>(null);
+  const [preparingArtwork, setPreparingArtwork] = useState(false);
+  const selectionLock = useRef(false);
+  const selectionGeneration = useRef(0);
+  const selectionOpen = useRef(open);
+  selectionOpen.current = open;
+  useEffect(() => () => { selectionOpen.current = false; }, []);
+  useEffect(() => {
+    selectionGeneration.current++;
+    selectionLock.current = false;
+    setPreparingArtwork(false);
+  }, [open, category]);
 
   useEffect(() => {
     if (!open) return;
@@ -90,10 +103,25 @@ export function ProfileTopFivePicker({
   };
 
   const chooseResult = async (result: any) => {
+    if (isPending || selectionLock.current) return;
+    const generation = selectionGeneration.current;
+    selectionLock.current = true;
+    setPreparingArtwork(true);
     setSelectionError(null);
-    const error = await onChoose(result);
-    if (error) setSelectionError(error);
-    else closePicker(false);
+    try {
+      const prepared = await prepareBookArtwork(result, {
+        supabaseUrl: SUPABASE_URL, accessToken: session?.access_token || import.meta.env.VITE_SUPABASE_ANON_KEY || "",
+      });
+      if (!selectionOpen.current || generation !== selectionGeneration.current) return;
+      const error = await onChoose(prepared);
+      if (error) setSelectionError(error);
+      else closePicker(false);
+    } finally {
+      if (generation === selectionGeneration.current) {
+        selectionLock.current = false;
+        if (selectionOpen.current) setPreparingArtwork(false);
+      }
+    }
   };
 
   return (
@@ -158,7 +186,7 @@ export function ProfileTopFivePicker({
                     <li key={`${result.external_source || "result"}:${result.external_id || index}`}>
                       <button
                         type="button"
-                        disabled={isPending}
+                        disabled={isPending || preparingArtwork}
                         aria-label={replaceIndex === null ? `Add ${title} to Top 5` : `Replace pick ${replaceIndex + 1} with ${title}`}
                         onClick={() => void chooseResult(result)}
                         className="flex min-h-[84px] w-full items-center gap-3 rounded-xl p-2 text-left transition hover:bg-violet-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:opacity-50"
@@ -180,8 +208,8 @@ export function ProfileTopFivePicker({
                           </span>
                         </span>
                         <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-violet-700">
-                          {isPending ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}
-                          {isPending ? "Saving…" : replaceIndex === null ? "Add to Top 5" : "Replace pick"}
+                          {isPending || preparingArtwork ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}
+                          {isPending || preparingArtwork ? "Saving…" : replaceIndex === null ? "Add to Top 5" : "Replace pick"}
                         </span>
                       </button>
                     </li>

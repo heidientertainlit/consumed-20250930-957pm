@@ -348,6 +348,9 @@ export function QuickTrackSheet({ isOpen, onClose, initialStep = "search", initi
         }),
       });
       if (!trackRes.ok) throw new Error("track failed");
+      const trackedArtwork = await trackRes.json();
+      const savedImage = trackedArtwork.data && Object.hasOwn(trackedArtwork.data, "image_url")
+        ? trackedArtwork.data.image_url || "" : selectedMedia.image || selectedMedia.image_url || "";
 
       // 2. Text-only take (no rating) → feed-visible thought post.
       if (!hasRating && hasTake) {
@@ -357,7 +360,12 @@ export function QuickTrackSheet({ isOpen, onClose, initialStep = "search", initi
           userId: authUser.id,
           content: takeText.trim(),
           containsSpoilers,
-          media: selectedMedia,
+          // Reuse the server's chosen image; don't redo the lookup or revive an old alias.
+          media: {
+            ...selectedMedia,
+            image: savedImage,
+            image_url: savedImage,
+          },
           selectedSeason,
           selectedEpisode,
           episodes,

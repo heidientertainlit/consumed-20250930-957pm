@@ -3,9 +3,11 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 import { transformSync } from 'esbuild';
+import { resolveBookCover } from './book-cover-quality';
+import { googleBookEdition, isBookType, isBookSource } from './book-cover-candidates';
 
 const source = readFileSync(new URL('../get-media-details/index.ts', import.meta.url), 'utf8')
-  .replace(/import \{ createClient \} from 'https:\/\/esm\.sh\/@supabase\/supabase-js@2';/, '');
+  .replace(/^import .*;\r?$/gm, '');
 const dutchId = 'vGM1EQAAQBAJ';
 const englishId = 'Vir4zgEACAAJ';
 const original = {
@@ -48,6 +50,8 @@ async function run(options: {
       serve: (callback: typeof handler) => { handler = callback; },
     },
     createClient: () => { throw new Error('No database access is allowed'); },
+    googleBookEdition, isBookType, isBookSource,
+    resolveBookCover: (book: any, options: any) => resolveBookCover(book, { ...options, fetcher: context.fetch }),
     fetch: async (input: string, init?: RequestInit) => {
       const url = new URL(input);
       calls.push(url.href);

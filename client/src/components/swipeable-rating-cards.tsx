@@ -9,9 +9,6 @@ import { useToast } from "@/hooks/use-toast";
 function getFallbackImageUrl(externalId?: string, externalSource?: string): string | null {
   if (!externalId || !externalSource) return null;
   
-  if (externalSource === 'googlebooks') {
-    return `https://books.google.com/books/content?id=${externalId}&printsec=frontcover&img=1&zoom=1`;
-  }
   return null;
 }
 
@@ -21,10 +18,6 @@ function getImageUrl(imageUrl?: string, externalId?: string, externalSource?: st
     return imageUrl;
   }
   
-  // Fallback for Google Books if we have the ID
-  if (externalSource === 'googlebooks' && externalId) {
-    return `https://books.google.com/books/content?id=${externalId}&printsec=frontcover&img=1&zoom=1`;
-  }
   
   return null;
 }

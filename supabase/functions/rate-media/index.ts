@@ -2,6 +2,8 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { resolveCanonicalMedia } from '../_shared/canonical-media.ts';
 import { isValidRating } from "../_shared/rating.ts";
+import { resolveBookCover } from "../_shared/book-cover-quality.ts";
+import { isBookSource, isBookType } from "../_shared/book-cover-candidates.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -443,10 +445,11 @@ serve(async (req) => {
         
         // Ensure we have a poster URL - fetch from TMDB if missing
         let finalImageUrl = body.media_image_url || null;
-        // For books, always construct the correct Google Books image from external_id
-        if ((media_external_source === 'googlebooks' || media_external_source === 'open_library') && media_external_id) {
-          finalImageUrl = `https://books.google.com/books/content?id=${media_external_id}&printsec=frontcover&img=1&zoom=1`;
-          console.log('Using Google Books poster for rating:', finalImageUrl);
+        if (isBookType(media_type) && isBookSource(media_external_source)) {
+          finalImageUrl = (await resolveBookCover({
+            media_type: "book", external_id: media_external_id, external_source: media_external_source,
+            title: media_title || "", creator: body.media_creator || body.creator, image_url: finalImageUrl || "",
+          }, { mode: "missing", googleBooksKey: Deno.env.get("GOOGLE_BOOKS_API_KEY") })).image_url || null;
         } else if (!finalImageUrl && media_external_id && (media_external_source === 'tmdb' || !media_external_source)) {
           console.log('No image URL provided for rating, fetching from TMDB...');
           finalImageUrl = await fetchTmdbPosterUrl(media_external_id, media_external_source || 'tmdb', media_type);

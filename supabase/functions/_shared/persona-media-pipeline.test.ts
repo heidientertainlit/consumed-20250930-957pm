@@ -89,7 +89,7 @@ function harness(fixture = fixtures[0], rejected = false) {
   const handlers = new Map<string, (req: Request) => Promise<Response>>();
   for (const [name, source] of compiled) {
     vm.runInNewContext(source, {
-      db, Request, Response, URL, AbortSignal, Date,
+      db, Request, Response, URL, AbortSignal, Date, TextEncoder, TextDecoder, crypto,
       console: { log() {}, error() {}, warn() {} },
       Deno: { env: { get: () => "isolated-test-only" } },
       capture: (handler: any) => handlers.set(name, handler),

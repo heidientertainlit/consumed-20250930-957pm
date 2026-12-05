@@ -762,3 +762,17 @@ mtime_ms = 1796446773145
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:b8e97142-1e2f-4984-85d7-841fe132d810/0c657d72-c70d-4133-b2b0-4efeaf467140/6f2651a5-5d01-4d53-9807-72c264382506"
 storage_version_token = "1796447067612926"
 content_type = "image/jpeg"
+
+[[outputs]]
+id = "Ig8t2A3q27JcEMdnmEaE-"
+uri = "file://docs/audits/book-artwork-audit.html"
+type = "html"
+title = "Book artwork: implementation and read-only audit"
+description = "Verified local changes, confirmed placeholder counts, and separate historical repair boundaries. No production cleanup performed."
+logical_id = "0541de99-da35-4930-92b9-be26d9a63409"
+content_hash = "sha256:373eed43b16da893fa459a4d55657856a9065dae14362f9fe4b4579f6abc9b95"
+size = 5383
+mtime_ms = 1796452123943
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:b8e97142-1e2f-4984-85d7-841fe132d810/0541de99-da35-4930-92b9-be26d9a63409/5644ed11-f9ef-4356-810b-828ded5e1ad8"
+storage_version_token = "1796452240028468"
+content_type = "text/html"

@@ -909,16 +909,6 @@ const fetchSocialFeed = async ({ pageParam = 0, session }: { pageParam?: number;
             const src = m.externalSource || m.external_source || '';
             const eid = m.externalId || m.external_id || '';
             const canonicalMediaId = m.canonical_media_id || m.canonicalMediaId;
-            if (src === 'googlebooks' && eid && !(m.imageUrl || m.image_url)) {
-              return { ...m, canonical_media_id: canonicalMediaId, canonicalMediaId, imageUrl: `https://books.google.com/books/content?id=${eid}&printsec=frontcover&img=1&zoom=1`, image_url: `https://books.google.com/books/content?id=${eid}&printsec=frontcover&img=1&zoom=1` };
-            }
-            if ((src === 'open_library' || src === 'openlibrary') && eid) {
-              const isISBN = /^[\d-]+$/.test(eid);
-              const coverUrl = isISBN
-                ? `https://covers.openlibrary.org/b/isbn/${eid}-L.jpg`
-                : `https://covers.openlibrary.org/b/olid/${eid}-L.jpg`;
-              return { ...m, canonical_media_id: canonicalMediaId, canonicalMediaId, imageUrl: m.imageUrl || m.image_url || coverUrl, image_url: m.image_url || coverUrl };
-            }
             return { ...m, canonical_media_id: canonicalMediaId, canonicalMediaId };
           })
         };
@@ -4736,16 +4726,6 @@ function CurrentlyConsumingFeedCard({
   const media = (() => {
     const src = rawMedia.externalSource;
     const eid = rawMedia.externalId;
-    if (src === 'googlebooks' && eid && !rawMedia.imageUrl) {
-      return { ...rawMedia, imageUrl: `https://books.google.com/books/content?id=${eid}&printsec=frontcover&img=1&zoom=1` };
-    }
-    if ((src === 'open_library' || src === 'openlibrary') && eid) {
-      const isISBN = /^[\d-]+$/.test(eid);
-      const coverUrl = isISBN
-        ? `https://covers.openlibrary.org/b/isbn/${eid}-L.jpg`
-        : `https://covers.openlibrary.org/b/olid/${eid}-L.jpg`;
-      return { ...rawMedia, imageUrl: rawMedia.imageUrl || coverUrl };
-    }
     return rawMedia;
   })();
   const mediaScopeLabel = formatMediaScopeLabel(post, media as MediaScopeFields);
@@ -6151,8 +6131,6 @@ export default function Feed() {
         if (storedSrc === 'tmdb' && mtRaw && mtRaw !== 'movie' && mtRaw !== 'tv') storedSrc = '';
         const src = storedSrc || ((mtRaw === 'movie' || mtRaw === 'tv') ? 'tmdb' : '');
         const eid = media?.externalId || media?.external_id || (p as any).media_external_id || (p as any).externalId;
-        if (src === 'googlebooks' && eid && !mediaImg) mediaImg = `https://books.google.com/books/content?id=${eid}&printsec=frontcover&img=1&zoom=1`;
-        else if (src === 'open_library' && eid && !mediaImg) mediaImg = `https://covers.openlibrary.org/b/olid/${eid}-L.jpg`;
 
         const userObj = p.user || p.creator;
         const canonicalMediaId = canonicalMediaIdFrom(p, media);

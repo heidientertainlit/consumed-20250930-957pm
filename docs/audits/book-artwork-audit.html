@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Consumed — Book artwork implementation and read-only audit</title>
+<style>
+body{margin:0;background:#f7f5fb;color:#24202f;font:16px/1.55 system-ui,sans-serif}
+main{max-width:860px;margin:auto;padding:40px 22px 70px}h1,h2{line-height:1.2}
+h1{font-size:32px;margin:12px 0}h2{font-size:22px;margin-top:0}.label{color:#6d3cc9;font-weight:700;letter-spacing:.07em;font-size:12px;text-transform:uppercase}
+.intro{color:#615a70}.card{background:white;border:1px solid #e5dfef;border-radius:16px;padding:25px;margin-top:22px}
+.notice{background:#f0e9ff;border-left:4px solid #7443cf;padding:16px 20px;border-radius:8px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:11px 6px;border-bottom:1px solid #eee9f5}th:last-child,td:last-child{text-align:right}
+li{margin:8px 0}small{color:#615a70}code{font-size:.88em;background:#f3f0f8;padding:2px 4px;border-radius:4px}
+@media(max-width:520px){main{padding:25px 14px}.card{padding:20px}h1{font-size:28px}}
+</style>
+<main>
+<div class="label">Consumed · Read-only findings · December 4, 2026 Denver</div>
+<h1>Book artwork: code fix and existing-data audit</h1>
+<p class="intro">The implementation and historical cleanup are separate. This report does not authorize a release or a data repair.</p>
+<div class="notice"><strong>Prepared locally. No historical artwork repair, production deployment, migration, or Git push was performed.</strong></div>
+<section class="card">
+<h2>1. What the code fixes</h2>
+<ul>
+<li>Reuses the existing artwork resolver instead of adding another system.</li>
+<li>Stops saving functions and renderers from overwriting good artwork with manufactured Google cover URLs.</li>
+<li>Detects the three observed Google defaults from actual image bytes, not HTTP 200 or file size alone.</li>
+<li>Checks title, author, language, volume, format and independent same-work evidence before borrowing another edition's artwork.</li>
+<li>Preserves media identity and user data. Normal missing-cover recovery makes no AI calls.</li>
+<li>Bounds image requests, caches decisions and backs off on catalog rate limits. Feed checks do not perform catalog searches or book-image database updates.</li>
+</ul>
+<p><strong>Verified locally:</strong> regression tests, TypeScript, the full build and existing UI safety checks passed. Seven affected Edge Functions bundled. The real completion-trigger logic passed isolated PostgreSQL fixtures.</p>
+<small>The signed-out app rendered successfully. Signed-in production saves and installed-native behavior were not verified.</small>
+</section>
+<section class="card">
+<h2>2. What the read-only audit found</h2>
+<p><strong>3,157 candidate references</strong> across 18 stores, after inspecting 57 tables. These are references, not distinct books.</p>
+<table>
+<thead><tr><th>Classification</th><th>References</th></tr></thead>
+<tbody>
+<tr><td>Recognizable image response</td><td>1,120</td></tr>
+<tr><td>Empty artwork field</td><td>1,748</td></tr>
+<tr><td>Check unavailable</td><td>200</td></tr>
+<tr><td>Confirmed Google default</td><td>27</td></tr>
+<tr><td>Other-host artwork, unverified</td><td>54</td></tr>
+<tr><td>Missing provider image</td><td>8</td></tr>
+</tbody>
+</table>
+<p>The 27 confirmed placeholders represent <strong>11 Google editions</strong>: 14 post references, 11 list references and two recommendation references.</p>
+<small>An image response is not proof of the right book. Unavailable checks are not proof that artwork does not exist. Forty-two protected or ambiguous references were excluded from automatic repair consideration.</small>
+</section>
+<section class="card">
+<h2>3. Six provisional replacements — not approved</h2>
+<p>Five references for <em>This Book Made Me Think of You</em> and one for <em>God's Smuggler</em> have candidate artwork. Captured real provider metadata passed the shared matcher, and the alternate images were checked live.</p>
+<p><strong>Google Books returned HTTP 429 during fresh metadata checks.</strong> Those candidates still need a fresh metadata recheck, remaining trigger validation and separate approval before any historical update.</p>
+<p>The provisional scope is two list image fields and four post image fields. No IDs, lists, reviews, ratings, conversations, DNA or recommendation ordering would be part of that proposal.</p>
+<p><em>The Correspondent</em> remains excluded because of a language conflict. The inspected <em>Madam Secretary</em> record describes a TV season. Automatic artwork recovery for <em>Faking Christmas</em> remains unproven; no manual exception was added.</p>
+</section>
+<section class="card">
+<h2>4. What has not happened</h2>
+<p>No historical row was repaired. No production trigger was changed or disabled. The audit tool has no apply mode. The existing records therefore remain unchanged.</p>
+<p>Future cleanup requires exact row/identity/old-image checks, a reviewed transaction, protected-field comparisons and reversible image-only updates. The generic list analytics trigger is not yet certified for that repair.</p>
+<small>Detailed implementation and audit reports, plus the read-only scripts, are in the project. Row-level manifests remain in ignored investigation outputs rather than this public summary.</small>
+</section>
+</main>
+</html>

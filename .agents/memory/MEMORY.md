@@ -22,7 +22,7 @@
 - [Media search ranking](media-search-ranking-policy.md) — title relevance precedes bounded popularity; no blanket media-type priority; preserve creator searches and genuine series order.
 - [Cross-endpoint fixtures](cross-endpoint-fixtures.md) — execute reused handlers' real request interpretation; canned endpoint results can hide broken forwarding contracts.
 - [media_ratings writes](media-ratings-writes.md) — inserts need media_title + media_type (NOT NULL) or they fail silently; "tracked" counts list_items, not ratings.
-- [Google Books cover placeholders](googlebooks-cover-placeholders.md) — coverless editions return a valid gray "image not available" PNG; only build cover URLs when `imageLinks` exists.
+- [Google Books cover placeholders](googlebooks-cover-placeholders.md) — validate actual image bytes and same-work editions; consolidate recovery, preserve identity, and approve historical repairs separately.
 - [Composer surfaces](composer-surfaces.md) — Share a Take shares the Add Media/rating dialog; rating/reaction goes above lists. Preserve separate room composers and purple quick-add.
 - [Add navigation and return flow](add-page-nav-layering.md) — keep nav inside the composer portal; only the Now Add Media entry returns to the feed; post-save feedback is non-blocking.
 - [Add browsing scope](add-browse-discovery.md) — Trending expansion was deferred in favor of removing See more controls for now; earlier expansion approval is not an active request.

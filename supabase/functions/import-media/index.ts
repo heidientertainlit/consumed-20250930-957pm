@@ -3,6 +3,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { resolveCanonicalMedia } from '../_shared/canonical-media.ts';
 import { IMPORT_POINT_WEIGHTS, importPointsForInserted, reconcileImportOutcomes } from '../_shared/import-ledger.ts';
 import { restoreSystemLists, importSystemListId } from '../_shared/system-lists.ts';
+import { resolveBookCover } from '../_shared/book-cover-quality.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -1037,6 +1038,15 @@ serve(async (req) => {
           try {
             if (item.mediaType === 'movie') await enrichMovie(item);
             else await enrichBook(item);
+            if (item.mediaType === 'book' && item.imageUrl) {
+              // Validate only the image already selected by this existing import.
+              // No new catalog searches and no changes to import identity/dedupe.
+              const artwork = await resolveBookCover({
+                media_type: 'book', title: item.title, creator: item.creator,
+                external_id: item.externalId, external_source: item.externalSource, image_url: item.imageUrl,
+              }, { mode: 'missing', allowLookup: false, budgetMs: 700, maxRequests: 1 });
+              item.imageUrl = artwork.image_url || undefined;
+            }
           } catch (_e) { return; }
           if (!item.externalId && !item.imageUrl) return;
           const patch: Record<string, unknown> = {};

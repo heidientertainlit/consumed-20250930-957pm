@@ -1,6 +1,8 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { resolveCanonicalMedia } from '../_shared/canonical-media.ts';
+import { resolveBookCover } from '../_shared/book-cover-quality.ts';
+import { isBookType } from '../_shared/book-cover-candidates.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -269,7 +271,13 @@ serve(async (req) => {
     // CRITICAL: Ensure we have a poster image URL before inserting
     // This prevents the "random stock image" bug in the activity feed
     let finalImageUrl = media_image_url || null;
-    if (!finalImageUrl && media_external_source !== 'youtube') {
+    if (isBookType(media_type)) {
+      const artwork = await resolveBookCover({
+        media_type, title: media_title || '', creator: media_creator || '',
+        external_source: media_external_source, external_id: media_external_id, image_url: finalImageUrl || '',
+      }, { mode: "missing", googleBooksKey: Deno.env.get('GOOGLE_BOOKS_API_KEY') });
+      finalImageUrl = artwork.image_url || null;
+    } else if (!finalImageUrl && media_external_source !== 'youtube') {
       console.log('No image URL provided, fetching from TMDB for:', media_title);
       finalImageUrl = await fetchTmdbPosterUrl(media_external_id, media_external_source, media_type, media_title);
       if (finalImageUrl) {

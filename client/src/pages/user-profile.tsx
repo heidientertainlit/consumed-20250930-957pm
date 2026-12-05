@@ -56,7 +56,8 @@ import { QuickAddModal } from "@/components/quick-add-modal";
 import { ShareImageSheet } from "@/components/share-image-sheet";
 import { RecommendationsGlimpse } from "@/components/recommendations-glimpse";
 import { EntertainmentDNAStrip } from "@/components/entertainment-dna-strip";
-import { getSupabaseFunctionUrl, supabase } from "@/lib/supabase";
+import { getSupabaseFunctionUrl, supabase, SUPABASE_URL } from "@/lib/supabase";
+import { prepareBookArtwork } from "@/lib/book-artwork";
 import { loadDnaComparisonFriends } from "@/lib/dna-friend-eligibility";
 import { deleteLibraryMedia } from "@/lib/delete-library-media";
 import DeleteLibraryMediaDialog from "@/components/delete-library-media-dialog";
@@ -571,6 +572,7 @@ export default function UserProfile() {
     if (!session?.access_token) return;
 
     try {
+      media = await prepareBookArtwork(media, { supabaseUrl: SUPABASE_URL, accessToken: session.access_token });
       const response = await fetch('https://mahpgcogwpawvviapqza.supabase.co/functions/v1/user-highlights', {
         method: 'POST',
         headers: {
@@ -870,6 +872,9 @@ export default function UserProfile() {
     if (!user?.id || !recommendFriend) return;
     setIsSendingRec(true);
     try {
+      if (session?.access_token) {
+        media = await prepareBookArtwork(media, { supabaseUrl: SUPABASE_URL, accessToken: session.access_token });
+      }
       const senderName = user.user_metadata?.display_name || user.email?.split('@')[0] || 'A friend';
       const { error } = await supabase.from('notifications').insert({
         user_id: recommendFriend.id,

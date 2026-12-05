@@ -3,6 +3,8 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { resolveCanonicalMedia } from '../_shared/canonical-media.ts';
 import { restoreSystemLists, systemListTitle } from "../_shared/system-lists.ts";
 import { isValidRating } from "../_shared/rating.ts";
+import { resolveBookCover } from "../_shared/book-cover-quality.ts";
+import { isBookSource, isBookType } from "../_shared/book-cover-candidates.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -259,10 +261,11 @@ serve(async (req) => {
     // CRITICAL: Ensure we have a poster image URL before inserting
     // This prevents the "random stock image" bug in the activity feed
     let finalImageUrl = imageUrl || null;
-    // For books, always construct the correct Google Books image from external_id
-    if ((externalSource === 'googlebooks' || externalSource === 'open_library') && externalId) {
-      finalImageUrl = `https://books.google.com/books/content?id=${externalId}&printsec=frontcover&img=1&zoom=1`;
-      console.log('Using Google Books poster:', finalImageUrl);
+    if (isBookType(mediaType) && isBookSource(externalSource)) {
+      finalImageUrl = (await resolveBookCover({
+        media_type: "book", external_id: externalId, external_source: externalSource,
+        title: title || "", creator, image_url: finalImageUrl || "",
+      }, { mode: "missing", googleBooksKey: Deno.env.get("GOOGLE_BOOKS_API_KEY") })).image_url || null;
     } else if (!finalImageUrl) {
       console.log('No image URL provided, fetching from TMDB for:', title);
       finalImageUrl = await fetchTmdbPosterUrl(externalId, externalSource, mediaType, title);

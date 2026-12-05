@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { showMediaAdded } from "@/lib/media-added-confirmation";
 import { queryClient } from "@/lib/queryClient";
 import { supabase } from "@/lib/supabase";
+import { prepareBookArtwork } from "@/lib/book-artwork";
 import { trackEvent } from "@/lib/posthog";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -435,6 +436,9 @@ export function QuickActionSheet({ isOpen, onClose, preselectedMedia, roomId, ro
     setIsPosting(true);
     try {
       const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://mahpgcogwpawvviapqza.supabase.co';
+      const artworkMedia = selectedMedia ? await prepareBookArtwork(selectedMedia, {
+        supabaseUrl, accessToken: session.access_token,
+      }) : null;
       
       if (selectedAction === "track") {
         if (!selectedMedia && !roomId) {
@@ -469,7 +473,7 @@ export function QuickActionSheet({ isOpen, onClose, preselectedMedia, roomId, ro
             media_type: selectedMedia?.type?.toLowerCase() || null,
             media_external_id: selectedMedia?.external_id || null,
             media_external_source: selectedMedia?.external_source || null,
-            image_url: selectedMedia?.image || selectedMedia?.image_url || '',
+            image_url: artworkMedia?.image || artworkMedia?.image_url || '',
             rating: ratingValue > 0 ? ratingValue : null,
             contains_spoilers: containsSpoilers,
             fire_votes: 0,
@@ -523,7 +527,7 @@ export function QuickActionSheet({ isOpen, onClose, preselectedMedia, roomId, ro
             media_type: selectedMedia?.type?.toLowerCase() || null,
             media_external_id: selectedMedia?.external_id || null,
             media_external_source: selectedMedia?.external_source || null,
-            image_url: selectedMedia?.image || selectedMedia?.image_url || '',
+            image_url: artworkMedia?.image || artworkMedia?.image_url || '',
             contains_spoilers: containsSpoilers,
             fire_votes: 0,
             ice_votes: 0,
@@ -571,7 +575,7 @@ export function QuickActionSheet({ isOpen, onClose, preselectedMedia, roomId, ro
             media_type: selectedMedia?.type?.toLowerCase() || null,
             media_external_id: selectedMedia?.external_id || null,
             media_external_source: selectedMedia?.external_source || null,
-            image_url: selectedMedia?.image || selectedMedia?.image_url || '',
+            image_url: artworkMedia?.image || artworkMedia?.image_url || '',
             contains_spoilers: containsSpoilers,
             fire_votes: 0,
             ice_votes: 0,
@@ -621,7 +625,7 @@ export function QuickActionSheet({ isOpen, onClose, preselectedMedia, roomId, ro
             media_type: selectedMedia?.type?.toLowerCase() || null,
             media_external_id: selectedMedia?.external_id || null,
             media_external_source: selectedMedia?.external_source || null,
-            image_url: selectedMedia?.image || selectedMedia?.image_url || '',
+            image_url: artworkMedia?.image || artworkMedia?.image_url || '',
             contains_spoilers: false,
             fire_votes: 0,
             ice_votes: 0,
@@ -781,7 +785,7 @@ export function QuickActionSheet({ isOpen, onClose, preselectedMedia, roomId, ro
           media_type: selectedMedia?.type?.toLowerCase() || null,
           media_external_id: selectedMedia?.external_id || null,
           media_external_source: selectedMedia?.external_source || null,
-          image_url: selectedMedia?.image || selectedMedia?.image_url || '',
+          image_url: artworkMedia?.image || artworkMedia?.image_url || '',
           contains_spoilers: containsSpoilers,
           fire_votes: 0,
           ice_votes: 0,

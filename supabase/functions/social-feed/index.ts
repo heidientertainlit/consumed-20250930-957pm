@@ -1,5 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { formatRating } from "../_shared/rating.ts";
+import { improveBookCovers } from "../_shared/book-cover-quality.ts";
+import { isBookType, isBookSource } from "../_shared/book-cover-candidates.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { listReadScope, verifiedListViewer } from '../_shared/list-read-scope.ts';
 import {
@@ -557,7 +559,7 @@ serve(async (req) => {
       
       // Fetch missing poster URLs for posts that have external_id or title but no image
       const postsNeedingImages = posts?.filter(p => 
-        !p.image_url && (p.media_external_id || p.media_title)
+        !isBookType(p.media_type) && !isBookSource(p.media_external_source) && !p.image_url && (p.media_external_id || p.media_title)
       ) || [];
       
       const fetchedImages = new Map<string, string>();
@@ -591,6 +593,19 @@ serve(async (req) => {
         
         console.log('Fetched', fetchedImages.size, 'missing poster images');
       }
+
+      // Response-only validation: never broaden historical enrichment writes to books.
+      // No catalog searches on feed assembly; warm-cache checks avoid repeated image reads.
+      const bookPosts = (posts || []).filter(p => isBookType(p.media_type));
+      const artworkDeadline = AbortSignal.timeout(600);
+      const artworkFetcher: typeof fetch = (input, init) => fetch(input, {
+        ...init, signal: init?.signal ? AbortSignal.any([artworkDeadline, init.signal]) : artworkDeadline,
+      });
+      const checkedBooks = await improveBookCovers(bookPosts.map(p => ({
+        media_type: "book", title: p.media_title || "", creator: p.media_creator || "",
+        external_id: p.media_external_id, external_source: p.media_external_source, image_url: p.image_url || "",
+      })), { mode: "missing", allowLookup: false, budgetMs: 600, maxRequests: 1, fetcher: artworkFetcher });
+      bookPosts.forEach((post, index) => { post.image_url = checkedBooks[index].image_url; });
 
       // Create mapping from pool_id to media data from associated social_posts
       // Fall back to prediction_pools.media_title if social_posts.media_title is null or matches question
@@ -850,7 +865,7 @@ serve(async (req) => {
         // Fetch list items for each list (limited to 4 items per list)
         const { data: fetchedListItems, error: itemsError } = await supabase
           .from('list_items')
-          .select('id, list_id, title, media_type, creator, image_url, external_id, external_source, created_at')
+          .select('id, list_id, title, type, media_type, creator, image_url, external_id, external_source, created_at')
           .in('list_id', allListIds)
           .order('created_at', { ascending: false });
         
@@ -862,7 +877,7 @@ serve(async (req) => {
         const allListItems = (fetchedListItems || []).filter(row => itemScope.has(row.list_id));
         // Fetch missing poster URLs for list items that have title but no image
         const listItemsNeedingImages = allListItems?.filter(item => 
-          !item.image_url && item.title && (item.external_source === 'tmdb' || item.media_type === 'movie' || item.media_type === 'tv' || !item.external_source)
+          !isBookType(item.media_type || item.type) && !isBookSource(item.external_source) && !item.image_url && item.title && (item.external_source === 'tmdb' || item.media_type === 'movie' || item.media_type === 'tv' || !item.external_source)
         ) || [];
         
         const fetchedListItemImages = new Map<string, string>();
@@ -921,6 +936,15 @@ serve(async (req) => {
           }
         });
         
+        const visibleBooks = Object.values(itemsByList).flat().filter(item =>
+          isBookType(item.media_type || item.type));
+        const checkedListBooks = await improveBookCovers(visibleBooks.map(item => ({
+          ...item, media_type: item.media_type || item.type,
+        })), {
+          mode: "missing", allowLookup: false, budgetMs: 400, maxRequests: 1, fetcher: artworkFetcher,
+        });
+        visibleBooks.forEach((item, index) => { item.image_url = checkedListBooks[index].image_url; });
+
         // Build the map
         const responseScope = await scopeLists([...itemScope]);
         lists?.filter(list => responseScope.has(list.id)).forEach(list => {
