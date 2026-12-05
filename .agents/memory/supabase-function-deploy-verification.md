@@ -72,6 +72,12 @@ Verify downloaded deployment dependencies from normalized runtime imports, not r
 
 **How to apply:** Erase TypeScript types before traversing and comparing dependencies. A missing type-only file is not a deployment defect; missing or mismatched runtime source is.
 
+Some active entrypoints inline their shared dependency graph rather than retaining separate module imports.
+
+**Why:** A downloaded entrypoint contained thousands of lines of shared code before the actual handler; comparing that entire bundle to the standalone workspace entrypoint reported a mismatch despite the relevant feature logic being present.
+
+**How to apply:** Do not interpret whole-file or AST inequality between a flattened bundle and a standalone module as proof of deployment drift. Compare equivalent bundled graphs, or narrowly inspect and execute the exact deployed logic while clearly limiting the verification claim.
+
 Bundle isolated downloaded sources before executing local baseline tests.
 
 **Why:** Direct Node/tsx imports of extracted TypeScript outside the project's package boundary exposed CommonJS export behavior, causing a false missing-export failure. Bundling restored the module's real exports.

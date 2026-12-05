@@ -17,6 +17,12 @@ Treat a saved cover URL as **unverified**, not automatically good artwork. Exist
 
 **How to apply:** Any approved fix must distinguish actual artwork from known placeholder image content, address existing bad links as well as missing covers, and prevent new bad links. Neither URL presence nor HTTP 200 proves that a cover is usable.
 
+Cover prevention must be verified across search, every saving endpoint, persisted records, and feed rendering—not just search results or the browser.
+
+**Why:** Read-only investigation of Faking Christmas confirmed that deployed search correctly returned no artwork while deployed saving logic still replaced supplied artwork with a constructed Google Books URL. The saved placeholder then bypassed missing-image recovery.
+
+**How to apply:** Test real writer logic with both a supplied verified cover and a coverless catalog record. A passing search test or a client rule preserving saved URLs does not prove end-to-end image protection. Keep artwork correction separate from provider identity and never silently substitute a different book.
+
 An exact ISBN match verifies the edition, not whether its image is a flat cover. Multiple catalogs can reuse the same angled physical-book mockup while the publisher has straight-on ebook artwork.
 
 **Why:** Catalog-only checks incorrectly suggested that no better cover was available; inspecting the publisher's artwork established otherwise. The user approved same-work publisher ebook artwork for a charted physical edition and requested automatic improvement of angled book images.
