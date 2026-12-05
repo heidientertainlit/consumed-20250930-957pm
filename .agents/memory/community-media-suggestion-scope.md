@@ -45,6 +45,18 @@ Keep the contribution picker simple: “Suggest a similar title,” search, and 
 
 **How to apply:** New selections are community suggestions by default, without a privacy choice. Do not silently publish earlier private records or display them as community picks.
 
+Use a white background with dark text and purple accents for the suggestion picker, not the media page's dark purple surface.
+
+**Why:** The user corrected the purple picker and asked to return to white.
+
+**How to apply:** Preserve the light picker across empty, search-result, saved, loading, and error states.
+
+After a confirmed add, close the picker and show a brief “Added!” with the existing Consumed happy face over the source media detail page.
+
+**Why:** The user requested this instead of remaining on the saved-results screen.
+
+**How to apply:** Keep the user on the title they contributed a suggestion to, not the newly suggested title. Failed saves must leave the picker open without success feedback.
+
 Pilot this on The Hunting Wives only before considering other titles.
 
 **Why:** The user said to try it on Hunting Wives first and expand only if it works.

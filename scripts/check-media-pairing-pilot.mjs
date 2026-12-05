@@ -119,33 +119,44 @@ try {
     await page.getByTestId("community-suggest-title").click();
     const dialog = page.getByRole("dialog");
     await dialog.getByText("Type at least two characters to search.").waitFor();
+    assert.equal(await dialog.evaluate(el => getComputedStyle(el).backgroundColor), "rgb(255, 255, 255)", "Suggestion picker stays white");
     const input = dialog.getByRole("textbox");
     await input.fill("picked");
     const suggest = dialog.getByRole("button", { name: "Add Selected title to community picks", exact: true });
     await suggest.waitFor(); await suggest.click();
-    await dialog.getByText("Added to community picks", { exact: true }).waitFor();
+    await page.getByText("Added!", { exact: true }).waitFor();
+    await dialog.waitFor({ state: "detached" });
+    assert.ok(page.url().endsWith("/media/tv/tmdb/244447"), "Return to the source media page, not the suggested title");
+    if (width === 390) await page.screenshot({ path: "generated-artifacts/media-pairing-pilot/added-mobile.jpg" });
     assert.equal(rows.length, 1);
     assert.equal(rows[0].suggested_title, "Verified movie", "Persist catalog truth, not supplied UI title");
     assert.ok(operations.some(op => op.action === "publish" && op.source.externalId === "244447"));
     assert.equal(await page.locator('a[aria-label="View Verified movie"]').count(), 2, "Confirmed publication immediately joins the row");
+    await page.getByTestId("community-suggest-title").click();
+    await input.fill("picked");
     await dialog.getByRole("button", { name: "Selected title, already added" }).waitFor();
     assert.equal(await dialog.getByRole("button", { name: "Selected title, already added" }).isDisabled(), true);
     // Cross-media selection uses the same confirmed-submit contract.
     await dialog.getByRole("button", { name: "Books", exact: true }).click();
     await dialog.getByRole("button", { name: "Add Selected title to community picks", exact: true }).click();
-    await dialog.getByText("Verified book", { exact: true }).waitFor();
+    await page.getByText("Added!", { exact: true }).waitFor();
+    await dialog.waitFor({ state: "detached" });
     assert.equal(rows.length, 2);
     assert.equal(await page.locator('[data-testid^="similar-media-"]').filter({ has: page.locator('a') }).count(), 4);
+    await page.getByTestId("community-suggest-title").click();
+    await dialog.getByText("Verified book", { exact: true }).waitFor();
     if (width === 390) await page.screenshot({ path: "generated-artifacts/media-pairing-pilot/picker-mobile.jpg" });
     await dialog.getByRole("button", { name: "Remove your suggestion Verified movie" }).click();
     await dialog.getByText("Your suggestion was removed", { exact: true }).waitFor();
     assert.equal(rows.length, 1);
     // A failed save must not create fake success or add a public poster.
     await dialog.getByRole("button", { name: "Movies", exact: true }).click();
+    await input.fill("picked");
     failSave = true;
     await dialog.getByRole("button", { name: "Add Selected title to community picks", exact: true }).click();
     await dialog.getByRole("alert").filter({ hasText: "hasn't been confirmed" }).waitFor();
-    assert.equal(await dialog.getByText("Added to community picks", { exact: true }).count(), 0);
+    assert.equal(await page.getByText("Added!", { exact: true }).count(), 0);
+    assert.equal(await dialog.isVisible(), true, "Failed save keeps the picker open for retry");
     failSave = false;
     await dialog.getByRole("button", { name: "Close", exact: true }).click();
     await page.locator('[role="dialog"]').waitFor({ state: "detached" });
@@ -198,10 +209,9 @@ try {
   assert.equal(await page.locator('a[aria-label="View Earlier private movie"]').count(), 0);
   await dialog.getByRole("textbox").fill("selected");
   await dialog.getByRole("button", { name: "Add Selected title to community picks", exact: true }).click();
-  await dialog.getByText("Added to community picks", { exact: true }).waitFor();
+  await page.getByText("Added!", { exact: true }).waitFor();
   assert.equal(rows.length, 1);
   assert.equal(rows[0].is_public, true);
-  await dialog.getByRole("button", { name: "Close", exact: true }).click();
   await page.locator('[role="dialog"]').waitFor({ state: "detached" });
   // Verified cross-provider aliases prevent an extra poster for an automatic pick.
   rows.push({ id: "alias", suggested_title: "Alternate listing", suggested_media_type: "tv",
@@ -221,8 +231,7 @@ try {
   await page.getByTestId("community-suggest-title").click();
   await dialog.getByRole("textbox").fill("selected");
   await dialog.getByRole("button", { name: "Add Selected title to community picks", exact: true }).click();
-  await dialog.getByText("Added to community picks", { exact: true }).waitFor();
-  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByText("Added!", { exact: true }).waitFor();
   await page.locator('[role="dialog"]').waitFor({ state: "detached" });
   await new Promise(resolve => setTimeout(resolve, 2700));
   assert.equal(await page.locator('a[aria-label="View Verified movie"]').count(), 2);

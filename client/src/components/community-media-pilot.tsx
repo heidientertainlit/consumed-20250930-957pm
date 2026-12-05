@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { IdentityFace } from "@/components/identity-face";
 import { BookOpen, Check, Film, LoaderCircle, Mic, Music, Plus, Search, Tv, X, Youtube } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import MoreLikeThis, { type SimilarMediaItem } from "@/components/more-like-this";
@@ -174,6 +176,7 @@ export function CommunityMediaPilot({
   const [communityRetry, setCommunityRetry] = useState(0);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [justAdded, setJustAdded] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [listRetry, setListRetry] = useState(0);
   const epoch = useRef(0);
@@ -204,9 +207,16 @@ export function CommunityMediaPilot({
     setCommunityError(null);
     setListError(null);
     setFeedback(null);
+    setJustAdded(false);
     setActionError(null);
     setPendingId(null);
   }, [sourceKey]);
+
+  useEffect(() => {
+    if (!justAdded) return;
+    const timer = window.setTimeout(() => setJustAdded(false), 1400);
+    return () => window.clearTimeout(timer);
+  }, [justAdded]);
 
   useEffect(() => {
     const requestEpoch = ++communityEpoch.current;
@@ -293,6 +303,7 @@ export function CommunityMediaPilot({
   const changeOpen = (nextOpen: boolean) => {
     if (!nextOpen && pendingId) return;
     if (nextOpen) {
+      setJustAdded(false);
       epoch.current += 1;
       setListError(null);
       setActionError(null);
@@ -344,7 +355,10 @@ export function CommunityMediaPilot({
           setSubmissions(snapshot.suggestions);
           setCommunity(snapshot.community);
           setCommunityError(null);
-          setFeedback("Added to community picks");
+          setOpen(false);
+          setQuery("");
+          setResults([]);
+          setJustAdded(true);
         }
       }
     } catch (error) {
@@ -403,6 +417,15 @@ export function CommunityMediaPilot({
 
   return (
     <>
+      {justAdded && createPortal(
+        <div className="pointer-events-none fixed inset-0 z-[100] grid place-items-center" data-testid="pairing-added-confirmation">
+          <div role="status" aria-live="polite" className="flex flex-col items-center rounded-3xl bg-white px-10 py-6 text-slate-900 shadow-xl">
+            <span aria-hidden="true"><IdentityFace size={80} variant="frameless" /></span>
+            <p className="text-2xl font-semibold">Added!</p>
+          </div>
+        </div>,
+        document.body,
+      )}
       <MoreLikeThis
         slots={automaticSlots}
         isGenerating={isGenerating}
@@ -429,9 +452,9 @@ export function CommunityMediaPilot({
       )}
       {communityLoading && <span className="sr-only" aria-live="polite">Loading community posters</span>}
       <Dialog open={open} onOpenChange={changeOpen}>
-        <DialogContent aria-describedby={undefined} className="flex max-h-[min(88dvh,760px)] flex-col gap-0 overflow-hidden rounded-2xl border-violet-200/20 bg-[#21183a] p-0 text-violet-50 shadow-2xl [&>button]:text-violet-200 [&>button:hover]:bg-violet-200/10">
-          <DialogHeader className="shrink-0 border-b border-violet-200/15 px-5 pb-4 pr-12 pt-5 text-left">
-            <DialogTitle className="text-xl font-semibold text-white">Suggest a similar title</DialogTitle>
+        <DialogContent aria-describedby={undefined} className="flex max-h-[min(88dvh,760px)] flex-col gap-0 overflow-hidden rounded-2xl border-violet-100 bg-white p-0 text-slate-900 shadow-2xl [&>button]:text-slate-500 [&>button:hover]:bg-violet-50">
+          <DialogHeader className="shrink-0 border-b border-violet-100 px-5 pb-4 pr-12 pt-5 text-left">
+            <DialogTitle className="text-xl font-semibold text-slate-900">Suggest a similar title</DialogTitle>
           </DialogHeader>
           <div className="flex min-h-0 flex-1 flex-col px-5 pb-5 pt-4">
             <div className="-mx-1 mb-3 flex shrink-0 gap-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filter media type">
@@ -441,34 +464,34 @@ export function CommunityMediaPilot({
                   type="button"
                   aria-pressed={filter === value}
                   onClick={() => { setFilter(value); setFeedback(null); }}
-                  className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 ${filter === value ? "border-violet-200 bg-violet-100 text-[#21183a]" : "border-violet-200/20 text-violet-200 hover:bg-violet-200/10"}`}
+                  className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${filter === value ? "border-violet-600 bg-violet-600 text-white" : "border-violet-100 bg-violet-50 text-slate-600 hover:bg-violet-100"}`}
                 >
                   <Icon className="h-3.5 w-3.5" aria-hidden="true" />{label}
                 </button>
               ))}
             </div>
             <label className="relative block shrink-0">
-              <Search size={16} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-violet-300/70" />
+              <Search size={16} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 autoFocus
                 aria-label="Search titles"
                 value={query}
                 onChange={(event) => { setQuery(event.target.value); setFeedback(null); }}
                 placeholder={`Search ${FILTERS.find((item) => item.value === filter)?.label.toLowerCase()}…`}
-                className="h-12 w-full rounded-xl border border-violet-200/20 bg-[#17102b] pl-10 pr-3 text-base text-violet-50 outline-none placeholder:text-violet-300/50 focus:border-violet-300 focus:ring-2 focus:ring-violet-300/20"
+                className="h-12 w-full rounded-xl border border-violet-200 bg-white pl-10 pr-3 text-base text-slate-900 outline-none placeholder:text-slate-400 focus:border-violet-500 focus:ring-2 focus:ring-violet-100"
               />
             </label>
-            {feedback && <p role="status" data-testid="pairing-feedback" className="mt-3 text-xs font-medium text-emerald-300">{feedback}</p>}
-            {actionError && <p role="alert" className="mt-3 text-xs text-rose-300">{actionError}</p>}
+            {feedback && <p role="status" data-testid="pairing-feedback" className="mt-3 text-xs font-medium text-emerald-700">{feedback}</p>}
+            {actionError && <p role="alert" className="mt-3 text-xs text-rose-700">{actionError}</p>}
 
             <div className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain" data-testid="pairing-picker-scroll">
               {listLoading && (
                 <div className="mb-3 space-y-2" aria-label="Loading your suggestions">
-                  {[0, 1].map((item) => <div key={item} className="h-12 animate-pulse rounded-xl bg-violet-100/10" />)}
+                  {[0, 1].map((item) => <div key={item} className="h-12 animate-pulse rounded-xl bg-violet-100" />)}
                 </div>
               )}
               {listError && (
-                <div role="alert" className="mb-3 rounded-xl border border-rose-300/20 bg-rose-300/[0.08] p-3 text-xs text-rose-200">
+                <div role="alert" className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
                   <p>{listError}</p>
                   <button type="button" onClick={() => setListRetry((n) => n + 1)} className="mt-2 min-h-9 font-semibold underline underline-offset-2">Retry loading your picks</button>
                 </div>
@@ -479,21 +502,21 @@ export function CommunityMediaPilot({
                     { label: "Your suggestions", items: submissions.filter((item) => item.is_public === true) },
                   ]).map(({ label, items }) => items.length > 0 && (
                     <div key={label}>
-                      <h3 className="mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-violet-300">{label}</h3>
+                      <h3 className="mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">{label}</h3>
                       <ul className="space-y-1">
                         {items.map((item) => (
-                          <li key={item.id} className="flex min-h-12 items-center gap-3 rounded-xl bg-violet-100/[0.07] px-3 py-2">
-                            <span className="flex h-8 w-6 shrink-0 items-center justify-center rounded bg-violet-200/10 text-violet-200"><PosterGlyph type={item.suggested_media_type} /></span>
+                          <li key={item.id} className="flex min-h-12 items-center gap-3 rounded-xl bg-violet-50 px-3 py-2">
+                            <span className="flex h-8 w-6 shrink-0 items-center justify-center rounded bg-violet-100 text-violet-600"><PosterGlyph type={item.suggested_media_type} /></span>
                             <span className="min-w-0 flex-1">
-                              <span className="block truncate text-xs font-medium text-violet-50">{item.suggested_title}</span>
-                              <span className="block text-[10px] text-violet-300/70">{item.suggested_media_type}</span>
+                              <span className="block truncate text-xs font-medium text-slate-900">{item.suggested_title}</span>
+                              <span className="block text-[10px] text-slate-500">{item.suggested_media_type}</span>
                             </span>
                             <button
                               type="button"
                               disabled={!!pendingId}
                               aria-label={`Remove your suggestion ${item.suggested_title}`}
                               onClick={() => void removeSubmission(item)}
-                              className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg text-violet-300 hover:bg-violet-200/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 disabled:opacity-45"
+                              className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-violet-100 hover:text-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:opacity-45"
                             >
                               {pendingId === item.id ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <X className="h-4 w-4" aria-hidden="true" />}
                             </button>
@@ -506,12 +529,12 @@ export function CommunityMediaPilot({
               )}
               {searching && (
                 <div className="space-y-2" aria-label="Searching">
-                  {[0, 1, 2].map((item) => <div key={item} className="flex h-[76px] gap-3 rounded-xl bg-violet-100/[0.06] p-2"><div className="h-[60px] w-10 animate-pulse rounded bg-violet-100/10" /><div className="flex-1 space-y-2 pt-3"><div className="h-3 w-2/3 animate-pulse rounded bg-violet-100/10" /><div className="h-2 w-1/3 animate-pulse rounded bg-violet-100/10" /></div></div>)}
+                  {[0, 1, 2].map((item) => <div key={item} className="flex h-[76px] gap-3 rounded-xl bg-violet-50 p-2"><div className="h-[60px] w-10 animate-pulse rounded bg-violet-100" /><div className="flex-1 space-y-2 pt-3"><div className="h-3 w-2/3 animate-pulse rounded bg-violet-100" /><div className="h-2 w-1/3 animate-pulse rounded bg-violet-100" /></div></div>)}
                 </div>
               )}
-              {!searching && searchError && <p role="alert" className="rounded-xl border border-rose-300/20 bg-rose-300/[0.08] p-3 text-xs text-rose-200">{searchError}</p>}
-              {!searching && !searchError && query.trim().length < 2 && <p className="py-7 text-center text-sm text-violet-200/65">Type at least two characters to search.</p>}
-              {!searching && !searchError && query.trim().length >= 2 && results.length === 0 && <p className="py-7 text-center text-sm text-violet-200/65">No matching titles found.</p>}
+              {!searching && searchError && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">{searchError}</p>}
+              {!searching && !searchError && query.trim().length < 2 && <p className="py-7 text-center text-sm text-slate-500">Type at least two characters to search.</p>}
+              {!searching && !searchError && query.trim().length >= 2 && results.length === 0 && <p className="py-7 text-center text-sm text-slate-500">No matching titles found.</p>}
               {!searching && !searchError && results.length > 0 && (
                 <ul className="space-y-1">
                   {results.map((result, index) => {
@@ -530,14 +553,14 @@ export function CommunityMediaPilot({
                           disabled={!identity || !!pendingId || listLoading || !!listError || alreadyShared}
                           onClick={() => void submitResult(result)}
                           aria-label={alreadyShared ? `${title}, already added` : `Add ${title} to community picks`}
-                          className="flex min-h-[80px] w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-violet-100/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 disabled:cursor-not-allowed disabled:opacity-50"
+                          className="flex min-h-[80px] w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-violet-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                          {image ? <img src={image} alt="" onError={(event) => { event.currentTarget.style.visibility = "hidden"; }} className="h-[64px] w-[43px] shrink-0 rounded-md object-cover" /> : <span className="flex h-[64px] w-[43px] shrink-0 items-center justify-center rounded-md bg-violet-100/10 text-violet-300"><PosterGlyph type={result.type || result.media_type || ""} /></span>}
+                          {image ? <img src={image} alt="" onError={(event) => { event.currentTarget.style.visibility = "hidden"; }} className="h-[64px] w-[43px] shrink-0 rounded-md object-cover" /> : <span className="flex h-[64px] w-[43px] shrink-0 items-center justify-center rounded-md bg-violet-100 text-violet-600"><PosterGlyph type={result.type || result.media_type || ""} /></span>}
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-semibold text-violet-50">{title}</span>
-                            <span className="mt-1 block truncate text-xs text-violet-200/60">{result.creator || result.media_subtype || result.type || result.media_type || "Title"}</span>
+                            <span className="block truncate text-sm font-semibold text-slate-900">{title}</span>
+                            <span className="mt-1 block truncate text-xs text-slate-500">{result.creator || result.media_subtype || result.type || result.media_type || "Title"}</span>
                           </span>
-                          <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-violet-200">
+                          <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-violet-700">
                             {pendingId === identity ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : alreadyShared ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Plus className="h-3.5 w-3.5" aria-hidden="true" />}
                             {alreadyShared ? "Added" : pendingId === identity ? "Adding…" : "Add"}
                           </span>
