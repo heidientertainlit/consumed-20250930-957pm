@@ -31,6 +31,16 @@ This proves artwork exists; it does not prove a scalable retrieval solution. The
 
 ## Actual provider spot checks
 
+### Additional reported case: This Book Made Me Think of You
+
+The exact four-star feed post stores Google Books volume uO2m0QEACAAJ and its constructed cover URL. The URL returns the same confirmed 1,269-byte Google placeholder. Google's saved-edition record identifies Libby Page, Thorndike Press, ISBN 9781420533804, and no imageLinks.
+
+A fresh title-and-author query returned another Google volume, vXNzEQAAQBAJ, with the exact title, Libby Page, publisher Penguin Group, ISBN 9798217186990, matching story metadata about Tilly Nightingale and her late husband's twelve books, and supplied imageLinks. Its supplied thumbnail returned HTTP 200 image/jpeg, 17,324 bytes, and was visually inspected: it is a real cover visibly bearing the correct title and Libby Page.
+
+This is a confirmed existing-provider recovery opportunity, not evidence that Google lacks this book's artwork. The active feed recovery filters for empty image_url only, so its current recovery path excludes the reported row despite the saved image being a placeholder. The record alone does not prove which historical save/search sequence originally ran.
+
+Use this as the main regression for automatic same-work, alternate-edition recovery without changing the saved Thorndike ID/ISBN. Do not generalize the unresolved Faking Christmas lookup into a claim that every missing-cover title requires a new provider. A known-correct Google alternative is obtainable through ordinary programmatic lookup for this example.
+
 Queries used title plus author, with up to five Google results, three Open Library works, and three Apple ebook results in the US storefront. Candidate-image probes required a case-insensitive exact title and matching author string; these are research selection rules, not a complete same-work identity resolver.
 
 | Book | Google Books | Open Library | Apple Books US |

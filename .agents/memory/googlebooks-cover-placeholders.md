@@ -19,6 +19,12 @@ Do not propose finding each book's author page, or maintaining a growing manual 
 
 **How to apply:** Separate proof that artwork exists from proof that Consumed can obtain it through a supported programmatic lookup. If existing catalogs cannot recover a title, report the source/access gap rather than calling a hand-picked image a scalable fix.
 
+A coverless saved edition is not evidence that its external catalog lacks same-work artwork or that fallback lookup ran.
+
+**Why:** A reported feed book had a placeholder-producing saved Google edition, while an ordinary title/author query returned another Google edition with verified real artwork. The nonempty placeholder URL excluded the post from the active recovery path.
+
+**How to apply:** Trace recovery eligibility and check alternate editions with identity evidence before declaring a provider-coverage gap or recommending another provider. Preserve the saved edition's identity when borrowing same-work artwork.
+
 **Second trap (same bug, July 2026):** fixing the DB image_url is not enough — feed.tsx had multiple client-side spots that *unconditionally rebuilt* a bare `books/content?id=...` URL from external_id for googlebooks posts, clobbering the good stored URL. Any book-cover fix must check the client pipelines too; constructed URLs may only be used as a fallback when no stored image exists. Prefer the API's `imageLinks.thumbnail` (signed `imgtk` URLs) — those render real covers in browsers.
 
 Treat a saved cover URL as **unverified**, not automatically good artwork. Existing saved links can already return Google's placeholder.
