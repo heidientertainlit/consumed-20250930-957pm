@@ -72,3 +72,15 @@ Before/after screenshots, the self-contained comparison report and request recei
 No Git network action, production deployment, historical repair, trigger change or user-action replay was performed. The new server artwork contract is still required for the full behavior; an older deployed endpoint is deliberately treated as unavailable rather than guessed to support it.
 
 Historical image cleanup remains a separately approved action. This implementation replaces the displayed poster without rewriting historical records.
+
+## Standard title-cover fallback
+
+The user subsequently approved a locally generated Consumed title cover as the final display fallback. The existing Google Books/Open Library recovery is unchanged. Only a completed recovery returning empty artwork generates this SVG; failed/unavailable checks that retain the original image, non-Google images, and ordinary empty fields keep their existing behavior. The title comes from the actual image host, with the author supplied in the primary feed, shared search and detail-page hosts. The generated URI never enters resolver inputs, selected media or stored publisher artwork.
+
+`npx tsx scripts/check-book-placeholder-posters.ts --title-fallback` replays the actual captured Faking Christmas provider responses through the real resolver, handler, search component and extracted feed image. It verifies a visible title-and-author cover, unchanged book ID, no generated URI in selected media, one coalesced metadata request and zero database calls. This is an isolated browser demonstration, not a signed-in production screenshot.
+
+`npx tsx scripts/check-book-placeholder-posters.ts --regression` separately verifies that the real-cover recovery for This Book Made Me Think of You still displays the recovered provider image. Both cases preserve offscreen deferral and reuse recovery on selection.
+
+Final verification: 844 unit tests passed, TypeScript passed, and the full build (including existing browser safety checks) passed. The development workflow was restarted and the public login page loaded cleanly. The signed-in page was not captured. No production deployment, historical data repair, database write or Git network operation was performed for this frontend addition.
+
+Ignored screenshots and verification receipts are in `generated-artifacts/book-title-fallback-demo/` and `generated-artifacts/book-recovery-regression-demo/`. These opt-in proofs require the earlier ignored provider evidence; ordinary tests and builds do not.

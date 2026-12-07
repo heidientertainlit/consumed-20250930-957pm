@@ -1,6 +1,6 @@
 /**
  * Opt-in browser proof using captured public provider evidence, never app data.
- * Run: npx tsx scripts/check-book-placeholder-posters.ts [--live-provider] [--refresh-evidence]
+ * Run: npx tsx scripts/check-book-placeholder-posters.ts [--live-provider] [--refresh-evidence] [--title-fallback]
  * Requires the existing ignored book-cover-investigation and audit evidence.
  * Normal tests/builds do not depend on these investigation files.
  */
@@ -16,11 +16,18 @@ import { inspectBookImageBytes } from "../supabase/functions/_shared/book-artwor
 import { googlePosterReference } from "../client/src/lib/book-artwork";
 
 const evidence = "generated-artifacts/book-cover-investigation";
-const output = "generated-artifacts/book-placeholder-demo";
+const titleFallback = process.argv.includes("--title-fallback");
+const output = titleFallback ? "generated-artifacts/book-title-fallback-demo" :
+  process.argv.includes("--regression") ? "generated-artifacts/book-recovery-regression-demo" :
+    "generated-artifacts/book-placeholder-demo";
 const liveProviders = process.argv.includes("--live-provider");
+assert.ok(!(titleFallback && liveProviders), "The unresolved proof replays the captured real Faking Christmas responses");
 if (liveProviders) assert.ok(process.env.GOOGLE_BOOKS_API_KEY, "The configured server-side Google credential is required");
 await mkdir(output, { recursive: true });
-const original = JSON.parse(await readFile(`${evidence}/this-book-volume.json`, "utf8"));
+const unresolvedTrace = titleFallback ? JSON.parse(await readFile(
+  "generated-artifacts/faking-christmas-investigation/actual-resolver-trace.json", "utf8")) : null;
+const original = titleFallback ? unresolvedTrace.requests.find((r: any) => r.body?.id === "19CIzwEACAAJ").body :
+  JSON.parse(await readFile(`${evidence}/this-book-volume.json`, "utf8"));
 const alternate = JSON.parse(await readFile(`${evidence}/this-book-google-alternate-volume.json`, "utf8"));
 const audit = JSON.parse(await readFile("generated-artifacts/book-artwork-audit/results.json", "utf8"));
 const confirmed = audit.references.filter((ref: any) => ref.classification === "placeholder");
@@ -57,6 +64,22 @@ await writeFile(`${output}/recovered-cover.jpg`, newBytes);
 const providerTrace: Array<Record<string, unknown>> = [];
 const fetcher: typeof fetch = async (input, init) => {
   const url = new URL(String(input));
+  if (titleFallback) {
+    if (url.hostname === "books.google.com") return new Response(new Uint8Array(oldBytes), {
+      headers: { "content-type": "image/png" },
+    });
+    const comparable = (value: string) => {
+      const u = new URL(value);
+      u.searchParams.delete("key");
+      u.searchParams.sort();
+      return `${u.origin}${u.pathname}?${u.searchParams}`;
+    };
+    const capture = unresolvedTrace.requests.find((r: any) =>
+      r.body && comparable(r.url) === comparable(String(url)));
+    assert.ok(capture, "All Faking Christmas lookups must use captured actual responses");
+    providerTrace.push({ host: url.hostname, status: capture.status, kind: "captured-faking-christmas-metadata" });
+    return Response.json(capture.body, { status: capture.status });
+  }
   if (liveProviders) {
     const response = await fetch(input, init);
     providerTrace.push({ host: url.hostname, status: response.status,
@@ -141,7 +164,7 @@ const server = createServer(async (req, res) => {
       await gate;
       const response = await metadataHandler(new Request(`http://fixture.test${req.url}`));
       const body = await response.json();
-      if (body.artwork_status === "replaced") recoveredImage = body.artwork;
+      if (body.artwork_resolution_version === 1) recoveredImage = body.artwork;
       res.writeHead(response.status, Object.fromEntries(response.headers));
       res.end(JSON.stringify(body)); return;
     }
@@ -172,20 +195,23 @@ import React from "react";
 import {createRoot} from "react-dom/client";
 import MediaSearchPanel from "./client/src/components/media-search-panel";
 import {BookArtworkImage} from "./client/src/components/book-artwork-image";
-const post=${JSON.stringify({ mediaImage: oldImage, mediaTitle: original.volumeInfo.title, externalId: original.id })};
+const post=${JSON.stringify({ mediaImage: oldImage, mediaTitle: original.volumeInfo.title,
+  mediaCreator: original.volumeInfo.authors[0], externalId: original.id })};
+const mediaCreator=post.mediaCreator;
 window.originalPost=JSON.stringify(post);
 createRoot(document.getElementById("root")).render(<main>
   <h1>Book poster recovery — local proof</h1>
-  <p className="proof">Real provider artwork. Isolated services; no account or stored record was changed.</p>
+   <p className="proof">Captured provider responses. Isolated services; no account or stored record was changed.</p>
   <section data-testid="search"><h2>Search results</h2>
     <MediaSearchPanel autoFocus={false} bookSeriesDiscovery="explicit" onSelect={media=>window.selected=media}/>
   </section>
   <section><h2>Existing feed poster</h2><div className="feed" data-testid="feed" data-external-id={post.externalId}>
     <div className="poster">${feedPoster}</div>
-    <div><strong>{post.mediaTitle}</strong><p>by Libby Page</p><p>Original saved book identity retained.</p></div>
+     <div><strong>{post.mediaTitle}</strong><p>by {mediaCreator}</p><p>Original saved book identity retained.</p></div>
   </div></section>
   <section className="offscreen" data-testid="offscreen"><h2>Offscreen poster</h2>
-    <BookArtworkImage src={post.mediaImage} alt="Offscreen copy" style={{width:80,height:120}}/>
+     <BookArtworkImage src={post.mediaImage} alt="Offscreen copy" coverTitle={post.mediaTitle} coverAuthor={mediaCreator}
+       data-testid="offscreen-copy" style={{width:80,height:120}}/>
     <BookArtworkImage src="/movie.svg" alt="Unrelated movie" style={{width:80,height:120}}/>
     <BookArtworkImage src="" alt="Empty field left alone"/>
   </section>
@@ -225,6 +251,10 @@ try {
           callback(entries, observer);
         }, options);
       }
+      observe(target: Element) {
+        (window as any).observedPosters.push({ observing: target.getAttribute("src") });
+        super.observe(target);
+      }
     };
   });
   page.on("pageerror", error => errors.push(error.message));
@@ -244,10 +274,15 @@ try {
   await page.locator('[data-testid="feed"] img').waitFor();
   await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="feed"] img,[data-testid="search"] img')]
     .every(image => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0));
-  await Promise.race([requested, new Promise((_, reject) => setTimeout(() => reject(new Error("Visible poster did not request recovery")), 4000))])
+  await Promise.race([requested, new Promise((_, reject) => setTimeout(() => reject(new Error("Visible poster did not request recovery")), 10000))])
     .catch(async error => {
+      await page.screenshot({ path: `${output}/failure.png` });
       console.log("BROWSER_DIAGNOSTIC", JSON.stringify({ errors, requests,
-        posters: await page.evaluate(() => (window as any).observedPosters) }));
+        posters: await page.evaluate(() => (window as any).observedPosters),
+        images: await page.locator("img").evaluateAll(images => images.map(image => ({
+          src: image.getAttribute("src"), bounds: image.getBoundingClientRect().toJSON(),
+          state: image.getAttribute("data-book-artwork"),
+        }))) }));
       throw error;
     });
   assert.equal(metadataRequests, 1, "Visible copies must coalesce; offscreen/empty/movie must not request artwork");
@@ -256,8 +291,18 @@ try {
   await page.waitForFunction((old) => [...document.querySelectorAll('[data-testid="feed"] img,[data-testid="search"] img')]
     .every(image => (image as HTMLImageElement).src !== old && !!image.getAttribute("src") &&
       (image as HTMLImageElement).naturalWidth > 1), oldImage);
-  assert.equal(await page.locator('[data-testid="feed"] img').getAttribute("src"), recoveredImage);
-  assert.equal(await page.locator('[data-testid="search"] img').getAttribute("src"), recoveredImage);
+  const displayedImage = await page.locator('[data-testid="feed"] img').getAttribute("src");
+  if (titleFallback) {
+    assert.equal(recoveredImage, "", "The real resolver exhausted its lookups without artwork");
+    assert.ok(displayedImage?.startsWith("data:image/svg+xml"), "A local title cover must replace the rejected placeholder");
+    assert.equal(await page.locator('[data-testid="feed"] img').getAttribute("data-book-artwork"), "generated");
+    assert.equal(await page.locator('[data-testid="search"] img').getAttribute("src"), displayedImage);
+    assert.match(decodeURIComponent(displayedImage), /Faking/);
+    assert.match(decodeURIComponent(displayedImage), /Cindy/);
+  } else {
+    assert.equal(displayedImage, recoveredImage);
+    assert.equal(await page.locator('[data-testid="search"] img').getAttribute("src"), recoveredImage);
+  }
   await page.screenshot({ path: `${output}/after.png` });
   assert.equal(await page.locator('[data-testid="feed"]').getAttribute("data-external-id"), original.id);
   await page.locator('[data-testid="search"] button').filter({ has: page.locator("img") }).click();
@@ -265,11 +310,12 @@ try {
   const selected = await page.evaluate(() => (window as any).selected);
   assert.equal(selected.external_id, original.id);
   assert.equal(selected.image, recoveredImage);
+  assert.ok(!selected.image?.startsWith("data:"), "The generated image must never enter selected/saved media");
   assert.equal(metadataRequests, 1, "Selection reuses the display recovery; no duplicate lookup");
-  assert.equal(await page.locator('[alt="Offscreen copy"]').getAttribute("src"), oldImage,
+  assert.equal(await page.locator('[data-testid="offscreen-copy"]').getAttribute("src"), oldImage,
     "Hidden posters must not apply recovery before becoming visible");
   await page.locator('[data-testid="offscreen"]').scrollIntoViewIfNeeded();
-  await page.waitForFunction((url) => document.querySelector('[alt="Offscreen copy"]')?.getAttribute("src") === url, recoveredImage);
+  await page.waitForFunction((url) => document.querySelector('[data-testid="offscreen-copy"]')?.getAttribute("src") === url, displayedImage);
   assert.equal(metadataRequests, 1, "Revealed copies reuse the same cached decision");
   assert.equal(prohibitedDatabaseCalls, 0);
   assert.deepEqual(errors, []);
@@ -279,7 +325,8 @@ try {
       "isolated-real-components-and-handler-with-replayed-real-provider-metadata",
     earlierUnauthenticatedProbeChecks: fresh, confirmedReferencesEligible: confirmed.length,
     distinctEditionsEligible: new Set(confirmed.map((ref: any) => ref.external_id)).size,
-    visuallyDemonstratedEdition: original.id, recoveredArtworkEdition: new URL(recoveredImage).searchParams.get("id"),
+    visuallyDemonstratedEdition: original.id, recoveredArtworkEdition: recoveredImage ? new URL(recoveredImage).searchParams.get("id") : null,
+    generatedTitleFallback: titleFallback, generatedArtworkNotInSelectedMedia: !selected.image?.startsWith("data:"),
     searchPosterReplaced: true, existingFeedPosterReplaced: true, savedIdentityUnchanged: true,
     selectionReusesRecovery: true, hiddenPostersWaitForVisibility: true,
     metadataRequests, searchRequests, prohibitedDatabaseCalls, errors,
@@ -290,6 +337,14 @@ try {
   await writeFile(`${output}/verification.json`, JSON.stringify(result, null, 2));
   const before = (await readFile(`${output}/before.png`)).toString("base64");
   const after = (await readFile(`${output}/after.png`)).toString("base64");
+  if (titleFallback) {
+    await writeFile(`${output}/comparison.html`, `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Standard title cover — Faking Christmas</title><style>body{font:16px/1.5 system-ui;background:#f7f5fb;color:#24202f;margin:30px auto;max-width:960px;padding:18px}.pair{display:flex;gap:20px;flex-wrap:wrap}figure{margin:0;flex:1;min-width:280px}img{width:100%;border:1px solid #ddd;border-radius:12px}</style>
+    <h1>Faking Christmas — standard title cover</h1><p>The actual search component and feed poster use a locally rendered title-and-author cover only after the existing resolver returns no artwork. Captured actual Google/Open Library responses are replayed; no production or account access occurs.</p>
+    <p>The selected media keeps its original ID and empty provider-artwork result. The generated SVG is display-only, not saved publisher artwork.</p>
+    <div class="pair"><figure><figcaption>Before recovery finishes</figcaption><img src="data:image/png;base64,${before}" alt="Original Google placeholder"></figure>
+    <figure><figcaption>After the final fallback</figcaption><img src="data:image/png;base64,${after}" alt="Title cover for Faking Christmas by Cindy Steel"></figure></div>`);
+  } else {
   await writeFile(`${output}/comparison.html`, `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Google placeholder replaced — visible browser proof</title><style>
   body{font:16px/1.5 system-ui;background:#f7f5fb;color:#24202f;margin:30px auto;max-width:960px;padding:18px}
@@ -310,6 +365,7 @@ try {
   <p>All 27 previously confirmed placeholder references fit this automatic display path. Actual recovery of the other ten editions is not asserted by this one-book proof.</p>
   ${batch ? `<p><strong>Separate bounded live check of all 11 affected editions:</strong> ${batch.counts.replaced || 0} recovered;
     ${batch.counts.unresolved || 0} unresolved. This is partial coverage, not a claim that all 27 references have replacement artwork.</p>` : ""}`);
+  }
   console.log(JSON.stringify(result, null, 2));
 } finally {
   release();

@@ -790,3 +790,17 @@ mtime_ms = 1796619057058
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:b8e97142-1e2f-4984-85d7-841fe132d810/822532c0-2151-4997-bb79-255ab59a77d5/0ae32cb9-2770-425c-adf8-286d03ca2f63"
 storage_version_token = "1796619119251906"
 content_type = "text/html"
+
+[[outputs]]
+id = "_qkxNi6RSRBl6J6HdX99F"
+uri = "file://generated-artifacts/book-title-fallback-demo/after.png"
+type = "image"
+title = "Faking Christmas: title-cover fallback"
+description = "Isolated browser test of the actual search and feed image components using captured Google/Open Library responses. Not a signed-in production screenshot."
+logical_id = "8d59604d-fb56-4c20-88a5-927f2f4e69f5"
+content_hash = "sha256:380b541aad15635181a77bc69e6c1353c25c6af7f9b2d897c8e8a7147a0c19a8"
+size = 46889
+mtime_ms = 1796662634981
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:b8e97142-1e2f-4984-85d7-841fe132d810/8d59604d-fb56-4c20-88a5-927f2f4e69f5/cd2d8f45-6972-4f1f-a3aa-5478279146c2"
+storage_version_token = "1796662818417076"
+content_type = "image/png"

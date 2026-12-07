@@ -1844,6 +1844,7 @@ export default function MediaDetail() {
                 <BookArtworkImage
                   src={resolvedImageUrl} 
                   alt={mediaItem.title}
+                  coverAuthor={mediaItem.creator}
                   className={`w-full h-full ${isPodcastArtwork ? 'object-contain' : 'object-cover'}`}
                 />
               </div>

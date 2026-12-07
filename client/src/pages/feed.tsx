@@ -2823,6 +2823,7 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
                 <BookArtworkImage
                   src={post.mediaImage!}
                   alt={post.mediaTitle || ''}
+                  coverAuthor={mediaCreator}
                   className="absolute inset-0 w-full h-full object-cover"
                   onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
                 />
