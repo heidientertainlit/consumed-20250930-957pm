@@ -35,6 +35,7 @@ const bundle = await build({
       import {Sheet,SheetTitle} from "./client/src/components/ui/sheet";
       import {Button} from "./client/src/components/ui/button";
       import {Input} from "./client/src/components/ui/input";
+      import {BookArtworkImage,isBookArtworkType} from "./client/src/components/book-artwork-image";
       import {AlertDialog,AlertDialogTrigger,AlertDialogHeader,AlertDialogTitle,AlertDialogDescription,AlertDialogFooter,AlertDialogCancel,AlertDialogAction} from "./client/src/components/ui/alert-dialog";
       const params=new URLSearchParams(location.search);
       const variant=params.get("variant")||"shared", mediaType=params.get("media")||"tv";
@@ -103,7 +104,7 @@ const bundle = await build({
           ? 'export const useAuth=()=>({session:{access_token:"fixture-only",user:{id:"fixture-user"}}});'
           : args.path.endsWith("/use-toast")
             ? 'export const useToast=()=>({toast:()=>{}});'
-            : 'export const supabase={from(){throw new Error("Unexpected database access in progress fixture")}};',
+            : 'export const SUPABASE_URL="https://fixture.invalid"; export const SUPABASE_ANON_KEY="fixture-only"; export const supabase={from(){throw new Error("Unexpected database access in progress fixture")}};',
       }));
     },
   }],
@@ -176,7 +177,9 @@ try {
     await page.setViewportSize(sizes[0]);
     await page.goto(`${origin}/?${new URLSearchParams(scenario)}`);
     const sheet = page.locator("[data-progress-sheet]");
-    await sheet.waitFor();
+    await sheet.waitFor().catch(error => {
+      throw new Error(`Progress dialog did not mount for ${label}; browser errors: ${JSON.stringify(errors)}; ${error.message}`);
+    });
     // Wait for the real Radix opening transition, not an arbitrary sleep.
     await page.waitForFunction(() => {
       const node = document.querySelector("[data-progress-sheet]");
