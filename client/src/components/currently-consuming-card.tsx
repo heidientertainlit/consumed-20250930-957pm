@@ -15,6 +15,8 @@ import { ProgressUpdateSheet } from '@/components/progress-update-sheet';
 import { supabase } from '@/lib/supabase';
 import { DnfReasonDrawer } from '@/components/dnf-reason-drawer';
 
+import { BookArtworkImage } from "@/components/book-artwork-image";
+
 interface CurrentlyConsumingCardProps {
   item: any;
   onUpdateProgress: (progress: number, total: number | undefined, mode: string, progressDisplay: string) => void;
@@ -409,10 +411,12 @@ export function CurrentlyConsumingCard({ item, onUpdateProgress, onMoveToList, i
           className="relative aspect-[2/3] rounded-lg overflow-hidden cursor-pointer mb-1"
           onClick={() => setLocation(`/media/${item.media_type}/${item.external_source || 'tmdb'}/${item.external_id || item.id}`)}
         >
-          {item.image_url ? (
-            <img 
+          {item.image_url || isBook ? (
+            <BookArtworkImage
               src={item.image_url} 
               alt={item.title}
+              coverAuthor={item.creator}
+              fallbackWhenMissing={isBook}
               className="w-full h-full object-cover"
               onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; const fallback = (e.target as HTMLImageElement).nextElementSibling as HTMLElement; if (fallback) fallback.style.display = 'flex'; }}
             />
@@ -483,8 +487,8 @@ export function CurrentlyConsumingCard({ item, onUpdateProgress, onMoveToList, i
           
           <div className="px-4 py-4 space-y-4 pb-8">
             <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-xl">
-              {item.image_url ? (
-                <img src={item.image_url} alt={item.title} className="w-12 h-16 object-cover rounded-lg" />
+              {item.image_url || isBook ? (
+                <BookArtworkImage src={item.image_url} alt={item.title} coverAuthor={item.creator} fallbackWhenMissing={isBook} className="w-12 h-16 object-cover rounded-lg" />
               ) : (
                 <div className="w-12 h-16 bg-gradient-to-br from-purple-100 to-blue-100 rounded-lg flex items-center justify-center">
                   {getMediaIcon()}
@@ -873,8 +877,8 @@ export function CurrentlyConsumingCard({ item, onUpdateProgress, onMoveToList, i
           
           <div className="px-4 py-4 space-y-5 pb-8">
             <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-xl">
-              {item.image_url ? (
-                <img src={item.image_url} alt={item.title} className="w-12 h-16 object-cover rounded-lg" />
+              {item.image_url || isBook ? (
+                <BookArtworkImage src={item.image_url} alt={item.title} coverAuthor={item.creator} fallbackWhenMissing={isBook} className="w-12 h-16 object-cover rounded-lg" />
               ) : (
                 <div className="w-12 h-16 bg-gradient-to-br from-purple-100 to-blue-100 rounded-lg flex items-center justify-center">
                   {getMediaIcon()}

@@ -1,4 +1,4 @@
-import { BookArtworkImage } from "@/components/book-artwork-image";
+import { BookArtworkImage, isBookArtworkType } from "@/components/book-artwork-image";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { formatRating } from "@/lib/rating";
 import { useAuth } from "@/lib/auth";
@@ -3798,8 +3798,8 @@ export default function UserProfile() {
                                 }}
                               >
                                 <div className="w-9 h-12 rounded-md overflow-hidden bg-gray-100 flex-shrink-0">
-                                  {item.image_url
-                                    ? <BookArtworkImage src={item.image_url} alt={item.title} className="w-full h-full object-cover" />
+                                  {item.image_url || isBookArtworkType(item.media_type)
+                                    ? <BookArtworkImage src={item.image_url} alt={item.title} coverAuthor={item.creator} fallbackWhenMissing={isBookArtworkType(item.media_type)} className="w-full h-full object-cover" />
                                     : <div className="w-full h-full flex items-center justify-center"><Film size={14} className="text-gray-400" /></div>}
                                 </div>
                                 <div className="min-w-0">
@@ -4205,8 +4205,8 @@ export default function UserProfile() {
                                 }}
                               >
                                 <div className="w-9 h-12 rounded-md overflow-hidden bg-gray-100 flex-shrink-0">
-                                  {item.image_url
-                                    ? <BookArtworkImage src={item.image_url} alt={item.title} className="w-full h-full object-cover" />
+                                  {item.image_url || isBookArtworkType(item.media_type)
+                                    ? <BookArtworkImage src={item.image_url} alt={item.title} coverAuthor={item.creator} fallbackWhenMissing={isBookArtworkType(item.media_type)} className="w-full h-full object-cover" />
                                     : <div className="w-full h-full flex items-center justify-center"><Film size={14} className="text-gray-400" /></div>}
                                 </div>
                                 <div className="min-w-0">
@@ -4475,8 +4475,8 @@ export default function UserProfile() {
                         className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-gray-50 text-left border-b border-gray-50 last:border-0 disabled:opacity-60"
                         data-testid={`rec-result-${idx}`}
                       >
-                        {(result.poster_url || result.image) && (
-                          <BookArtworkImage src={result.poster_url || result.image} alt={result.title} className="w-8 h-11 object-cover rounded flex-shrink-0" />
+                        {(result.poster_url || result.image || isBookArtworkType(result.type || result.media_type)) && (
+                          <BookArtworkImage src={result.poster_url || result.image} alt={result.title} coverAuthor={result.creator} fallbackWhenMissing={isBookArtworkType(result.type || result.media_type)} className="w-8 h-11 object-cover rounded flex-shrink-0" />
                         )}
                         <div className="flex-1 min-w-0">
                           <p className="font-medium text-gray-900 text-sm line-clamp-1">{result.title}</p>
@@ -4871,8 +4871,8 @@ export default function UserProfile() {
                             }
                           }}
                         >
-                          {item.image_url ? (
-                            <BookArtworkImage src={item.image_url} alt={item.title} className="w-full h-full object-cover" />
+                          {item.image_url || isBookArtworkType(item.media_type) ? (
+                            <BookArtworkImage src={item.image_url} alt={item.title} coverAuthor={item.creator} fallbackWhenMissing={isBookArtworkType(item.media_type)} className="w-full h-full object-cover" />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center">{getMediaIcon(item.media_type)}</div>
                           )}
@@ -5204,9 +5204,12 @@ export default function UserProfile() {
                           }`}
                         >
                           <div className="flex items-start space-x-4">
-                            {result.image && (
+                            {(result.image || isBookArtworkType(result.type || result.media_type)) && (
                               <BookArtworkImage
                                 src={result.image}
+                                coverTitle={result.title}
+                                coverAuthor={result.creator}
+                                fallbackWhenMissing={isBookArtworkType(result.type || result.media_type)}
                                 alt={result.title}
                                 className="w-16 h-20 object-cover rounded flex-shrink-0"
                                 onError={(e) => {
@@ -5254,9 +5257,12 @@ export default function UserProfile() {
                   <div className="mt-6 p-4 bg-gray-50 rounded-lg">
                     <h4 className="text-base font-semibold text-gray-900 mb-2">Selected for Highlight</h4>
                     <div className="flex items-center space-x-4">
-                      {selectedMedia.image && (
+                      {(selectedMedia.image || isBookArtworkType(selectedMedia.type || selectedMedia.media_type)) && (
                         <BookArtworkImage
                           src={selectedMedia.image}
+                          coverTitle={selectedMedia.title}
+                          coverAuthor={selectedMedia.creator}
+                          fallbackWhenMissing={isBookArtworkType(selectedMedia.type || selectedMedia.media_type)}
                           alt={selectedMedia.title}
                           className="w-12 h-16 object-cover rounded"
                         />

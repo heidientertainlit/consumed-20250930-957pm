@@ -1,6 +1,7 @@
 import { BookOpen, Film, Mic, Music, Plus, Tv, Youtube } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "wouter";
+import { BookArtworkImage, isBookArtworkType } from "@/components/book-artwork-image";
 
 export type SimilarMediaItem = {
   title: string;
@@ -8,6 +9,7 @@ export type SimilarMediaItem = {
   poster_url: string;
   external_id: string;
   external_source: string;
+  creator?: string;
 };
 
 type MoreLikeThisSlot = {
@@ -100,11 +102,14 @@ function PosterCard({
   const poster = (
     <div className="relative mb-1.5 aspect-[2/3] overflow-hidden rounded-lg bg-gradient-to-br from-purple-100 to-blue-100 shadow-sm transition-shadow group-hover:shadow-md">
       <PosterFallback type={item.type} />
-      {item.poster_url ? (
-        <img
+      {item.poster_url || isBookArtworkType(item.type) ? (
+        <BookArtworkImage
           key={item.poster_url}
           src={item.poster_url}
           alt=""
+          coverTitle={item.title}
+          coverAuthor={item.creator}
+          fallbackWhenMissing={isBookArtworkType(item.type)}
           aria-hidden="true"
           className="absolute inset-0 h-full w-full object-cover"
           onError={(event) => {

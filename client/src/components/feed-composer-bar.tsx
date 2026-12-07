@@ -3,7 +3,7 @@ import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { Plus, Star, X, Search, Loader2, ArrowLeft, ArrowRight, MessageSquarePlus, ChevronRight, Upload } from "lucide-react";
 import MediaSearchPanel from "@/components/media-search-panel";
-import { BookArtworkImage } from "@/components/book-artwork-image";
+import { BookArtworkImage, isBookArtworkType } from "@/components/book-artwork-image";
 import { supabase } from "@/lib/supabase";
 import { StarRater } from "@/components/star-rater";
 import { useAuth } from "@/lib/auth";
@@ -83,14 +83,14 @@ function MediaCard({ item, onTrack, onViewDetails, light }: { item: any; onTrack
       <div className="relative w-full rounded-xl overflow-hidden" style={{ height: '148px' }}>
         {onViewDetails ? (
           <button type="button" onClick={onViewDetails} aria-label={`View ${item.title} details`} className="block w-full h-full cursor-pointer">
-            {item.image_url
-              ? <img src={item.image_url} alt="" className="w-full h-full object-cover" />
+            {item.image_url || isBookArtworkType(item.type || item.media_type)
+              ? <BookArtworkImage src={item.image_url} alt="" coverTitle={item.title} coverAuthor={item.creator} fallbackWhenMissing={isBookArtworkType(item.type || item.media_type)} className="w-full h-full object-cover" />
               : <span className="w-full h-full flex items-center justify-center" style={{ background: 'rgba(255,255,255,0.08)' }}>
                   <Search size={24} className="text-white/20" />
                 </span>}
           </button>
-        ) : item.image_url
-          ? <img src={item.image_url} alt={item.title} className="w-full h-full object-cover" />
+        ) : item.image_url || isBookArtworkType(item.type || item.media_type)
+          ? <BookArtworkImage src={item.image_url} alt={item.title} coverAuthor={item.creator} fallbackWhenMissing={isBookArtworkType(item.type || item.media_type)} className="w-full h-full object-cover" />
           : <div className="w-full h-full flex items-center justify-center" style={{ background: 'rgba(255,255,255,0.08)' }}>
               <Search size={24} className="text-white/20" />
             </div>}
@@ -857,8 +857,8 @@ export default function FeedComposerBar({
       {/* Selected media chip */}
       {selectedMedia && (
         <div className={`mb-2 flex items-center gap-2 rounded-2xl p-2 ${postAddFollowUp ? "bg-white" : "bg-white border border-gray-200 shadow-sm"}`}>
-          {selectedMedia.image_url && (
-            <img src={selectedMedia.image_url} alt="" className="w-8 h-11 object-cover rounded flex-shrink-0" />
+          {(selectedMedia.image_url || isBookArtworkType(selectedMedia.type)) && (
+            <BookArtworkImage src={selectedMedia.image_url} alt="" coverTitle={selectedMedia.title} coverAuthor={selectedMedia.creator} fallbackWhenMissing={isBookArtworkType(selectedMedia.type)} className="w-8 h-11 object-cover rounded flex-shrink-0" />
           )}
           <div className="flex-1 min-w-0">
             <p className="text-xs font-semibold text-gray-800 truncate">{selectedMedia.title}</p>

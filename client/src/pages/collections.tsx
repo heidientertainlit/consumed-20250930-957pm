@@ -1,4 +1,4 @@
-import { BookArtworkImage } from "@/components/book-artwork-image";
+import { BookArtworkImage, isBookArtworkType } from "@/components/book-artwork-image";
 import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { APP_BASE } from "@/lib/share";
 import { Link, useLocation } from "wouter";
@@ -1032,8 +1032,8 @@ export default function CollectionsPage() {
                   >
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-14 bg-gray-100 rounded overflow-hidden flex-shrink-0">
-                        {item.image_url ? (
-                          <BookArtworkImage src={item.image_url} alt={item.title} className="w-full h-full object-cover" />
+                        {item.image_url || isBookArtworkType(item.media_type) ? (
+                          <BookArtworkImage src={item.image_url} alt={item.title} coverAuthor={item.creator} fallbackWhenMissing={isBookArtworkType(item.media_type)} className="w-full h-full object-cover" />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center">
                             {getMediaIcon(item.media_type)}
@@ -1071,8 +1071,8 @@ export default function CollectionsPage() {
                       }}
                     >
                       <div className="aspect-[2/3] relative">
-                        {item.image_url ? (
-                          <BookArtworkImage src={item.image_url} alt={item.title} className="w-full h-full object-cover" />
+                        {item.image_url || isBookArtworkType(item.media_type) ? (
+                          <BookArtworkImage src={item.image_url} alt={item.title} coverAuthor={item.creator} fallbackWhenMissing={isBookArtworkType(item.media_type)} className="w-full h-full object-cover" />
                         ) : (
                           <div className="w-full h-full bg-gray-100 flex items-center justify-center p-1">
                             <span className="text-[10px] text-gray-400 text-center leading-tight">{item.title}</span>
@@ -1320,9 +1320,12 @@ export default function CollectionsPage() {
                         disabled={isAdded}
                         className={`w-full flex items-center gap-3 p-2 hover:bg-gray-50 transition-colors text-left ${isAdded ? 'opacity-50' : ''}`}
                       >
-                        {result.poster_url || result.image_url ? (
+                        {result.poster_url || result.image_url || isBookArtworkType(result.type || result.media_type) ? (
                           <BookArtworkImage
                             src={result.poster_url || result.image_url}
+                            coverTitle={result.title}
+                            coverAuthor={result.creator}
+                            fallbackWhenMissing={isBookArtworkType(result.type || result.media_type)}
                             alt={result.title}
                             className="w-8 h-12 object-cover rounded"
                           />
@@ -1643,10 +1646,12 @@ function CurrentlyConsumingCard({ item, onUpdateProgress, onMoveToList, isUpdati
           className="relative aspect-[2/3] rounded-xl overflow-hidden cursor-pointer mb-2"
           onClick={() => setLocation(`/media/${item.media_type}/${item.external_source || 'tmdb'}/${item.external_id || item.id}`)}
         >
-          {item.image_url ? (
+          {item.image_url || isBookArtworkType(item.media_type) ? (
             <BookArtworkImage
               src={item.image_url} 
               alt={item.title}
+              coverAuthor={item.creator}
+              fallbackWhenMissing={isBookArtworkType(item.media_type)}
               className="w-full h-full object-cover"
             />
           ) : (
@@ -1705,8 +1710,8 @@ function CurrentlyConsumingCard({ item, onUpdateProgress, onMoveToList, isUpdati
           <ProgressSheetBody>
             {/* Item info */}
             <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-xl">
-              {item.image_url ? (
-                <BookArtworkImage src={item.image_url} alt={item.title} className="w-12 h-16 object-cover rounded-lg" />
+              {item.image_url || isBookArtworkType(item.media_type) ? (
+                <BookArtworkImage src={item.image_url} alt={item.title} coverAuthor={item.creator} fallbackWhenMissing={isBookArtworkType(item.media_type)} className="w-12 h-16 object-cover rounded-lg" />
               ) : (
                 <div className="w-12 h-16 bg-gradient-to-br from-purple-100 to-blue-100 rounded-lg flex items-center justify-center">
                   {getMediaIcon()}

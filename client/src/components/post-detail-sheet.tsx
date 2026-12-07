@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'wouter';
+import { BookArtworkImage, isBookArtworkType } from "@/components/book-artwork-image";
 import { X, Star, Send, Loader2, ArrowUp, ArrowDown, Flame, Plus } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
@@ -288,8 +289,8 @@ export default function PostDetailSheet({ isOpen, onClose, post, onLike, isLiked
             {hasMedia && (
               mediaDetailLink ? (
                 <Link href={mediaDetailLink} onClick={onClose} className="flex-shrink-0">
-                  {mediaImage ? (
-                    <img src={mediaImage} alt={post.mediaTitle} className="w-20 h-28 rounded-xl object-cover shadow-md" />
+                  {mediaImage || isBookArtworkType(resolvedMediaType) ? (
+                    <BookArtworkImage src={mediaImage || ""} alt={effectiveTitle} fallbackWhenMissing={isBookArtworkType(resolvedMediaType)} className="w-20 h-28 rounded-xl object-cover shadow-md" />
                   ) : (
                     <div className="w-20 h-28 rounded-xl bg-gradient-to-br from-purple-500 to-blue-600 flex items-center justify-center shadow-md">
                       <Star size={28} className="text-white/70" />
@@ -298,8 +299,8 @@ export default function PostDetailSheet({ isOpen, onClose, post, onLike, isLiked
                 </Link>
               ) : (
                 <div className="flex-shrink-0">
-                  {mediaImage ? (
-                    <img src={mediaImage} alt={post.mediaTitle} className="w-20 h-28 rounded-xl object-cover shadow-md" />
+                  {mediaImage || isBookArtworkType(resolvedMediaType) ? (
+                    <BookArtworkImage src={mediaImage || ""} alt={effectiveTitle} fallbackWhenMissing={isBookArtworkType(resolvedMediaType)} className="w-20 h-28 rounded-xl object-cover shadow-md" />
                   ) : (
                     <div className="w-20 h-28 rounded-xl bg-gradient-to-br from-purple-500 to-blue-600 flex items-center justify-center shadow-md">
                       <Star size={28} className="text-white/70" />

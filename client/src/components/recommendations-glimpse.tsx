@@ -1,4 +1,4 @@
-import { BookArtworkImage } from "@/components/book-artwork-image";
+import { BookArtworkImage, isBookArtworkType } from "@/components/book-artwork-image";
 import { useState, useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'wouter';
@@ -17,6 +17,7 @@ interface RecommendedItem {
   imageUrl?: string;
   type: string;
   externalSource?: string;
+  creator?: string;
 }
 
 function RecommendationItemCard({ 
@@ -128,10 +129,12 @@ function RecommendationItemCard({
       <div className="relative aspect-[2/3] rounded-lg overflow-hidden bg-gray-100 mb-1.5">
         <Link href={`/media/${item.type || 'movie'}/${item.externalSource || 'tmdb'}/${item.id}`}>
           <div className="w-full h-full cursor-pointer">
-            {imgSrc && !imgFailed ? (
+            {(imgSrc && !imgFailed) || isBookArtworkType(item.type) ? (
               <BookArtworkImage
-                src={imgSrc}
+                src={imgFailed && isBookArtworkType(item.type) ? "" : imgSrc}
                 alt={item.title}
+                coverAuthor={item.creator}
+                fallbackWhenMissing={isBookArtworkType(item.type)}
                 onError={fetchFallbackPoster}
                 className="w-full h-full object-cover"
               />

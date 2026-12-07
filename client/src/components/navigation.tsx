@@ -742,13 +742,7 @@ export default function Navigation({ onTrackConsumption, hideTopBar, inline, top
                                         onClick={() => { setIsSearchExpanded(false); setSearchQuery(""); setLocation(`/media/book/${book.external_source || 'googlebooks'}/${book.external_id}`); }}
                                         className="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer"
                                       >
-                                        {bPoster ? (
-                                          <img src={bPoster} alt={book.title} className="w-8 h-11 object-cover rounded shrink-0" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
-                                        ) : (
-                                          <div className="w-8 h-11 bg-gray-700/60 rounded shrink-0 flex items-center justify-center">
-                                            <span className="text-gray-500 text-[10px]">📖</span>
-                                          </div>
-                                        )}
+                                        <BookArtworkImage src={bPoster} alt={book.title} coverAuthor={book.creator} fallbackWhenMissing className="w-8 h-11 object-cover rounded shrink-0" />
                                         <div className="flex-1 min-w-0">
                                           <p className="text-white/90 text-xs font-medium line-clamp-2 leading-snug">{book.title}</p>
                                           <p className="text-gray-500 text-[10px] mt-0.5">{book.creator && book.creator !== 'Unknown Author' ? book.creator : ''}{book.year ? (book.creator && book.creator !== 'Unknown Author' ? ` · ${book.year}` : book.year) : ''}</p>

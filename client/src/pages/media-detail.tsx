@@ -1,4 +1,4 @@
-import { BookArtworkImage } from "@/components/book-artwork-image";
+import { BookArtworkImage, isBookArtworkType } from "@/components/book-artwork-image";
 
 import { useState, useEffect, useRef } from "react";
 import { StarRater } from "@/components/star-rater";
@@ -1845,6 +1845,7 @@ export default function MediaDetail() {
                   src={resolvedImageUrl} 
                   alt={mediaItem.title}
                   coverAuthor={mediaItem.creator}
+                  fallbackWhenMissing={isBookArtworkType(params?.type || mediaItem.media_type || mediaItem.type)}
                   className={`w-full h-full ${isPodcastArtwork ? 'object-contain' : 'object-cover'}`}
                 />
               </div>

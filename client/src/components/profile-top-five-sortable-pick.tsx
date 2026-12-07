@@ -1,4 +1,4 @@
-import { BookArtworkImage } from "@/components/book-artwork-image";
+import { BookArtworkImage, isBookArtworkType } from "@/components/book-artwork-image";
 import { useState, type MouseEvent } from "react";
 import { Link } from "wouter";
 import { useSortable } from "@dnd-kit/sortable";
@@ -20,8 +20,10 @@ type ProfileTopFiveSortablePickProps = {
 };
 
 export function ProfileTopFivePosterArtwork({ pick }: { pick: TopFivePick }) {
-  const [failed, setFailed] = useState(false);
-  if (!pick.image_url || failed) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const failed = !!pick.image_url && failedSrc === pick.image_url;
+  const isBook = isBookArtworkType(pick.media_type);
+  if ((!pick.image_url || failed) && !isBook) {
     return (
       <span className="flex aspect-[2/3] w-full items-center justify-center bg-stone-200 text-stone-500">
         <Image size={19} strokeWidth={1.7} aria-hidden="true" />
@@ -30,11 +32,14 @@ export function ProfileTopFivePosterArtwork({ pick }: { pick: TopFivePick }) {
   }
   return (
     <BookArtworkImage
-      src={pick.image_url}
+      src={failed ? "" : pick.image_url || ""}
       alt=""
+      coverTitle={pick.title}
+      coverAuthor={pick.creator || undefined}
+      fallbackWhenMissing={isBook}
       loading="lazy"
       draggable={false}
-      onError={() => setFailed(true)}
+      onError={() => setFailedSrc(pick.image_url || "")}
       className={`aspect-[2/3] w-full object-cover transition duration-200 group-hover:scale-[1.02] motion-reduce:transition-none ${pick.media_type === "music" || pick.media_type === "podcast" ? "object-contain" : ""}`}
     />
   );

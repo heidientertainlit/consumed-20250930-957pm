@@ -109,6 +109,10 @@ Cover prevention must be verified across search, every saving endpoint, persiste
 
 **How to apply:** Test real writer logic with both a supplied verified cover and a coverless catalog record. A passing search test or a client rule preserving saved URLs does not prove end-to-end image protection. Trace each user-facing search entry point to its actual renderer, including Add and the top bar. Test both a placeholder URL and an empty URL: a shared image-component fix cannot help if its parent never renders it for empty artwork. Keep artwork correction separate from provider identity and never silently substitute a different book.
 
+Isolated display proofs must retain real parent/type guards and provide unrelated display state explicitly. Check non-book preservation on mixed-media hosts, not by forcing movies into book-only series slots.
+
+**Why:** Testing only an extracted image misses hidden parent guards, while an incorrectly scoped fixture can report failures that actual callers cannot produce.
+
 An exact ISBN match verifies the edition, not whether its image is a flat cover. Multiple catalogs can reuse the same angled physical-book mockup while the publisher has straight-on ebook artwork.
 
 **Why:** Catalog-only checks incorrectly suggested that no better cover was available; inspecting the publisher's artwork established otherwise. The user approved same-work publisher ebook artwork for a charted physical edition and requested automatic improvement of angled book images.

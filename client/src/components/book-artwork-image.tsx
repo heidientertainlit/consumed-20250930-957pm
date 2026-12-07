@@ -10,11 +10,20 @@ interface BookArtworkImageProps extends ImgHTMLAttributes<HTMLImageElement> {
   fallbackWhenMissing?: boolean;
 }
 
+/** Display classification only; never resolves or changes a media identity. */
+export function isBookArtworkType(type: unknown): boolean {
+  return typeof type === "string" && /^books?$/i.test(type.trim());
+}
+
 /** A normal image with visible-only recovery for nonempty Google book posters.
  * All validation, provider lookups and same-work decisions stay in the existing
  * server resolver. The original object/record is never mutated or saved.
  */
-export function BookArtworkImage({ src, coverTitle, coverAuthor, fallbackWhenMissing = false, ...props }: BookArtworkImageProps) {
+export function BookArtworkImage({ src: suppliedSrc, coverTitle, coverAuthor, fallbackWhenMissing = false, ...props }: BookArtworkImageProps) {
+  // Older list view models substitute this stock photo for missing artwork.
+  // Ignore it only in an explicitly identified book slot; never alter the model.
+  const src = fallbackWhenMissing && suppliedSrc === "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=80&h=80&fit=crop"
+    ? "" : suppliedSrc;
   const element = useRef<HTMLImageElement>(null);
   const [choice, setChoice] = useState<{ original: string; image: string | null } | null>(null);
   const googlePoster = useMemo(() => googlePosterReference(src), [src]);
@@ -61,7 +70,7 @@ export function BookArtworkImage({ src, coverTitle, coverAuthor, fallbackWhenMis
   return <img {...props} ref={element} src={image || undefined}
     srcSet={googlePoster ? undefined : props.srcSet}
     alt={generated ? `${title}${coverAuthor ? ` by ${coverAuthor}` : ""} — standard title cover` : props.alt}
-    data-book-artwork={generated ? resolved?.image === "" ? "generated" :
+    data-book-artwork={generated ? !googlePoster || resolved?.image === "" ? "generated" :
       resolved ? "unavailable" : "checking" : resolved ? "resolved" : "original"}
     style={image === "" ? { ...props.style, visibility: "hidden" } : props.style} />;
 }

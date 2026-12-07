@@ -212,7 +212,7 @@ const fixture = `
 import React from "react";
 import {createRoot} from "react-dom/client";
 import MediaSearchPanel from "./client/src/components/media-search-panel";
-import {BookArtworkImage} from "./client/src/components/book-artwork-image";
+import {BookArtworkImage,isBookArtworkType} from "./client/src/components/book-artwork-image";
 import {Activity, Plus, Star, MessageSquarePlus, ChevronRight, Loader2} from "lucide-react";
 ${addRow}
 const post=${JSON.stringify({ mediaImage: oldImage, mediaTitle: original.volumeInfo.title,

@@ -1,4 +1,4 @@
-import { BookArtworkImage } from "@/components/book-artwork-image";
+import { BookArtworkImage, isBookArtworkType } from "@/components/book-artwork-image";
 import { useState, useRef, useMemo } from 'react';
 import { StarRatingControl } from "./star-rating-control";
 import { RatingStars } from "./rating-stars";
@@ -47,6 +47,7 @@ interface FriendActivityItem {
   mediaTitle?: string;
   mediaType?: string;
   mediaImage?: string;
+  mediaCreator?: string;
   mediaExternalId?: string;
   mediaExternalSource?: string;
   activityText?: string; // e.g., "rated it ⭐⭐⭐⭐", "added it to their list", "finished it"
@@ -377,7 +378,7 @@ export default function ConsumptionCarousel({ items, title = "Community", onItem
           <div className="flex gap-3">
             {/* Left: Media Image - Clickable to media page */}
             <Link href={mediaDetailLink}>
-              {item.mediaImage ? (
+              {item.mediaImage || isBookArtworkType(item.mediaType) ? (
                 <div className="w-14 h-20 rounded-lg overflow-hidden bg-gradient-to-br from-purple-500 to-blue-500 flex-shrink-0 shadow-sm cursor-pointer hover:opacity-80 transition-opacity relative">
                   <div className="absolute inset-0 flex items-center justify-center">
                     {item.mediaType === 'book' ? <BookOpen className="text-white/60" size={20} /> : 
@@ -388,6 +389,8 @@ export default function ConsumptionCarousel({ items, title = "Community", onItem
                   <BookArtworkImage
                     src={item.mediaImage} 
                     alt={item.mediaTitle} 
+                    coverAuthor={item.mediaCreator}
+                    fallbackWhenMissing={isBookArtworkType(item.mediaType)}
                     className="w-full h-full object-cover relative z-10" 
                     onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
                   />

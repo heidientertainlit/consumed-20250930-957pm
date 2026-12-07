@@ -1,4 +1,4 @@
-import { BookArtworkImage } from "@/components/book-artwork-image";
+import { BookArtworkImage, isBookArtworkType } from "@/components/book-artwork-image";
 import FollowCreatorsCard from "@/components/follow-creators-card";
 import { StarRatingControl } from "@/components/star-rating-control";
 import { RatingStar, RatingStars } from "@/components/rating-stars";
@@ -558,8 +558,8 @@ function EveryonesTalkingCard({ groups, currentUserId, session, onOpenMedia, sin
       style={big ? { minHeight: 130, boxShadow: '0 4px 14px rgba(0,0,0,0.2)' } : { height: 62 }}
       onClick={(e) => { e.stopPropagation(); onOpenMedia(g); }}
     >
-      {g.mediaImage?.startsWith?.('http') ? (
-        <BookArtworkImage src={g.mediaImage} alt={g.title} className="absolute inset-0 w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+      {g.mediaImage?.startsWith?.('http') || isBookArtworkType(g.mediaType) ? (
+        <BookArtworkImage src={g.mediaImage} alt={g.title} coverAuthor={g.creator} fallbackWhenMissing={isBookArtworkType(g.mediaType)} className="absolute inset-0 w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
       ) : (
         <div className="absolute inset-0 bg-gradient-to-br from-gray-700 to-gray-900 flex items-end p-1">
           <p className="text-white text-[9px] font-bold leading-tight line-clamp-3">{g.title}</p>
@@ -592,8 +592,8 @@ function EveryonesTalkingCard({ groups, currentUserId, session, onOpenMedia, sin
                     style={{ boxShadow: '0 4px 12px rgba(0,0,0,0.18)' }}
                     onClick={() => onOpenMedia(g)}
                   >
-                    {g.mediaImage?.startsWith?.('http') && (
-                      <BookArtworkImage src={g.mediaImage} alt={g.title} className="absolute inset-0 w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                    {(g.mediaImage?.startsWith?.('http') || isBookArtworkType(g.mediaType)) && (
+                      <BookArtworkImage src={g.mediaImage} alt={g.title} coverAuthor={g.creator} fallbackWhenMissing={isBookArtworkType(g.mediaType)} className="absolute inset-0 w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -634,8 +634,8 @@ function EveryonesTalkingCard({ groups, currentUserId, session, onOpenMedia, sin
                   style={{ boxShadow: '0 4px 12px rgba(0,0,0,0.18)' }}
                   onClick={(e) => { e.stopPropagation(); onOpenMedia(g); }}
                 >
-                  {g.mediaImage?.startsWith?.('http') && (
-                    <BookArtworkImage src={g.mediaImage} alt={g.title} className="absolute inset-0 w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                  {(g.mediaImage?.startsWith?.('http') || isBookArtworkType(g.mediaType)) && (
+                    <BookArtworkImage src={g.mediaImage} alt={g.title} coverAuthor={g.creator} fallbackWhenMissing={isBookArtworkType(g.mediaType)} className="absolute inset-0 w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -2248,17 +2248,17 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
     </button>
   ) : null;
 
-  const posterEl = post.mediaImage && post.mediaImage.startsWith('http') ? (
+  const posterEl = (post.mediaImage && post.mediaImage.startsWith('http')) || isBookArtworkType(post.mediaType) ? (
     <div className="relative flex-shrink-0 w-[88px] h-[132px]">
       {posterNavigation.href ? (
         <Link href={posterNavigation.href}>
           <div className="relative w-full h-full rounded-xl overflow-hidden shadow-md cursor-pointer hover:opacity-90 transition-opacity">
-            <BookArtworkImage src={post.mediaImage} alt={post.mediaTitle} className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+            <BookArtworkImage src={post.mediaImage} alt={post.mediaTitle} fallbackWhenMissing={isBookArtworkType(post.mediaType)} className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
           </div>
         </Link>
       ) : (
         <button type="button" onClick={(e) => { e.stopPropagation(); void posterNavigation.open(); }} disabled={posterNavigation.loading} aria-label={`Open ${post.mediaTitle} media details`} className="relative w-full h-full rounded-xl overflow-hidden shadow-md cursor-pointer hover:opacity-90 transition-opacity">
-          <BookArtworkImage src={post.mediaImage} alt={post.mediaTitle} className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+          <BookArtworkImage src={post.mediaImage} alt={post.mediaTitle} fallbackWhenMissing={isBookArtworkType(post.mediaType)} className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
         </button>
       )}
       {onAddToList && (post.externalId || post.mediaTitle) && (
@@ -2340,7 +2340,7 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
           {/* Optional media pill */}
           {post.mediaTitle && (
             <div className="flex items-center gap-2 mt-3 p-2.5 bg-gray-50 rounded-xl border border-gray-100">
-              {post.mediaImage && <BookArtworkImage src={post.mediaImage} alt="" className="w-8 h-11 rounded-lg object-cover shrink-0" onError={(e) => { (e.target as HTMLImageElement).style.display='none'; }} />}
+              {(post.mediaImage || isBookArtworkType(post.mediaType)) && <BookArtworkImage src={post.mediaImage} alt="" coverTitle={post.mediaTitle} fallbackWhenMissing={isBookArtworkType(post.mediaType)} className="w-8 h-11 rounded-lg object-cover shrink-0" onError={(e) => { (e.target as HTMLImageElement).style.display='none'; }} />}
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <p className="text-xs font-semibold text-gray-800 truncate">{post.mediaTitle}</p>
@@ -2533,10 +2533,11 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
                 </div>
               )}
             </div>
-            {post.mediaImage && (
+            {(post.mediaImage || isBookArtworkType(post.mediaType)) && (
               <BookArtworkImage
                 src={post.mediaImage}
                 alt={post.mediaTitle || ''}
+                fallbackWhenMissing={isBookArtworkType(post.mediaType)}
                 className="w-16 object-cover shrink-0"
                 onError={(e) => { (e.target as HTMLImageElement).style.display='none'; }}
               />
@@ -2699,7 +2700,7 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
       const firstSurnameInitial = Array.from(nameParts[1] as string).find((character: string) => /[\p{L}\p{N}]/u.test(character));
       return firstSurnameInitial ? `${nameParts[0]} ${firstSurnameInitial.toUpperCase()}.` : nameParts[0];
     })();
-    const hasPoster = !!(post.mediaImage && post.mediaImage.startsWith('http'));
+    const hasPoster = !!(post.mediaImage && post.mediaImage.startsWith('http')) || isBookArtworkType(post.mediaType);
     const hasContent = !!(post.content && post.content.trim());
     const primaryRating = post.user?.id === session?.user?.id && loadedViewerRatingKey === viewerRatingKey
       ? (ratingSubmitted ? ratingValue : 0)
@@ -2824,6 +2825,7 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
                   src={post.mediaImage!}
                   alt={post.mediaTitle || ''}
                   coverAuthor={mediaCreator}
+                  fallbackWhenMissing={isBookArtworkType(post.mediaType)}
                   className="absolute inset-0 w-full h-full object-cover"
                   onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
                 />
@@ -4219,15 +4221,15 @@ function StandalonePost({ post, onLike, onComment, isLiked, isCommentsActive, on
     return <p className={`text-[10px] italic ${colorClass} ${extraClass}`}>{phrase}</p>;
   };
 
-  const spPosterEl = post.mediaImage && post.mediaImage.startsWith('http') ? (
+  const spPosterEl = (post.mediaImage && post.mediaImage.startsWith('http')) || isBookArtworkType(post.mediaType) ? (
     <div className="relative flex-shrink-0 self-start w-16 h-[96px]">
       {spPosterNavigation.href ? (
         <Link href={spPosterNavigation.href}>
-          <BookArtworkImage src={post.mediaImage} alt={post.mediaTitle} className="w-16 h-[96px] rounded-xl object-cover shadow-md cursor-pointer hover:opacity-90 transition-opacity" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+          <BookArtworkImage src={post.mediaImage} alt={post.mediaTitle} fallbackWhenMissing={isBookArtworkType(post.mediaType)} className="w-16 h-[96px] rounded-xl object-cover shadow-md cursor-pointer hover:opacity-90 transition-opacity" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
         </Link>
       ) : (
         <button type="button" onClick={(e) => { e.stopPropagation(); void spPosterNavigation.open(); }} disabled={spPosterNavigation.loading} aria-label={`Open ${post.mediaTitle} media details`}>
-          <BookArtworkImage src={post.mediaImage} alt={post.mediaTitle} className="w-16 h-[96px] rounded-xl object-cover shadow-md cursor-pointer hover:opacity-90" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+          <BookArtworkImage src={post.mediaImage} alt={post.mediaTitle} fallbackWhenMissing={isBookArtworkType(post.mediaType)} className="w-16 h-[96px] rounded-xl object-cover shadow-md cursor-pointer hover:opacity-90" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
         </button>
       )}
       {spMediaTypeNorm && (
@@ -4897,10 +4899,12 @@ function CurrentlyConsumingFeedCard({
               <div className="relative flex-shrink-0">
                 <Link href={`/media/${media.mediaType}/${media.externalSource || 'tmdb'}/${media.externalId}`}>
                   <div className="cursor-pointer">
-                    {media.imageUrl ? (
+                    {media.imageUrl || isBookArtworkType(media.mediaType) ? (
                       <BookArtworkImage
                         src={media.imageUrl} 
                         alt={media.title || ''} 
+                        coverAuthor={media.creator}
+                        fallbackWhenMissing={isBookArtworkType(media.mediaType)}
                         className="w-16 h-20 rounded-lg object-cover"
                       />
                     ) : (
@@ -9352,9 +9356,12 @@ export default function Feed() {
                       <div className="bg-gray-50 rounded-lg p-3 mb-3 border border-gray-100">
                         <div className="flex gap-3">
                           <div className="flex-shrink-0">
-                            {highlightedPost.mediaItems[0].imageUrl && highlightedPost.mediaItems[0].imageUrl.startsWith('http') ? (
+                            {(highlightedPost.mediaItems[0].imageUrl && highlightedPost.mediaItems[0].imageUrl.startsWith('http')) || isBookArtworkType(highlightedPost.mediaItems[0].mediaType) ? (
                               <BookArtworkImage
                                 src={highlightedPost.mediaItems[0].imageUrl}
+                                coverTitle={highlightedPost.mediaItems[0].title}
+                                coverAuthor={highlightedPost.mediaItems[0].creator}
+                                fallbackWhenMissing={isBookArtworkType(highlightedPost.mediaItems[0].mediaType)}
                                 alt={highlightedPost.mediaItems[0].title}
                                 className="w-14 h-18 rounded-lg object-cover"
                                 onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
@@ -10108,10 +10115,13 @@ export default function Feed() {
                           </div>
                           
                           {/* Media thumbnail if available */}
-                          {post.mediaItems && post.mediaItems[0]?.imageUrl && (
+                          {post.mediaItems && (post.mediaItems[0]?.imageUrl || isBookArtworkType(post.mediaItems[0]?.mediaType)) && (
                             <div className="mt-3 flex items-center gap-3">
                               <BookArtworkImage
                                 src={post.mediaItems[0].imageUrl} 
+                                coverTitle={post.mediaItems[0].title}
+                                coverAuthor={post.mediaItems[0].creator}
+                                fallbackWhenMissing={isBookArtworkType(post.mediaItems[0].mediaType)}
                                 alt={post.mediaItems[0].title || ''} 
                                 className="w-12 h-16 rounded-lg object-cover"
                               />
@@ -10836,7 +10846,10 @@ export default function Feed() {
                                 }}
                               >
                                 <BookArtworkImage
-                                  src={media.imageUrl || getMediaArtwork(media.title, media.mediaType)}
+                                  src={media.imageUrl || (isBookArtworkType(media.mediaType) ? "" : getMediaArtwork(media.title, media.mediaType))}
+                                  coverTitle={media.title}
+                                  coverAuthor={media.creator}
+                                  fallbackWhenMissing={isBookArtworkType(media.mediaType)}
                                   alt={`${media.title} artwork`}
                                   className="w-full h-full object-cover"
                                 />
@@ -10989,7 +11002,10 @@ export default function Feed() {
                                 }}
                               >
                                 <BookArtworkImage
-                                  src={media.imageUrl || getMediaArtwork(media.title, media.mediaType)}
+                                  src={media.imageUrl || (isBookArtworkType(media.mediaType) ? "" : getMediaArtwork(media.title, media.mediaType))}
+                                  coverTitle={media.title}
+                                  coverAuthor={media.creator}
+                                  fallbackWhenMissing={isBookArtworkType(media.mediaType)}
                                   alt={`${media.title} artwork`}
                                   className="w-full h-full object-cover"
                                 />
@@ -11048,7 +11064,10 @@ export default function Feed() {
                                   }}
                                 >
                                   <BookArtworkImage
-                                    src={post.mediaItems[0].imageUrl || getMediaArtwork(post.mediaItems[0].title, post.mediaItems[0].mediaType)}
+                                    src={post.mediaItems[0].imageUrl || (isBookArtworkType(post.mediaItems[0].mediaType) ? "" : getMediaArtwork(post.mediaItems[0].title, post.mediaItems[0].mediaType))}
+                                    coverTitle={post.mediaItems[0].title}
+                                    coverAuthor={post.mediaItems[0].creator}
+                                    fallbackWhenMissing={isBookArtworkType(post.mediaItems[0].mediaType)}
                                     alt={`${post.mediaItems[0].title} artwork`}
                                     className="w-full h-full object-cover"
                                   />
@@ -11127,7 +11146,10 @@ export default function Feed() {
                               }}
                             >
                               <BookArtworkImage
-                                src={post.mediaItems[0].imageUrl || getMediaArtwork(post.mediaItems[0].title, post.mediaItems[0].mediaType)}
+                                src={post.mediaItems[0].imageUrl || (isBookArtworkType(post.mediaItems[0].mediaType) ? "" : getMediaArtwork(post.mediaItems[0].title, post.mediaItems[0].mediaType))}
+                                coverTitle={post.mediaItems[0].title}
+                                coverAuthor={post.mediaItems[0].creator}
+                                fallbackWhenMissing={isBookArtworkType(post.mediaItems[0].mediaType)}
                                 alt={`${post.mediaItems[0].title} artwork`}
                                 className="w-full h-full object-cover"
                               />
@@ -11476,10 +11498,11 @@ export default function Feed() {
 
             {/* Media info */}
             <div className="flex gap-3 items-start mb-4">
-              {activeTiebreaker.mediaImage && activeTiebreaker.mediaImage.startsWith('http') && (
+              {((activeTiebreaker.mediaImage && activeTiebreaker.mediaImage.startsWith('http')) || isBookArtworkType(activeTiebreaker.mediaType)) && (
                 <BookArtworkImage
                   src={activeTiebreaker.mediaImage}
                   alt={activeTiebreaker.mediaTitle}
+                  fallbackWhenMissing={isBookArtworkType(activeTiebreaker.mediaType)}
                   className="w-14 h-[84px] rounded-xl object-cover shadow-md flex-shrink-0"
                   onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
                 />
