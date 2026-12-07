@@ -43,6 +43,12 @@ Do not propose finding each book's author page, or maintaining a growing manual 
 
 **How to apply:** Separate proof that artwork exists from proof that Consumed can obtain it through a supported programmatic lookup. If existing catalogs cannot recover a title, report the source/access gap rather than calling a hand-picked image a scalable fix.
 
+An additional cover source must pass identity, image-quality, and usage-permission checks before being described as a production-ready fallback.
+
+**Why:** A real Apple catalog lookup found matching artwork where the existing catalogs did not, but its returned image was thumbnail-sized, its metadata lacked explicit language, and the promotional-use conditions did not establish permission for an unbadged feed.
+
+**How to apply:** Verify actual returned image dimensions and authoritative identity fields; distinguish API access from permission for the app's display and storage model. Do not infer language from storefront country, promise paid-provider coverage without a sample, or manufacture undocumented high-resolution URLs.
+
 A coverless saved edition is not evidence that its external catalog lacks same-work artwork or that fallback lookup ran.
 
 **Why:** A reported feed book had a placeholder-producing saved Google edition, while an ordinary title/author query returned another Google edition with verified real artwork. The nonempty placeholder URL excluded the post from the active recovery path.
