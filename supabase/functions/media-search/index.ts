@@ -5,6 +5,7 @@ import { resolveCanonicalMedia } from '../_shared/canonical-media.ts';
 import { isAllowedCatalogVideo } from '../_shared/catalog-content-safety.ts';
 import { createCatalogVideoGate } from '../_shared/catalog-video-classification.ts';
 import { mediaPopularityBonus, mediaRecencyBonus, orderMediaSearchResults } from '../_shared/media-search-ranking.ts';
+import { googleBookEdition, sameBookEdition, type BookEdition } from '../_shared/book-cover-candidates.ts';
 
 const catalogVideoGate = createCatalogVideoGate({
   tmdbKey: () => Deno.env.get('TMDB_API_KEY'),
@@ -633,6 +634,24 @@ serve(async (req) => {
     if (!type || type === 'book') {
       searchPromises.push((async () => {
         const googleBooksApiKey = Deno.env.get('GOOGLE_BOOKS_API_KEY');
+        // Request-local matching evidence from responses already fetched below.
+        // Keep it out of public results and do not add artwork network requests.
+        const artworkEditions = new Map<string, BookEdition>();
+        const rememberGoogleEditions = (items: any[]) => {
+          for (const item of items) if (item?.id) {
+            artworkEditions.set(`googlebooks:${item.id}`, googleBookEdition(item));
+          }
+        };
+        const rememberLibraryEditions = (docs: any[]) => {
+          for (const doc of docs) if (typeof doc?.key === 'string' && /^\/works\/OL\d+W$/.test(doc.key)) {
+            artworkEditions.set(`openlibrary:${doc.key}`, {
+              title: doc.title || '', subtitle: doc.subtitle || '', authors: doc.author_name || [],
+              work_id: doc.key, isbns: [],
+              images: doc.cover_i ? [`https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg`] : [],
+              // Work-wide ISBN/language arrays do not identify the pictured edition.
+            });
+          }
+        };
 
         // --- Smart query building ---
         // We always use the plain q= primary query + intitle: secondary.
@@ -674,6 +693,7 @@ serve(async (req) => {
             if (!res.ok) { console.error('Google Books primary error:', res.status); return []; }
             const data = await res.json();
             console.log('Google Books (primary) items:', data.items?.length ?? 0);
+            rememberGoogleEditions(data.items || []);
             return (data.items || []).slice(0, 15).filter((item: any) => item.volumeInfo && isContentAppropriate(item.volumeInfo, 'book')).map((item: any) => {
               const v = item.volumeInfo;
               return { title: v.title, type: 'book', creator: v.authors?.[0] || 'Unknown Author', poster_url: v.imageLinks?.thumbnail ? v.imageLinks.thumbnail.replace('http://','https://') : (v.imageLinks?.smallThumbnail ? v.imageLinks.smallThumbnail.replace('http://','https://') : ''), external_id: item.id, external_source: 'googlebooks', description: v.description?.substring(0, 200) || '', release_date: v.publishedDate || null, ratings_count: v.ratingsCount ?? 0, page_count: v.pageCount || 0, series: extractSeries(v), subtitle: v.subtitle || '', categories: v.categories || [], isbn_identifiers: googleBookIsbns(v) };
@@ -688,6 +708,7 @@ serve(async (req) => {
             if (!res.ok) return [];
             const data = await res.json();
             console.log('Google Books (intitle) items:', data.items?.length ?? 0);
+            rememberGoogleEditions(data.items || []);
             return (data.items || []).slice(0, 10).filter((item: any) => item.volumeInfo && isContentAppropriate(item.volumeInfo, 'book')).map((item: any) => {
               const v = item.volumeInfo;
               return { title: v.title, type: 'book', creator: v.authors?.[0] || 'Unknown Author', poster_url: v.imageLinks?.thumbnail ? v.imageLinks.thumbnail.replace('http://','https://') : (v.imageLinks?.smallThumbnail ? v.imageLinks.smallThumbnail.replace('http://','https://') : ''), external_id: item.id, external_source: 'googlebooks', description: v.description?.substring(0, 200) || '', release_date: v.publishedDate || null, ratings_count: v.ratingsCount ?? 0, page_count: v.pageCount || 0, series: extractSeries(v), subtitle: v.subtitle || '', categories: v.categories || [], isbn_identifiers: googleBookIsbns(v), _title_match: true };
@@ -720,6 +741,7 @@ serve(async (req) => {
             if (!res.ok) return [];
             const data = await res.json();
             console.log('Open Library docs:', data.docs?.length ?? 0);
+            rememberLibraryEditions(data.docs || []);
             return (data.docs || []).slice(0, 15).filter((book: any) => isContentAppropriate(book, 'book')).map((book: any) => ({
               title: book.title,
               type: 'book',
@@ -750,6 +772,7 @@ serve(async (req) => {
             if (!res.ok) return [];
             const data = await res.json();
             console.log('Google Books (base/no-num intitle) items:', data.items?.length ?? 0);
+            rememberGoogleEditions(data.items || []);
             return (data.items || []).slice(0, 10).filter((item: any) => item.volumeInfo && isContentAppropriate(item.volumeInfo, 'book')).map((item: any) => {
               const v = item.volumeInfo;
               return { title: v.title, type: 'book', creator: v.authors?.[0] || 'Unknown Author', poster_url: v.imageLinks?.thumbnail ? v.imageLinks.thumbnail.replace('http://','https://') : (v.imageLinks?.smallThumbnail ? v.imageLinks.smallThumbnail.replace('http://','https://') : ''), external_id: item.id, external_source: 'googlebooks', description: v.description?.substring(0, 200) || '', release_date: v.publishedDate || null, ratings_count: v.ratingsCount ?? 0, page_count: v.pageCount || 0, series: extractSeries(v), subtitle: v.subtitle || '', categories: v.categories || [], isbn_identifiers: googleBookIsbns(v) };
@@ -765,6 +788,7 @@ serve(async (req) => {
             if (!res.ok) return [];
             const data = await res.json();
             console.log('Open Library (base) docs:', data.docs?.length ?? 0);
+            rememberLibraryEditions(data.docs || []);
             return (data.docs || []).slice(0, 10).filter((book: any) => isContentAppropriate(book, 'book')).map((book: any) => ({
               title: book.title, type: 'book', creator: book.author_name?.[0] || 'Unknown Author',
               poster_url: book.cover_i ? `https://covers.openlibrary.org/b/id/${book.cover_i}-M.jpg` : '',
@@ -828,21 +852,18 @@ serve(async (req) => {
           }
         }
 
-        // Cover backfill — if a chosen edition has no cover art, borrow one from a
-        // sister edition (same title + author) in ANY of the raw result sets.
-        // Google's catalog has many cover-less ISBN-only entries; another edition of
-        // the same book almost always has real art.
+        // Borrow only with the same edition/work evidence used by the resolver.
+        // Image bytes remain checked asynchronously by the shared display path.
         const allRaw = [...gbIntitle, ...gbPrimary, ...olResults, ...gbBase, ...olBase];
-        const normCreator = (c: string) => (c || '').toLowerCase().replace(/[^a-z0-9\s]/g, '').trim();
         for (const book of bookResults) {
           if (book.poster_url) continue;
-          const nt = normTitle(book.title || '');
-          const nc = normCreator(book.creator || '');
-          const donor = allRaw.find((d: any) =>
-            d.poster_url &&
-            normTitle(d.title || '') === nt &&
-            (nc === '' || nc === 'unknown author' || normCreator(d.creator || '') === nc)
-          );
+          const originalEdition = artworkEditions.get(`${book.external_source}:${book.external_id}`);
+          if (!originalEdition) continue;
+          const donor = allRaw.find((d: any) => {
+            const candidate = artworkEditions.get(`${d.external_source}:${d.external_id}`);
+            return d.poster_url && candidate?.images.includes(d.poster_url) &&
+              sameBookEdition(originalEdition, candidate);
+          });
           if (donor) {
             book.poster_url = donor.poster_url;
             console.log('Cover backfill: borrowed sister-edition cover for', book.title);

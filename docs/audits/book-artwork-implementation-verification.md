@@ -1,9 +1,54 @@
 # Book artwork consolidation — local implementation
 
 **Date:** December 5, 2026 UTC / December 4 in Denver.
-**Release status:** Prepared and tested locally. No Edge Function deployments, migrations, Git network operations, or historical artwork repairs were performed.
+**Release status:** The latest consistency follow-up is prepared and tested locally only. The earlier, separately approved `get-media-details` activation is documented in [the activation record](book-cover-activation.md). This follow-up performed no deployment, migration, Git network operation or historical repair.
 
 **Follow-up:** The missing visible search/feed connections have now been implemented and demonstrated with live provider requests. See [visible replacement proof](book-placeholder-visible-proof.md) for the current outcome and verification; the original audit below remains separate from historical repair approval.
+
+## Consistency follow-up — December 7, 2026
+
+### Implementation
+
+- Kept the existing resolver, byte validator, edition matcher and client adapter. No new provider, database schema, job or artwork service.
+- Search's existing cover-donor step now uses the same edition matcher as recovery. Matching evidence comes from metadata already fetched in parallel; search makes no extra image, metadata or AI request. Queries, ranking, selected provider IDs and returned non-image fields are unchanged.
+- Google evidence retains full description, authors, language and edition ISBNs privately for that request. Open Library work-wide ISBN/language arrays are not treated as evidence of the pictured edition. Borrowed artwork cannot become a new donor without original provider-image evidence.
+- A small shared transient-image check keeps `data:` and `blob:` book images out of saveable client artwork aliases and the resolver's saving result, even for unknown/legacy book sources. The title-cover renderer is unchanged and remains display-only.
+- All book save branches reach the existing resolver, not just books with recognized source labels. Unknown sources do not gain speculative catalog lookups. Custom HTTPS artwork retains its existing preservation/no-arbitrary-fetch behavior.
+- An existing list item still returns without another artwork lookup or write. If another insert wins after the duplicate check, an unresolved cover is omitted from the conflict-update payload rather than clearing that item's cover. A read-only schema check confirmed `list_items.image_url` is nullable with no explicit default.
+- Normal authorized saves still save the book, rating/review and membership when real artwork is unavailable. The artwork result never substitutes provider IDs or changes other media identity.
+- Existing import validation remains one image check within 700ms, with no alternate-edition lookup. Display visibility limits, coalescing, caching, request budgets, unavailable-provider behavior and the separate chart flat/angled-cover feature remain intact.
+
+### Checks run for this follow-up
+
+- `npm test`: **881 passed, 0 failed**, including protected search ranking, existing geometry correction, observed placeholder bodies, edition contradictions, import bounds and unavailable-provider/backoff cases.
+- New tests execute the complete tracking, rating, list-add and inline-post handlers with isolated auth/database/network dependencies. They compare non-image write payloads between supplied-real-art and generated-cover inputs. Poll/prediction branches, unknown book sources, rejected authentication, duplicate list items and the concurrent-insert conflict payload are covered.
+- New complete search-handler tests exercise original/alternate Google responses, title collisions with unknown authors, conflicting authors/languages/volumes/guides, insufficient story evidence and authoritative ISBN matches. They assert the existing request count/queries and unchanged non-image results.
+- Client tests cover every saveable image alias, misleading resolution markers, unsupported identities, unavailable endpoints, temporary-image responses and unchanged non-book inputs.
+- `npm run check` and `npm run build:app`: passed. No build gates were weakened or added. Existing Browserslist/chunk-size warnings remain.
+- Restarted the development application once and confirmed the mobile guest feed rendered. Its console also showed a handled `PGRST116`/406 from the separate optional awards-event lookup; read-only observation identified that endpoint. No awards code was changed.
+- Eight affected Edge Function entrypoints bundled locally, with only their HTTPS imports externalized. This checks local dependency resolution, not the Supabase deployment service or deployed runtime.
+- Replayed captured real public provider metadata and image bytes through the actual metadata handler, search components and extracted feed poster element in an isolated browser. *This Book Made Me Think of You* recovered the real alternate cover; *Faking Christmas* retained the purple title cover when no verified replacement was available. Both proofs showed no initial Google default-image request/flash, one coalesced metadata request, unchanged selection identity, generated artwork absent from the selected media, no browser errors and zero app-database calls.
+- Replay outputs: `generated-artifacts/book-recovery-regression-demo/verification.json` and `generated-artifacts/book-title-fallback-demo/verification.json` (ignored evidence). This is **not** a new live-provider check or proof that all 27 previously identified references have real replacement covers.
+
+**Limits:** Write-path tests use isolated database behavior, not a production transaction. The conflict test verifies the actual omitted-column payload; it does not certify a live concurrent transaction. Signed-in production saving/native behavior were not exercised. No historical empty-field audit or repair was resumed.
+
+### Separate release handoff — not executed
+
+The current frontend and eight backend targets at the end of this document are the coordinated scope. Five entrypoints changed in this follow-up: `media-search`, `track-media`, `rate-media`, `inline-post`, `add-media-to-list`. `get-media-details` and `import-media` consume the changed missing-artwork resolver. `social-feed` needs its already-local exclusion of books from the older fetch-and-write-back path.
+
+`get-trending-content` also imports the shared module indirectly, but its geometry/flat-cover mode did not change. No chart release, retired endpoint deletion or unrelated function deployment is included.
+
+Any backend release requires separate approval for each exact target/action. Its command form is `npx supabase functions deploy <approved-target> --project-ref mahpgcogwpawvviapqza --use-api`. Before approval/execution, recheck active versions/hashes and retain the previous approved source/dependency graph for only those targets. The user controls Git/Sync and the frontend release; no startup/build/test command was changed to deploy.
+
+After an approved release, verify target versions/hashes, authentication and read-only artwork/search behavior. Do not treat a successful deploy message or these local tests as live write-path verification. Any production write test needs its own authorized account/data scope.
+
+Rollback scope is the previous frontend and affected function bundles only, without database repair or identity rewrites; any rollback deployment likewise requires explicit approval. If source extraction refuses an outside-directory dependency, preserve that protection and obtain the complete trusted release source before claiming a rollback bundle is ready.
+
+---
+
+## Original consolidation report — December 5, 2026
+
+The original findings and checks below are retained as history. The current follow-up's test results and release limits are listed above.
 
 ## What changed
 
@@ -72,6 +117,7 @@ Historical rows remain unchanged. Their separate audit and provisional repair bo
 
 For a later separately authorized release, the affected backend functions are:
 
+- `media-search`
 - `track-media`
 - `rate-media`
 - `inline-post`

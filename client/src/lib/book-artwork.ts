@@ -1,3 +1,5 @@
+import { isTemporaryBookArtwork } from "../../../shared/book-artwork-policy";
+
 /** Client adapter to the existing public metadata endpoint, not a second resolver. */
 interface ArtworkConnection {
   supabaseUrl: string;
@@ -63,8 +65,16 @@ export async function prepareBookArtwork<T extends Record<string, any>>(
   const type = media.type || media.media_type || media.mediaType;
   const source = media.external_source || media.externalSource;
   const id = media.external_id || media.externalId;
-  if (!/^books?$/i.test(type || "") ||
-      !["googlebooks", "google_books", "openlibrary", "open_library"].includes(source) || !id) return media;
+  if (!/^books?$/i.test(type || "")) return media;
+  const imageFields = ["image", "image_url", "imageUrl", "poster_url", "artwork", "fallback_image_url"];
+  if (imageFields.some(field => isTemporaryBookArtwork(media[field]))) {
+    const cleaned: Record<string, any> = { ...media };
+    for (const field of imageFields) if (isTemporaryBookArtwork(cleaned[field])) cleaned[field] = "";
+    delete cleaned.artwork_resolution_version;
+    delete cleaned.artwork_status;
+    media = cleaned as T;
+  }
+  if (!["googlebooks", "google_books", "openlibrary", "open_library"].includes(source) || !id) return media;
   if (media.artwork_resolution_version === 1 && media.artwork_status &&
       !["check-unavailable", "lookup-unavailable"].includes(media.artwork_status)) return media;
   const image = media.image || media.image_url || media.imageUrl || media.poster_url || media.artwork || "";
@@ -96,6 +106,7 @@ export async function prepareBookArtwork<T extends Record<string, any>>(
           // Older deployed endpoints do not implement this contract: retain current art.
           if (body.artwork_resolution_version !== 1 || typeof body.artwork !== "string" ||
               typeof body.artwork_status !== "string") return unavailable();
+          if (isTemporaryBookArtwork(body.artwork)) return unavailable();
           if (body.artwork_status === "check-unavailable") return unavailable();
           if (choices.size >= 100) choices.delete(choices.keys().next().value!);
           const ttl = body.artwork_status === "lookup-unavailable" ? 15_000 :

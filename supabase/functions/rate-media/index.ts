@@ -3,7 +3,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { resolveCanonicalMedia } from '../_shared/canonical-media.ts';
 import { isValidRating } from "../_shared/rating.ts";
 import { resolveBookCover } from "../_shared/book-cover-quality.ts";
-import { isBookSource, isBookType } from "../_shared/book-cover-candidates.ts";
+import { isBookType } from "../_shared/book-cover-candidates.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -445,7 +445,7 @@ serve(async (req) => {
         
         // Ensure we have a poster URL - fetch from TMDB if missing
         let finalImageUrl = body.media_image_url || null;
-        if (isBookType(media_type) && isBookSource(media_external_source)) {
+        if (isBookType(media_type)) {
           finalImageUrl = (await resolveBookCover({
             media_type: "book", external_id: media_external_id, external_source: media_external_source,
             title: media_title || "", creator: body.media_creator || body.creator, image_url: finalImageUrl || "",

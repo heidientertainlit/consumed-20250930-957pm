@@ -293,7 +293,11 @@ serve(async (req) => {
         title: media_title || 'Untitled',
         media_type: media_type || null,
         creator: media_creator || '',
-        image_url: finalImageUrl,
+        // A concurrent add can win after the duplicate check above. Omit an
+        // unresolved book image from that conflict update so a failed lookup
+        // cannot replace its good cover with NULL. New rows remain coverless.
+        ...(isBookType(media_type) && !finalImageUrl
+          ? {} : { image_url: finalImageUrl }),
         external_id: media_external_id || null,
         external_source: media_external_source || 'tmdb',
         ...(canonicalMediaId ? { canonical_media_id: canonicalMediaId } : {}),

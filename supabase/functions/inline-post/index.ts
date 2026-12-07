@@ -3,7 +3,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { resolveCanonicalMedia } from '../_shared/canonical-media.ts';
 import { mediaScopeToPostColumns } from '../_shared/media-scope.ts';
 import { resolveBookCover } from "../_shared/book-cover-quality.ts";
-import { isBookSource, isBookType } from "../_shared/book-cover-candidates.ts";
+import { isBookType } from "../_shared/book-cover-candidates.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -246,7 +246,7 @@ serve(async (req) => {
 
         // Ensure we have an image URL - fetch from TMDB if not provided
         let finalImageUrl = media_image_url || null;
-        if (isBookType(media_type) && isBookSource(media_external_source)) {
+        if (isBookType(media_type)) {
           finalImageUrl = (await resolveBookCover({
             media_type: "book", external_id: media_external_id, external_source: media_external_source,
             title: media_title || "", creator: media_creator, image_url: finalImageUrl || "",
@@ -359,7 +359,7 @@ serve(async (req) => {
 
         // Ensure we have an image URL - fetch from TMDB if not provided
         let pollImageUrl = media_image_url || null;
-        if (isBookType(media_type) && isBookSource(media_external_source)) {
+        if (isBookType(media_type)) {
           pollImageUrl = (await resolveBookCover({
             media_type: "book", external_id: media_external_id, external_source: media_external_source,
             title: media_title || "", creator: media_creator, image_url: pollImageUrl || "",
@@ -434,7 +434,7 @@ serve(async (req) => {
       // Handle all other post types (thought, rate-review, add-media)
       // Ensure we have an image URL - fetch from TMDB if not provided
       let regularPostImageUrl = media_image_url || null;
-      if (isBookType(media_type) && isBookSource(media_external_source)) {
+      if (isBookType(media_type)) {
         regularPostImageUrl = (await resolveBookCover({
           media_type: "book", external_id: media_external_id, external_source: media_external_source,
           title: media_title || "", creator: media_creator, image_url: regularPostImageUrl || "",

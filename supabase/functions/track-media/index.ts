@@ -4,7 +4,7 @@ import { resolveCanonicalMedia } from '../_shared/canonical-media.ts';
 import { restoreSystemLists, systemListTitle } from "../_shared/system-lists.ts";
 import { isValidRating } from "../_shared/rating.ts";
 import { resolveBookCover } from "../_shared/book-cover-quality.ts";
-import { isBookSource, isBookType } from "../_shared/book-cover-candidates.ts";
+import { isBookType } from "../_shared/book-cover-candidates.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -261,7 +261,7 @@ serve(async (req) => {
     // CRITICAL: Ensure we have a poster image URL before inserting
     // This prevents the "random stock image" bug in the activity feed
     let finalImageUrl = imageUrl || null;
-    if (isBookType(mediaType) && isBookSource(externalSource)) {
+    if (isBookType(mediaType)) {
       finalImageUrl = (await resolveBookCover({
         media_type: "book", external_id: externalId, external_source: externalSource,
         title: title || "", creator, image_url: finalImageUrl || "",

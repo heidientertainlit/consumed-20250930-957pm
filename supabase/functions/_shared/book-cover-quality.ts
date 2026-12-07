@@ -1,4 +1,5 @@
 import { preferredBookCover } from "../../../shared/book-cover-preferences.ts";
+import { isTemporaryBookArtwork } from "../../../shared/book-artwork-policy.ts";
 import { bookImageHash, inspectBookImageBytes, inspectProviderBookImage, readBookResponse } from "./book-artwork-validation.ts";
 import {
   alternateBookEditions, googleBookEdition, isBookSource, isBookType, nonBookEdition,
@@ -173,8 +174,11 @@ const missingInFlight = new Map<string, Promise<CoverChoice>>();
 /** The missing-artwork branch of the existing resolver. No user-data access or writes. */
 const googleLookupBackoff = new WeakMap<typeof fetch, number>();
 async function resolveMissingArtwork(book: BookCoverInput, options: CoverOptions): Promise<CoverChoice> {
+  if (!isBookType(book.media_type)) return { image_url: book.image_url || "", cover_status: "check-unavailable" };
+  // Generated title covers belong only to the renderer, never the saved book.
+  // Copy rather than mutate the caller, and let normal recovery try real art.
+  if (isTemporaryBookArtwork(book.image_url)) book = { ...book, image_url: "" };
   const unchanged = (): CoverChoice => ({ image_url: book.image_url || "", cover_status: "check-unavailable" });
-  if (!isBookType(book.media_type)) return unchanged();
   const preferred = preferredBookCover(book);
   if (preferred) return { image_url: preferred, cover_status: "publisher-flat" };
   const digest = await bookImageHash(new TextEncoder().encode(JSON.stringify([
