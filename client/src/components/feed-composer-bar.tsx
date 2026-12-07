@@ -3,6 +3,7 @@ import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { Plus, Star, X, Search, Loader2, ArrowLeft, ArrowRight, MessageSquarePlus, ChevronRight, Upload } from "lucide-react";
 import MediaSearchPanel from "@/components/media-search-panel";
+import { BookArtworkImage } from "@/components/book-artwork-image";
 import { supabase } from "@/lib/supabase";
 import { StarRater } from "@/components/star-rater";
 import { useAuth } from "@/lib/auth";
@@ -148,11 +149,15 @@ function MediaRow({
       <div className="flex items-center gap-3.5 px-4 py-3.5">
         {onViewDetails ? (
           <button type="button" onClick={onViewDetails} aria-label={`View ${item.title} details`} className="rounded-lg flex-shrink-0 overflow-hidden cursor-pointer" style={{ height: '72px', width: '52px' }}>
-            {item.image_url
+            {item.type === "book"
+              ? <BookArtworkImage src={item.image_url} alt={item.title} coverAuthor={item.creator} fallbackWhenMissing className="w-full h-full object-cover" />
+              : item.image_url
               ? <img src={item.image_url} alt="" className="w-full h-full object-cover" />
               : <span className="w-full h-full flex items-center justify-center" style={{ background: 'rgba(255,255,255,0.1)' }} />}
           </button>
-        ) : item.image_url
+        ) : item.type === "book"
+          ? <BookArtworkImage src={item.image_url} alt={item.title} coverAuthor={item.creator} fallbackWhenMissing className="object-cover rounded-lg flex-shrink-0" style={{ height: '72px', width: '52px' }} />
+          : item.image_url
           ? <img src={item.image_url} alt="" className="object-cover rounded-lg flex-shrink-0" style={{ height: '72px', width: '52px' }} />
           : <div className="rounded-lg flex-shrink-0" style={{ width: 52, height: 72, background: 'rgba(255,255,255,0.1)' }} />}
         <div className="flex-1 min-w-0" onClick={isSeries ? onToggleSeries : undefined} style={isSeries ? { cursor: 'pointer' } : {}}>
@@ -203,11 +208,9 @@ function MediaRow({
                 <div key={`${book.external_id}-b${bIdx}`} className="flex items-center gap-2.5 px-3 py-2 border-b border-purple-500/10 last:border-0">
                   {onViewBookDetails && mediaDetailPath({ ...book, type: "book", external_source: book.external_source || "openlibrary" }) ? (
                     <button type="button" onClick={() => onViewBookDetails(book)} aria-label={`View ${book.title} details`} className="w-8 h-11 rounded flex-shrink-0 overflow-hidden">
-                      {bPoster ? <img src={bPoster} alt="" className="w-full h-full object-cover" /> : <span className="w-full h-full flex items-center justify-center text-sm" style={{ background: 'rgba(255,255,255,0.06)' }}>📖</span>}
+                      <BookArtworkImage src={bPoster} alt={book.title} coverAuthor={book.creator} fallbackWhenMissing className="w-full h-full object-cover" />
                     </button>
-                  ) : bPoster
-                    ? <img src={bPoster} alt={book.title} className="w-8 h-11 object-cover rounded flex-shrink-0" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} />
-                    : <div className="w-8 h-11 rounded flex-shrink-0 flex items-center justify-center text-sm" style={{ background: 'rgba(255,255,255,0.06)' }}>📖</div>}
+                  ) : <BookArtworkImage src={bPoster} alt={book.title} coverAuthor={book.creator} fallbackWhenMissing className="w-8 h-11 object-cover rounded flex-shrink-0" onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
                   <div className="flex-1 min-w-0">
                     <p className={`text-xs font-medium line-clamp-2 leading-snug ${light ? 'text-gray-900' : 'text-white/90'}`}>{book.title}</p>
                     {book.year && <p className={`text-[10px] mt-0.5 ${light ? 'text-gray-400' : 'text-white/30'}`}>{book.year}</p>}

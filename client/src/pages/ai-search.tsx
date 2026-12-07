@@ -17,6 +17,7 @@ interface Recommendation {
   description: string;
   searchTerm?: string;
   poster_url?: string;
+  creator?: string;
   external_id?: string;
   external_source?: string;
   year?: string;
@@ -30,6 +31,7 @@ interface DirectResult {
   year?: number;
   rating?: number;
   poster_url?: string;
+  creator?: string;
   detailUrl?: string;
   external_id?: string;
   external_source?: string;
@@ -383,10 +385,12 @@ export default function AISearch() {
                           className="group text-left bg-gray-50 hover:bg-gray-100 rounded-xl p-4 transition-all hover:shadow-md"
                           data-testid={`recommendation-${idx}`}
                         >
-                          {rec.poster_url && (
+                          {(rec.poster_url || rec.type === "book") && (
                             <BookArtworkImage
                               src={rec.poster_url}
                               alt={rec.title}
+                              coverAuthor={rec.creator}
+                              fallbackWhenMissing={rec.type === "book"}
                               className="w-full aspect-[2/3] object-cover rounded-lg mb-3"
                             />
                           )}
@@ -434,10 +438,12 @@ export default function AISearch() {
                       className="group text-left bg-gray-50 hover:bg-gray-100 rounded-xl p-4 transition-all hover:shadow-md"
                       data-testid={`result-${idx}`}
                     >
-                      {result.poster_url && (
+                      {(result.poster_url || result.type === "book") && (
                         <BookArtworkImage
                           src={result.poster_url}
                           alt={result.title}
+                          coverAuthor={result.creator}
+                          fallbackWhenMissing={result.type === "book"}
                           className="w-full aspect-[2/3] object-cover rounded-lg mb-3"
                         />
                       )}

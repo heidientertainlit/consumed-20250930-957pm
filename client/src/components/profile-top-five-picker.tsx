@@ -192,10 +192,13 @@ export function ProfileTopFivePicker({
                         onClick={() => void chooseResult(result)}
                         className="flex min-h-[84px] w-full items-center gap-3 rounded-xl p-2 text-left transition hover:bg-violet-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:opacity-50"
                       >
-                        {image ? (
+                        {image || result.type === "book" ? (
                           <BookArtworkImage
                             src={image}
                             alt=""
+                            coverTitle={title}
+                            coverAuthor={result.creator}
+                            fallbackWhenMissing={result.type === "book"}
                             onError={(event) => { event.currentTarget.style.visibility = "hidden"; }}
                             className="h-[72px] w-12 shrink-0 rounded-md object-cover"
                           />

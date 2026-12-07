@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Link, useLocation } from "wouter";
 import { Brain, Wallet, Plus, Activity, BarChart3, Users, Bell, User, Search, X, ChevronDown, MessageCircle, MessagesSquare, Flame, Dna, Sparkles, Gamepad2, MessageSquarePlus, Home, Star, DoorOpen } from "lucide-react";
 import { FeedbackDialog } from "./feedback-dialog";
+import { BookArtworkImage } from "./book-artwork-image";
 import { NotificationBell } from "./notification-bell";
 import { useAuth } from "@/lib/auth";
 import { Input } from "@/components/ui/input";
@@ -666,7 +667,12 @@ export default function Navigation({ onTrackConsumption, hideTopBar, inline, top
                               onClick={() => handleMediaClick(media)}
                               className="flex items-start gap-3 flex-1 min-w-0 cursor-pointer"
                             >
-                              {posterSrc ? (
+                              {media.type === 'book' ? (
+                                <BookArtworkImage src={posterSrc} alt={media.title} coverTitle={media.title}
+                                  coverAuthor={media.creator} fallbackWhenMissing
+                                  className="w-10 h-14 object-cover rounded shrink-0"
+                                  onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+                              ) : posterSrc ? (
                                 <img src={posterSrc} alt={media.title} className="w-10 h-14 object-cover rounded shrink-0" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
                               ) : (
                                 <div className="w-10 h-14 bg-gray-700 rounded flex items-center justify-center shrink-0">

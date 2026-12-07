@@ -138,6 +138,22 @@ function findPoster(node: ts.Node) {
 }
 findPoster(feedAst);
 assert.ok(feedPoster, "The real rated-feed poster must use recovery");
+const navigationSource = await readFile("client/src/components/navigation.tsx", "utf8");
+const navigationAst = ts.createSourceFile("navigation.tsx", navigationSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+let navigationPoster = "";
+function findNavigationPoster(node: ts.Node) {
+  if (ts.isConditionalExpression(node) && node.condition.getText(navigationAst) === "media.type === 'book'" &&
+      node.whenTrue.getText(navigationAst).includes("fallbackWhenMissing")) navigationPoster = node.getText(navigationAst);
+  node.forEachChild(findNavigationPoster);
+}
+findNavigationPoster(navigationAst);
+assert.ok(navigationPoster, "The real top-navigation search must handle coverless books");
+const composerSource = await readFile("client/src/components/feed-composer-bar.tsx", "utf8");
+const composerAst = ts.createSourceFile("composer.tsx", composerSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const addRow = composerAst.statements.filter(node => ts.isFunctionDeclaration(node) &&
+  ["MediaRow", "typeLabel", "inferSeries", "mediaDetailPath"].includes(node.name?.text || ""))
+  .map(node => node.getText(composerAst)).join("\n");
+assert.ok(addRow.includes("function MediaRow"), "The proof must exercise the actual Add Media result row");
 let release!: () => void;
 const gate = new Promise<void>(resolve => { release = resolve; });
 let sawRequest!: () => void;
@@ -197,9 +213,13 @@ import React from "react";
 import {createRoot} from "react-dom/client";
 import MediaSearchPanel from "./client/src/components/media-search-panel";
 import {BookArtworkImage} from "./client/src/components/book-artwork-image";
+import {Activity, Plus, Star, MessageSquarePlus, ChevronRight, Loader2} from "lucide-react";
+${addRow}
 const post=${JSON.stringify({ mediaImage: oldImage, mediaTitle: original.volumeInfo.title,
   mediaCreator: original.volumeInfo.authors[0], externalId: original.id })};
 const mediaCreator=post.mediaCreator;
+const media={type:"book",title:post.mediaTitle,creator:mediaCreator};
+const posterSrc="";
 window.originalPost=JSON.stringify(post);
 createRoot(document.getElementById("root")).render(<main>
   <h1>Book poster recovery — local proof</h1>
@@ -211,6 +231,12 @@ createRoot(document.getElementById("root")).render(<main>
     <div className="poster">${feedPoster}</div>
      <div><strong>{post.mediaTitle}</strong><p>by {mediaCreator}</p><p>Original saved book identity retained.</p></div>
   </div></section>
+  <section data-testid="add-media-search"><h2>Add Media — no artwork URL</h2>
+    <MediaRow item={{...media,image_url:""}} light onTrack={()=>{}} onRate={()=>{}} onViewDetails={()=>{}}/>
+  </section>
+  <section data-testid="navigation-search"><h2>Top search — no artwork URL</h2>
+    <div style={{width:40,height:56}}>{${navigationPoster}}</div>
+  </section>
   <section className="offscreen" data-testid="offscreen"><h2>Offscreen poster</h2>
      <BookArtworkImage src={post.mediaImage} alt="Offscreen copy" coverTitle={post.mediaTitle} coverAuthor={mediaCreator}
        data-testid="offscreen-copy" style={{width:80,height:120}}/>
@@ -283,6 +309,22 @@ try {
   await page.locator("input").first().fill(original.volumeInfo.title);
   await page.locator('[data-testid="search"] img').waitFor();
   await page.locator('[data-testid="feed"] img').waitFor();
+  const addImage = page.locator('[data-testid="add-media-search"] img');
+  await addImage.waitFor({ state: "attached" });
+  assert.ok((await addImage.getAttribute("src"))?.startsWith("data:image/svg+xml"),
+    "The actual Add Media row must show a title cover when its provider URL is empty");
+  await page.waitForFunction(() => {
+    const image = document.querySelector('[data-testid="add-media-search"] img') as HTMLImageElement;
+    return image?.complete && image.naturalWidth > 0;
+  });
+  const navigationImage = page.locator('[data-testid="navigation-search"] img');
+  await navigationImage.waitFor({ state: "attached" });
+  assert.ok((await navigationImage.getAttribute("src"))?.startsWith("data:image/svg+xml"),
+    "The actual top-search slot must show a title cover when its provider URL is empty");
+  await page.waitForFunction(() => {
+    const image = document.querySelector('[data-testid="navigation-search"] img') as HTMLImageElement;
+    return image?.complete && image.naturalWidth > 0;
+  });
   await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="feed"] img,[data-testid="search"] img')]
     .every(image => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0));
   await Promise.race([requested, new Promise((_, reject) => setTimeout(() => reject(new Error("Visible poster did not request recovery")), 10000))])

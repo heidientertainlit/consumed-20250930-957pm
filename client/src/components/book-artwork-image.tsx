@@ -6,13 +6,15 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from "@/lib/supabase";
 interface BookArtworkImageProps extends ImgHTMLAttributes<HTMLImageElement> {
   coverTitle?: string;
   coverAuthor?: string;
+  /** Explicit opt-in from a known book slot; does not trigger catalog lookups. */
+  fallbackWhenMissing?: boolean;
 }
 
 /** A normal image with visible-only recovery for nonempty Google book posters.
  * All validation, provider lookups and same-work decisions stay in the existing
  * server resolver. The original object/record is never mutated or saved.
  */
-export function BookArtworkImage({ src, coverTitle, coverAuthor, ...props }: BookArtworkImageProps) {
+export function BookArtworkImage({ src, coverTitle, coverAuthor, fallbackWhenMissing = false, ...props }: BookArtworkImageProps) {
   const element = useRef<HTMLImageElement>(null);
   const [choice, setChoice] = useState<{ original: string; image: string | null } | null>(null);
   const googlePoster = useMemo(() => googlePosterReference(src), [src]);
@@ -51,7 +53,7 @@ export function BookArtworkImage({ src, coverTitle, coverAuthor, ...props }: Boo
   // Unchecked Google URLs may themselves be "image not available" posters.
   // Show the title cover while checking, then reveal only verified real art.
   // This URI never enters media objects, saving endpoints or resolver inputs.
-  const generated = !!googlePoster && !resolved?.image;
+  const generated = (!!googlePoster || (fallbackWhenMissing && !src)) && !resolved?.image;
   const title = coverTitle?.trim() || props.alt?.trim() || "Book";
   const titleCover = useMemo(() => generated ? createBookTitleCover(title, coverAuthor) : "",
     [generated, title, coverAuthor]);

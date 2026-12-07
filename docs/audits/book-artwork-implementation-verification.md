@@ -7,6 +7,10 @@
 
 ## Consistency follow-up — December 7, 2026
 
+**Top-search correction:** The user's subsequent screenshot exposed a missed renderer: the top navigation still used a plain image/gray icon. It now uses the existing book image component, explicitly opting into the same display-only title cover for book results with no artwork URL. This makes no empty-image catalog request and changes neither selected media nor non-book results. Five new first-paint tests execute the actual top-search poster conditional; 27 focused artwork tests and TypeScript passed. Both isolated browser proofs now also render that exact top-search conditional with an empty cover URL and confirm its generated SVG loads. This is not direct verification of the user's signed-in session.
+
+**Add Media and remaining search guards:** The Add page uses the composer's `MediaRow`, not the reusable search panel. Its empty poster button and non-button variant now render the same title cover for books, including expanded series-child book rows. The same empty-image guards were corrected in the reusable search panel/bar, search modal, Top 5 picker and AI search results/recommendations. Non-book missing-image behavior, callbacks, selected objects and supplied artwork remain unchanged. New tests execute the actual Add row and each changed search image's enclosing condition; **894 unit/regression tests and TypeScript passed**. The isolated browser proof also executes the actual Add result row with an empty artwork URL and verifies that its SVG loads, alongside the earlier top-search and feed proofs. No new catalog request, backend change or production repair is involved. The signed-in Add page was not directly verified.
+
 ### Implementation
 
 - Kept the existing resolver, byte validator, edition matcher and client adapter. No new provider, database schema, job or artwork service.

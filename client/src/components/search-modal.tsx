@@ -24,6 +24,7 @@ interface DirectResult {
   year?: number;
   rating?: number;
   poster_url?: string;
+  creator?: string;
   detailUrl?: string;
 }
 
@@ -271,10 +272,12 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
                         <ResultWrapper key={result.id} {...wrapperProps}>
                           <div className="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow cursor-pointer">
                             <div className="flex items-start space-x-3">
-                              {result.poster_url && (
+                              {(result.poster_url || result.type === "book") && (
                                 <BookArtworkImage
                                   src={result.poster_url}
                                   alt={result.title}
+                                  coverAuthor={result.creator}
+                                  fallbackWhenMissing={result.type === "book"}
                                   className="w-12 h-16 object-cover rounded"
                                 />
                               )}

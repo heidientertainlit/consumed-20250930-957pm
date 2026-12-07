@@ -107,7 +107,7 @@ Cover prevention must be verified across search, every saving endpoint, persiste
 
 **Why:** Read-only investigation of Faking Christmas confirmed that deployed search correctly returned no artwork while deployed saving logic still replaced supplied artwork with a constructed Google Books URL. The saved placeholder then bypassed missing-image recovery.
 
-**How to apply:** Test real writer logic with both a supplied verified cover and a coverless catalog record. A passing search test or a client rule preserving saved URLs does not prove end-to-end image protection. Keep artwork correction separate from provider identity and never silently substitute a different book.
+**How to apply:** Test real writer logic with both a supplied verified cover and a coverless catalog record. A passing search test or a client rule preserving saved URLs does not prove end-to-end image protection. Trace each user-facing search entry point to its actual renderer, including Add and the top bar. Test both a placeholder URL and an empty URL: a shared image-component fix cannot help if its parent never renders it for empty artwork. Keep artwork correction separate from provider identity and never silently substitute a different book.
 
 An exact ISBN match verifies the edition, not whether its image is a flat cover. Multiple catalogs can reuse the same angled physical-book mockup while the publisher has straight-on ebook artwork.
 
