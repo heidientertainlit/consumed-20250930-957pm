@@ -114,3 +114,9 @@ An exact ISBN match verifies the edition, not whether its image is a flat cover.
 **Why:** Catalog-only checks incorrectly suggested that no better cover was available; inspecting the publisher's artwork established otherwise. The user approved same-work publisher ebook artwork for a charted physical edition and requested automatic improvement of angled book images.
 
 **How to apply:** Inspect candidate images before declaring a cover unavailable or changing poster layout. If using verified same-work artwork from another edition, keep that image choice separate from the original ISBN, ranking, provider identity, and tracking behavior.
+
+Generated title covers are display-only, never saved as real book artwork.
+
+**Why:** The user explicitly said that if real artwork is unavailable, they do not want the generated Faking Christmas cover saved.
+
+**How to apply:** Keep generated SVG/data URLs out of saved artwork fields and replacement-cover uploads. A new book may be saved without artwork while its display uses the template; preserve existing good artwork when later lookups fail. This is an artwork-storage rule, not a reason to reject the book, rating or review.
