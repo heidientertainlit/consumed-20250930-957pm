@@ -3,6 +3,12 @@ name: Google Books cover placeholders
 description: Why some book posters show "image not available" and how cover URLs must be built
 ---
 
+The book-cover objective is Google Books returning an actual poster that says "No image available" when legitimate artwork may exist under another edition or through Open Library. Do not spend additional time investigating empty artwork fields.
+
+**Why:** The user explicitly refocused the work on the confirmed placeholder posters, not blank artwork fields.
+
+**How to apply:** Demonstrate replacement in actual search and existing-book display paths. A resolver test, placeholder suppression, or improved saving architecture alone does not establish that the user-facing problem is solved.
+
 Google Books can serve a valid 200 PNG saying "image not available" for editions with no cover art. The default has multiple sizes, and small-thumbnail requests can return a generic brown book icon instead. These successful responses do not trigger client-side `onError` fallbacks.
 
 **Why:** The Cinder bug (July 2026): media-search built poster URLs blindly from the volume ID for every Google Books result, so coverless editions (e.g. `...CAAJ` catalog-only entries) shipped gray placeholders into posts/lists.
