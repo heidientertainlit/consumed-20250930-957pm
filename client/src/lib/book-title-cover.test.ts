@@ -42,3 +42,13 @@ test("long title and author stay inside the standard cover rather than overflowi
   assert.ok(positions.every(y => y > 0 && y < 900));
   assert.ok(image.length < 20_000);
 });
+
+test("fallback matches the purple reference with a serif title and no face", () => {
+  const image = svg("Faking Christmas", "Cindy Steel");
+  assert.match(image, /fill="#241342"/);
+  assert.match(image, /font-family="ui-serif, Georgia, Cambria/);
+  assert.match(image, /stroke="#bda5df"/);
+  assert.match(image, />BOOK<\/text>/);
+  assert.match(image, />CINDY STEEL<\/text>/);
+  assert.doesNotMatch(image, /<path\b|<circle\b|CONSUMED/);
+});

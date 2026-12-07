@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { googlePosterReference, prepareBookArtwork, queueVisibleBookArtwork } from "./book-artwork";
+import { cachedGooglePosterArtwork, googlePosterReference, prepareBookArtwork, queueVisibleBookArtwork } from "./book-artwork";
 
 test("selected-book adapter changes all image aliases and no user/media identity fields", async () => {
   const media = {
@@ -116,4 +116,41 @@ test("background display uses the explicit bounded display request without chang
   assert.equal(new URL(requested).searchParams.get("artwork_display"), "1");
   assert.equal(result.external_id, media.external_id);
   assert.equal(result.image, media.image);
+});
+
+test("display cache exposes only a completed decision for the exact image and endpoint", async () => {
+  const image = "https://books.google.com/books/content?id=peek-cover";
+  const media = googlePosterReference(image)!;
+  const connection = { supabaseUrl: "https://peek-cover.example", accessToken: "fixture",
+    fetcher: async () => Response.json({ artwork: image, artwork_status: "usable", artwork_resolution_version: 1 }) };
+  assert.equal(cachedGooglePosterArtwork(image, connection.supabaseUrl), null);
+  await prepareBookArtwork(media, connection);
+  assert.deepEqual(cachedGooglePosterArtwork(image, connection.supabaseUrl), { image });
+  assert.equal(cachedGooglePosterArtwork(`${image}&zoom=2`, connection.supabaseUrl), null);
+  assert.equal(cachedGooglePosterArtwork(image, "https://another-endpoint.example"), null);
+  assert.equal(cachedGooglePosterArtwork("https://image.tmdb.org/a.jpg", connection.supabaseUrl), null);
+});
+
+test("display cache distinguishes confirmed no artwork from an unavailable check", async () => {
+  const media = googlePosterReference("https://books.google.com/books/content?id=peek-empty")!;
+  for (const [name, reply] of [
+    ["empty", () => Response.json({ artwork: "", artwork_status: "unresolved", artwork_resolution_version: 1 })],
+    ["unavailable", () => new Response(null, { status: 503 })],
+  ] as const) {
+    const supabaseUrl = `https://peek-${name}.example`;
+    await prepareBookArtwork(media, { supabaseUrl, accessToken: "fixture", fetcher: async () => reply() });
+    assert.deepEqual(cachedGooglePosterArtwork(media.image, supabaseUrl), name === "empty" ? { image: "" } : null);
+  }
+});
+
+test("display cache never certifies an expired artwork decision", async t => {
+  let clock = Date.now();
+  t.mock.method(Date, "now", () => clock);
+  const media = googlePosterReference("https://books.google.com/books/content?id=peek-expired")!;
+  const supabaseUrl = "https://peek-expired.example";
+  await prepareBookArtwork(media, { supabaseUrl, accessToken: "fixture",
+    fetcher: async () => Response.json({ artwork: media.image, artwork_status: "usable", artwork_resolution_version: 1 }) });
+  assert.deepEqual(cachedGooglePosterArtwork(media.image, supabaseUrl), { image: media.image });
+  clock += 3_600_001;
+  assert.equal(cachedGooglePosterArtwork(media.image, supabaseUrl), null);
 });

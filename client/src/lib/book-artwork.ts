@@ -26,6 +26,20 @@ export function googlePosterReference(src: unknown) {
   } catch { return null; }
 }
 
+/** Read the existing resolver cache without starting any work. Already checked
+ * covers can render immediately on remount instead of flashing a loading cover.
+ * A null cache value is an unavailable check, never a verified image decision.
+ */
+export function cachedGooglePosterArtwork(src: unknown, supabaseUrl: string): { image: string } | null {
+  const media = googlePosterReference(src);
+  if (!media) return null;
+  const key = JSON.stringify([supabaseUrl, media.external_source, media.external_id, media.image]);
+  const cached = choices.get(key);
+  const result = cached && cached.expires > Date.now() ? cached.value : null;
+  return result?.artwork_resolution_version === 1 && typeof result.artwork === "string"
+    ? { image: result.artwork } : null;
+}
+
 // Display work must never block the main search/feed request or selected-media actions.
 let visibleRequests = 0;
 const visibleQueue: Array<() => void> = [];

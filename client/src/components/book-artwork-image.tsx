@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ImgHTMLAttributes } from "react";
-import { googlePosterReference, prepareBookArtwork, queueVisibleBookArtwork } from "@/lib/book-artwork";
+import { cachedGooglePosterArtwork, googlePosterReference, prepareBookArtwork, queueVisibleBookArtwork } from "@/lib/book-artwork";
 import { createBookTitleCover } from "@/lib/book-title-cover";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "@/lib/supabase";
 
@@ -14,7 +14,8 @@ interface BookArtworkImageProps extends ImgHTMLAttributes<HTMLImageElement> {
  */
 export function BookArtworkImage({ src, coverTitle, coverAuthor, ...props }: BookArtworkImageProps) {
   const element = useRef<HTMLImageElement>(null);
-  const [choice, setChoice] = useState<{ original: string; image: string } | null>(null);
+  const [choice, setChoice] = useState<{ original: string; image: string | null } | null>(null);
+  const googlePoster = useMemo(() => googlePosterReference(src), [src]);
   useEffect(() => {
     const media = googlePosterReference(src);
     if (!media || !element.current) return;
@@ -28,10 +29,13 @@ export function BookArtworkImage({ src, coverTitle, coverAuthor, ...props }: Boo
         const result: Record<string, unknown> = await prepareBookArtwork(media, {
           supabaseUrl: SUPABASE_URL, accessToken: SUPABASE_ANON_KEY, display: true,
         });
-        if (active && result.artwork_resolution_version === 1 && typeof result.image === "string") {
-          setChoice({ original: media.image, image: result.image });
-        }
-      }).catch(() => { /* Leave the existing image on unavailable checks. */ });
+        if (active) setChoice({ original: media.image,
+          image: result.artwork_resolution_version === 1 && typeof result.image === "string" ? result.image : null });
+      }).catch(() => {
+        // Unknown artwork stays behind the title cover; never expose an unchecked
+        // Google default just because validation was unavailable.
+        if (active) setChoice({ original: media.image, image: null });
+      });
     };
     const observer = typeof IntersectionObserver === "undefined" ? null :
       new IntersectionObserver(entries => {
@@ -43,18 +47,19 @@ export function BookArtworkImage({ src, coverTitle, coverAuthor, ...props }: Boo
     if (observer) observer.observe(element.current); else recover();
     return () => { active = false; observer?.disconnect(); };
   }, [src]);
-  const resolved = choice && choice.original === src ? choice : null;
-  // Only a completed Google-book recovery may replace rejected artwork with a
-  // generated display cover. Never feed this data URI back into media objects,
-  // selected-media callbacks, saving endpoints, or the artwork resolver.
-  const generated = resolved?.image === "";
+  const resolved = choice && choice.original === src ? choice : cachedGooglePosterArtwork(src, SUPABASE_URL);
+  // Unchecked Google URLs may themselves be "image not available" posters.
+  // Show the title cover while checking, then reveal only verified real art.
+  // This URI never enters media objects, saving endpoints or resolver inputs.
+  const generated = !!googlePoster && !resolved?.image;
   const title = coverTitle?.trim() || props.alt?.trim() || "Book";
   const titleCover = useMemo(() => generated ? createBookTitleCover(title, coverAuthor) : "",
     [generated, title, coverAuthor]);
-  const image = generated ? titleCover : resolved ? resolved.image : src;
+  const image = generated ? titleCover : resolved?.image ?? src;
   return <img {...props} ref={element} src={image || undefined}
-    srcSet={generated ? undefined : props.srcSet}
+    srcSet={googlePoster ? undefined : props.srcSet}
     alt={generated ? `${title}${coverAuthor ? ` by ${coverAuthor}` : ""} — standard title cover` : props.alt}
-    data-book-artwork={generated ? "generated" : resolved ? "resolved" : "original"}
+    data-book-artwork={generated ? resolved?.image === "" ? "generated" :
+      resolved ? "unavailable" : "checking" : resolved ? "resolved" : "original"}
     style={image === "" ? { ...props.style, visibility: "hidden" } : props.style} />;
 }

@@ -16,8 +16,10 @@ import { inspectBookImageBytes } from "../supabase/functions/_shared/book-artwor
 import { googlePosterReference } from "../client/src/lib/book-artwork";
 
 const evidence = "generated-artifacts/book-cover-investigation";
-const titleFallback = process.argv.includes("--title-fallback");
-const output = titleFallback ? "generated-artifacts/book-title-fallback-demo" :
+const unavailableCheck = process.argv.includes("--unavailable-check");
+const titleFallback = process.argv.includes("--title-fallback") || unavailableCheck;
+const output = unavailableCheck ? "generated-artifacts/book-title-unavailable-demo" :
+  titleFallback ? "generated-artifacts/book-title-fallback-demo" :
   process.argv.includes("--regression") ? "generated-artifacts/book-recovery-regression-demo" :
     "generated-artifacts/book-placeholder-demo";
 const liveProviders = process.argv.includes("--live-provider");
@@ -143,7 +145,7 @@ const requested = new Promise<void>(resolve => { sawRequest = resolve; });
 let metadataRequests = 0;
 let searchRequests = 0;
 let javascript = "";
-let recoveredImage = newImage;
+let recoveredImage = unavailableCheck ? oldImage : newImage;
 const cssFile = (await readdir("dist/public/assets")).find(name => /^index-.*\.css$/.test(name));
 assert.ok(cssFile, "Build the app CSS before running the browser proof");
 const css = await readFile(`dist/public/assets/${cssFile}`);
@@ -238,6 +240,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 402, height: 874 } });
   const errors: string[] = [];
   const requests: string[] = [];
+  const googleImageRequests: string[] = [];
   page.on("request", request => { const url = new URL(request.url()); requests.push(`${url.origin}${url.pathname}`); });
   await page.addInitScript(() => {
     const NativeObserver = window.IntersectionObserver;
@@ -260,7 +263,15 @@ try {
   page.on("pageerror", error => errors.push(error.message));
   await page.route("**/*", async route => {
     const url = new URL(route.request().url());
+    if (unavailableCheck && url.pathname === "/functions/v1/get-media-details") {
+      metadataRequests++;
+      sawRequest();
+      await gate;
+      await route.fulfill({ status: 503, body: "Simulated unavailable check" });
+      return;
+    }
     if (url.hostname === "books.google.com") {
+      googleImageRequests.push(url.href);
       if (liveProviders) { await route.continue(); return; }
       await route.fulfill({ body: url.searchParams.get("id") === alternate.id ? newBytes : oldBytes,
         contentType: url.searchParams.get("id") === alternate.id ? "image/jpeg" : "image/png" }); return;
@@ -286,16 +297,23 @@ try {
       throw error;
     });
   assert.equal(metadataRequests, 1, "Visible copies must coalesce; offscreen/empty/movie must not request artwork");
+  assert.deepEqual(googleImageRequests, [], "Unchecked Google posters must never be requested or displayed before validation");
+  for (const selector of ['[data-testid="feed"] img', '[data-testid="search"] img']) {
+    assert.equal(await page.locator(selector).getAttribute("data-book-artwork"), "checking");
+    assert.ok((await page.locator(selector).getAttribute("src"))?.startsWith("data:image/svg+xml"));
+  }
   await page.screenshot({ path: `${output}/before.png` });
   release();
-  await page.waitForFunction((old) => [...document.querySelectorAll('[data-testid="feed"] img,[data-testid="search"] img')]
-    .every(image => (image as HTMLImageElement).src !== old && !!image.getAttribute("src") &&
-      (image as HTMLImageElement).naturalWidth > 1), oldImage);
+  const completedState = unavailableCheck ? "unavailable" : titleFallback ? "generated" : "resolved";
+  await page.waitForFunction((state) => [...document.querySelectorAll('[data-testid="feed"] img,[data-testid="search"] img')]
+    .every(image => image.getAttribute("data-book-artwork") === state &&
+      (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 1), completedState);
   const displayedImage = await page.locator('[data-testid="feed"] img').getAttribute("src");
   if (titleFallback) {
-    assert.equal(recoveredImage, "", "The real resolver exhausted its lookups without artwork");
+    assert.equal(recoveredImage, unavailableCheck ? oldImage : "",
+      "Unavailable checks preserve underlying media; completed no-artwork recovery clears provider artwork");
     assert.ok(displayedImage?.startsWith("data:image/svg+xml"), "A local title cover must replace the rejected placeholder");
-    assert.equal(await page.locator('[data-testid="feed"] img').getAttribute("data-book-artwork"), "generated");
+    assert.equal(await page.locator('[data-testid="feed"] img').getAttribute("data-book-artwork"), completedState);
     assert.equal(await page.locator('[data-testid="search"] img').getAttribute("src"), displayedImage);
     assert.match(decodeURIComponent(displayedImage), /Faking/);
     assert.match(decodeURIComponent(displayedImage), /Cindy/);
@@ -312,24 +330,31 @@ try {
   assert.equal(selected.image, recoveredImage);
   assert.ok(!selected.image?.startsWith("data:"), "The generated image must never enter selected/saved media");
   assert.equal(metadataRequests, 1, "Selection reuses the display recovery; no duplicate lookup");
-  assert.equal(await page.locator('[data-testid="offscreen-copy"]').getAttribute("src"), oldImage,
-    "Hidden posters must not apply recovery before becoming visible");
+  assert.equal(await page.locator('[data-testid="offscreen-copy"]').getAttribute("data-book-artwork"), "checking",
+    "Hidden Google posters use the safe title cover without starting recovery");
   await page.locator('[data-testid="offscreen"]').scrollIntoViewIfNeeded();
-  await page.waitForFunction((url) => document.querySelector('[data-testid="offscreen-copy"]')?.getAttribute("src") === url, displayedImage);
+  await page.waitForFunction(({ url, state }) => {
+    const image = document.querySelector('[data-testid="offscreen-copy"]');
+    return image?.getAttribute("src") === url && image?.getAttribute("data-book-artwork") === state;
+  }, { url: displayedImage, state: completedState });
   assert.equal(metadataRequests, 1, "Revealed copies reuse the same cached decision");
+  assert.ok(googleImageRequests.every(url => new URL(url).searchParams.get("id") !== original.id),
+    "The rejected Google image must never enter the browser at any stage");
   assert.equal(prohibitedDatabaseCalls, 0);
   assert.deepEqual(errors, []);
   const batch = JSON.parse(await readFile(`${output}/confirmed-edition-live-check.json`, "utf8").catch(() => "null"));
   const result = {
-    mode: liveProviders ? "isolated-real-components-and-handler-with-live-provider-requests" :
+    mode: unavailableCheck ? "isolated-real-components-with-simulated-metadata-unavailability" :
+      liveProviders ? "isolated-real-components-and-handler-with-live-provider-requests" :
       "isolated-real-components-and-handler-with-replayed-real-provider-metadata",
     earlierUnauthenticatedProbeChecks: fresh, confirmedReferencesEligible: confirmed.length,
     distinctEditionsEligible: new Set(confirmed.map((ref: any) => ref.external_id)).size,
     visuallyDemonstratedEdition: original.id, recoveredArtworkEdition: recoveredImage ? new URL(recoveredImage).searchParams.get("id") : null,
     generatedTitleFallback: titleFallback, generatedArtworkNotInSelectedMedia: !selected.image?.startsWith("data:"),
+    uncheckedGoogleImageNeverRequested: true, titleCoverVisibleDuringCheck: true,
     searchPosterReplaced: true, existingFeedPosterReplaced: true, savedIdentityUnchanged: true,
     selectionReusesRecovery: true, hiddenPostersWaitForVisibility: true,
-    metadataRequests, searchRequests, prohibitedDatabaseCalls, errors,
+    metadataRequests, searchRequests, prohibitedDatabaseCalls, errors, googleImageRequests,
     otherEditionsRecoveryNotClaimedByThisSingleBookProof: true,
     separateConfirmedEditionCheck: batch ? { checkedAt: batch.checkedAt, counts: batch.counts } : null,
     productionWrites: 0, providerTrace,
@@ -340,9 +365,9 @@ try {
   if (titleFallback) {
     await writeFile(`${output}/comparison.html`, `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Standard title cover — Faking Christmas</title><style>body{font:16px/1.5 system-ui;background:#f7f5fb;color:#24202f;margin:30px auto;max-width:960px;padding:18px}.pair{display:flex;gap:20px;flex-wrap:wrap}figure{margin:0;flex:1;min-width:280px}img{width:100%;border:1px solid #ddd;border-radius:12px}</style>
-    <h1>Faking Christmas — standard title cover</h1><p>The actual search component and feed poster use a locally rendered title-and-author cover only after the existing resolver returns no artwork. Captured actual Google/Open Library responses are replayed; no production or account access occurs.</p>
-    <p>The selected media keeps its original ID and empty provider-artwork result. The generated SVG is display-only, not saved publisher artwork.</p>
-    <div class="pair"><figure><figcaption>Before recovery finishes</figcaption><img src="data:image/png;base64,${before}" alt="Original Google placeholder"></figure>
+    <h1>Faking Christmas — standard title cover</h1><p>The actual search component and feed poster show the safe title cover while checking and keep it when real artwork cannot be verified. ${unavailableCheck ? "Metadata service failure is simulated." : "Captured actual Google/Open Library responses are replayed."} No production or account access occurs.</p>
+    <p>The selected media keeps its original ID and provider-artwork result. The generated SVG is display-only, not saved publisher artwork.</p>
+    <div class="pair"><figure><figcaption>While checking — no Google placeholder flash</figcaption><img src="data:image/png;base64,${before}" alt="Safe title cover during verification"></figure>
     <figure><figcaption>After the final fallback</figcaption><img src="data:image/png;base64,${after}" alt="Title cover for Faking Christmas by Cindy Steel"></figure></div>`);
   } else {
   await writeFile(`${output}/comparison.html`, `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -358,7 +383,7 @@ try {
   ${liveProviders ? "The existing resolver made live Google Books/Open Library requests using the configured server-side credential. The browser loaded real provider images." :
     "Provider metadata is replayed from real captured responses; image bodies are real provider artwork."}
   It is not a signed-in production screenshot. No user record was edited or deployed.</p>
-  <div class="pair"><figure><figcaption>Before recovery completes</figcaption><img src="data:image/png;base64,${before}" alt="Google placeholder in search and feed"></figure>
+  <div class="pair"><figure><figcaption>While checking — safe title cover</figcaption><img src="data:image/png;base64,${before}" alt="Title cover while verifying search and feed images"></figure>
   <figure><figcaption>After automatic recovery</figcaption><img src="data:image/png;base64,${after}" alt="Real cover replaces both placeholders"></figure></div>
   <p>${liveProviders ? "Live credentialed artwork recovery succeeded. Earlier unauthenticated metadata checks returned HTTP 429; that did not establish that the configured lookup was blocked." :
     `Separate provider checks: ${fresh.map(check => `${check.name}: ${check.status}`).join("; ") || "not requested"}`}</p>

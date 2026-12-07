@@ -3,22 +3,15 @@
  * The SVG is intentionally typographic rather than an imitation of a real jacket.
  */
 export function createBookTitleCover(title: string, author?: string): string {
-  const palettes = [
-    { ground: "#211d36", inset: "#292342", accent: "#b79af3", ink: "#f4f0fb", quiet: "#c6bbd9" },
-    { ground: "#30202f", inset: "#3a2838", accent: "#e59cbd", ink: "#fbf0f5", quiet: "#d8bdca" },
-    { ground: "#192b35", inset: "#203541", accent: "#89c5cc", ink: "#eef6f4", quiet: "#bfd0d1" },
-    { ground: "#302b20", inset: "#3a3426", accent: "#d7bd79", ink: "#f8f3e8", quiet: "#d4cbb4" },
-  ] as const;
+  const palette = {
+    ground: "#241342",
+    accent: "#bda5df",
+    ink: "#fffaf0",
+    quiet: "#c5b1df",
+  } as const;
 
   const sourceTitle = typeof title === "string" ? title : "";
   const sourceAuthor = typeof author === "string" ? author : "";
-  const seed = `${sourceTitle}\u0000${sourceAuthor}`;
-  let hash = 2166136261;
-  for (const character of seed) {
-    hash ^= character.codePointAt(0) ?? 0;
-    hash = Math.imul(hash, 16777619);
-  }
-  const palette = palettes[(hash >>> 0) % palettes.length];
 
   const cleanXmlText = (value: string) =>
     Array.from(value)
@@ -106,23 +99,30 @@ export function createBookTitleCover(title: string, author?: string): string {
     const last = Array.from(lines[maximum - 1]).slice(0, -1).join("").trimEnd();
     return [...lines.slice(0, maximum - 1), `${last}…`];
   };
-  const titleLines = boundedLines(sourceTitle, 6.4, 8);
-  const authorLines = sourceAuthor.trim() ? boundedLines(sourceAuthor.trim(), 29, 3) : [];
+  const titleLines = boundedLines(sourceTitle, 5.6, 8);
+  const authorLines = sourceAuthor.trim()
+    ? boundedLines(sourceAuthor.trim().toUpperCase(), 26, 3)
+    : [];
   const titleLineCount = Math.max(1, titleLines.length);
   const authorLineCount = authorLines.length;
 
-  // Scale the title to the available poster area; the generous side inset also
-  // keeps it clear of crops when a portrait is rendered in a narrower frame.
-  const titleSize = Math.max(32, Math.min(100, 418 / titleLineCount));
-  const titleLeading = titleSize * 1.13;
-  const authorSize = authorLineCount > 1 ? 28 : 36;
-  const authorLeading = authorSize * 1.25;
+  // Reserve a quiet header above the title and a generous lower margin for
+  // the author. Scaling the whole typographic block keeps even long metadata
+  // clear of both the inset frame and the BOOK/divider treatment.
+  const widestTitle = Math.max(
+    1,
+    ...titleLines.map((line) => Array.from(line).reduce((sum, character) => sum + glyphWidth(character), 0)),
+  );
+  const titleSize = Math.max(32, Math.min(100, 460 / widestTitle, 390 / titleLineCount / 1.12));
+  const titleLeading = titleSize * 1.12;
+  const authorSize = authorLineCount > 1 ? 25 : 35;
+  const authorLeading = authorSize * 1.22;
   const titleHeight = titleLineCount * titleLeading;
-  const authorHeight = authorLineCount ? authorLineCount * authorLeading + 36 : 0;
+  const authorHeight = authorLineCount ? authorLineCount * authorLeading + 42 : 0;
   const groupHeight = titleHeight + authorHeight;
-  const groupTop = Math.max(180, (900 - groupHeight) / 2 + 8);
+  const groupTop = Math.max(248, Math.min(372, 500 - groupHeight / 2));
   const titleY = groupTop + titleSize;
-  const authorY = groupTop + titleHeight + (authorLineCount ? 42 : 0);
+  const authorY = groupTop + titleHeight + (authorLineCount ? 42 + authorSize : 0);
 
   const renderLines = (
     lines: string[],
@@ -132,32 +132,31 @@ export function createBookTitleCover(title: string, author?: string): string {
     size: number,
     fill: string,
     weight: number,
+    letterSpacing = 0,
   ) =>
     lines
       .map((line, index) => {
-        const measuredWidth = Array.from(line).reduce((sum, character) => sum + glyphWidth(character), 0) * size;
-        const textWidth = Math.max(size * 0.5, Math.min(380, measuredWidth));
-        return `<text x="${x}" y="${firstY + index * leading}" text-anchor="middle" font-size="${size}" font-weight="${weight}" fill="${fill}" textLength="${textWidth.toFixed(1)}" lengthAdjust="spacingAndGlyphs">${cleanXmlText(line) || " "}</text>`;
+        const measuredWidth = Array.from(line).reduce((sum, character) => sum + glyphWidth(character), 0) * size +
+          Math.max(0, Array.from(line).length - 1) * letterSpacing;
+        const textWidth = Math.max(size * 0.5, Math.min(460, measuredWidth));
+        return `<text x="${x}" y="${firstY + index * leading}" text-anchor="middle" font-size="${size}" font-weight="${weight}" letter-spacing="${letterSpacing}" fill="${fill}" textLength="${textWidth.toFixed(1)}" lengthAdjust="spacingAndGlyphs">${cleanXmlText(line) || " "}</text>`;
       })
       .join("");
 
   const titleMarkup = titleLines.length
-    ? renderLines(titleLines, 300, titleY, titleLeading, titleSize, palette.ink, 650)
+    ? renderLines(titleLines, 300, titleY, titleLeading, titleSize, palette.ink, 600)
     : "";
   const authorMarkup = authorLines.length
-    ? renderLines(authorLines, 300, authorY, authorLeading, authorSize, palette.quiet, 450)
+    ? renderLines(authorLines, 300, authorY, authorLeading, authorSize, palette.quiet, 450, 5.5)
     : "";
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="900" viewBox="0 0 600 900" font-family="system-ui, sans-serif" role="img" aria-label="${cleanXmlText([sourceTitle, sourceAuthor].filter(Boolean).join(" — ").slice(0, 1400))}" preserveAspectRatio="xMidYMid slice">
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="900" viewBox="0 0 600 900" font-family="ui-serif, Georgia, Cambria, &quot;Times New Roman&quot;, Times, serif" role="img" aria-label="${cleanXmlText([sourceTitle, sourceAuthor].filter(Boolean).join(" — ").slice(0, 1400))}" preserveAspectRatio="xMidYMid slice">
 <rect width="600" height="900" fill="${palette.ground}"/>
-<rect x="30" y="30" width="540" height="840" rx="3" fill="${palette.inset}" stroke="${palette.accent}" stroke-opacity=".24"/>
-<path d="M74 88h56M74 88v56M526 812h-56M526 812v-56" fill="none" stroke="${palette.accent}" stroke-opacity=".62" stroke-width="2"/>
-<rect x="74" y="173" width="32" height="3" rx="1.5" fill="${palette.accent}"/>
+<rect x="32" y="32" width="536" height="836" rx="14" fill="none" stroke="${palette.accent}" stroke-opacity=".9" stroke-width="2.5"/>
+<text x="300" y="126" text-anchor="middle" font-family="system-ui, sans-serif" font-size="25" font-weight="500" letter-spacing="9" fill="${palette.quiet}">BOOK</text>
+<line x1="248" y1="220" x2="352" y2="220" stroke="${palette.accent}" stroke-width="2"/>
 ${titleMarkup}
-${authorMarkup}
-<line x1="74" y1="790" x2="526" y2="790" stroke="${palette.accent}" stroke-opacity=".28"/>
-<text x="74" y="823" font-family="'Plus Jakarta Sans', 'Poppins', sans-serif" font-size="12" font-weight="700" letter-spacing="2.1" fill="${palette.quiet}">CONSUMED</text>
-<text x="526" y="823" text-anchor="end" font-family="'Plus Jakarta Sans', 'Poppins', sans-serif" font-size="11" font-weight="500" letter-spacing="1.2" fill="${palette.quiet}" fill-opacity=".76">BOOK</text>
+<g font-family="system-ui, sans-serif">${authorMarkup}</g>
 </svg>`;
 
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;

@@ -9,11 +9,11 @@ The book-cover objective is Google Books returning an actual poster that says "N
 
 **How to apply:** Demonstrate replacement in actual search and existing-book display paths. A resolver test, placeholder suppression, or improved saving architecture alone does not establish that the user-facing problem is solved.
 
-Use a standard Consumed title cover as the final display fallback when existing artwork recovery cannot replace a rejected Google placeholder.
+Use a standard Consumed title cover while unverified Google artwork is checked and as the final fallback when recovery cannot provide usable artwork.
 
-**Why:** The user chose a generated title cover instead of leaving the poster blank or showing Google's "image not available" graphic.
+**Why:** The user chose a generated title cover and then explicitly asked to prevent the initial "image not available" flash too.
 
-**How to apply:** Keep real-artwork recovery first. Generate the template locally with the title and available author; do not save it as publisher artwork, change book identity, or prevent a later real-cover lookup.
+**How to apply:** Keep real-artwork recovery first. Show the title cover until Google artwork is verified; reuse verified cached results immediately. Use the user's deep-purple reference with a lavender inset border, cream serif title and uppercase lavender author, without a happy face. Do not save the template as publisher artwork, change book identity, or prevent a later real-cover lookup.
 
 Verify provider availability with the application's configured authentication, and distinguish anonymous probes, workspace credentialed checks and deployed behavior.
 

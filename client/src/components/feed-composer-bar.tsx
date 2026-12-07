@@ -981,6 +981,10 @@ export default function FeedComposerBar({
               </div>
             )}
 
+            <div
+              className={postAddFollowUp ? undefined : "rounded-2xl bg-white"}
+              data-testid={postAddFollowUp ? undefined : "say-something-body"}
+            >
             {!postAddFollowUp && mediaAndScopeControls}
 
             <RoomComposer
@@ -1062,6 +1066,7 @@ export default function FeedComposerBar({
                 );
               }}
             />
+            </div>
           </div>
 
           {/* ── Full-screen media search layer (slides up) ── */}
