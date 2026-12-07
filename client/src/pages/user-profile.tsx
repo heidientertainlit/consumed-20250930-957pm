@@ -21,7 +21,15 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { showMediaAdded } from "@/lib/media-added-confirmation";
+import { showMediaAdded, type FinishedReviewRequest } from "@/lib/media-added-confirmation";
+import { QuickTrackSheet } from "@/components/quick-track-sheet";
+import FeedComposerBar from "@/components/feed-composer-bar";
+import {
+  buildMyMediaCommentaryIndex,
+  getMyMediaCommentary,
+  shouldShowReadMore,
+  type MyMediaCommentaryPost,
+} from "@/lib/my-media-commentary";
 import { Star, User, Users, MessageCircle, Share, Play, BookOpen, Music, Film, Tv, Trophy, Heart, Plus, Settings, Calendar, TrendingUp, Clock, Headphones, Sparkles, Brain, Share2, ChevronDown, ChevronUp, CornerUpRight, RefreshCw, Loader2, ChevronLeft, ChevronRight, List, Search, X, LogOut, Mic, Gamepad2, Lock, Upload, HelpCircle, Medal, Flame, Target, BarChart3, Edit2, MoreHorizontal, Activity, MessageSquarePlus, Trash2, Dna, Send, Check, Flag, Ban, Youtube, SlidersHorizontal } from "lucide-react";
 import { FeedbackDialog } from "@/components/feedback-dialog";
 import { authNavigationIntent } from "@/lib/auth-navigation-intent";
@@ -322,8 +330,41 @@ export default function UserProfile() {
   // User activity state
   const [userActivity, setUserActivity] = useState<any[]>([]);
   const [isLoadingActivity, setIsLoadingActivity] = useState(false);
+  const [mediaCommentaryPosts, setMediaCommentaryPosts] = useState<MyMediaCommentaryPost[]>([]);
+  const [expandedThoughtIds, setExpandedThoughtIds] = useState<Set<string>>(new Set());
+  const [ratingTargetItem, setRatingTargetItem] = useState<any | null>(null);
+  const [thoughtTargetItem, setThoughtTargetItem] = useState<any | null>(null);
   const [likedPosts, setLikedPosts] = useState<Set<string>>(new Set());
   const [openCommentsPostId, setOpenCommentsPostId] = useState<string | null>(null);
+
+  const fetchMediaCommentary = async (targetUserId?: string) => {
+    const uid = targetUserId || viewingUserId;
+    if (!uid) return;
+    try {
+      const { data, error } = await supabase
+        .from('social_posts')
+        .select('id, content, post_type, media_title, media_type, media_external_id, media_external_source, canonical_media_id, created_at')
+        .eq('user_id', uid)
+        .not('content', 'is', null)
+        .order('created_at', { ascending: false })
+        .limit(500);
+      if (error) throw error;
+      setMediaCommentaryPosts((data || []) as MyMediaCommentaryPost[]);
+    } catch (error) {
+      console.error('Error fetching media commentary:', error);
+    }
+  };
+
+  const mediaCommentaryIndex = useMemo(
+    () => buildMyMediaCommentaryIndex(mediaCommentaryPosts),
+    [mediaCommentaryPosts]
+  );
+
+  useEffect(() => {
+    if (viewingUserId && activeSection === 'all-media') {
+      fetchMediaCommentary(viewingUserId);
+    }
+  }, [activeSection, viewingUserId]);
 
   const fetchUserActivity = async () => {
     if (!viewingUserId) return;
@@ -1619,7 +1660,10 @@ export default function UserProfile() {
 
   // Refresh lists when media is tracked from anywhere (e.g. nav "+" button)
   useEffect(() => {
-    const handleMediaTracked = () => { fetchUserLists(viewingUserId); };
+    const handleMediaTracked = () => {
+      fetchUserLists(viewingUserId);
+      fetchMediaCommentary(viewingUserId);
+    };
     window.addEventListener('consumed:media-tracked', handleMediaTracked);
     return () => window.removeEventListener('consumed:media-tracked', handleMediaTracked);
   }, [viewingUserId, session?.access_token]);
@@ -4855,16 +4899,35 @@ export default function UserProfile() {
                   {Object.entries(historyGroups).map(([group, items]) => (
                     <section key={group}>
                       <p className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#9a8d80]">{group}</p>
-                      <div className="space-y-2">
-                  {items.map((item: any, index: number) => (
+                      <div className="space-y-3">
+                  {items.map((item: any, index: number) => {
+                    const hasRating =
+                      item.user_rating !== null &&
+                      item.user_rating !== undefined &&
+                      String(item.user_rating).trim() !== "" &&
+                      Number.isFinite(Number(item.user_rating));
+                    const commentary = getMyMediaCommentary(item, mediaCommentaryIndex);
+                    const cardKey = `${item.id}-${index}`;
+                    const isExpanded = expandedThoughtIds.has(cardKey);
+                    const toggleExpanded = (e: React.MouseEvent) => {
+                      e.stopPropagation();
+                      setExpandedThoughtIds((prev) => {
+                        const next = new Set(prev);
+                        if (next.has(cardKey)) next.delete(cardKey);
+                        else next.add(cardKey);
+                        return next;
+                      });
+                    };
+
+                    return (
                     <div
-                      key={`${item.id}-${index}`}
-                      className="bg-gray-50 border border-gray-200 rounded-lg p-3 hover:border-purple-300 transition-colors"
+                      key={cardKey}
+                      className="bg-white border border-gray-200/90 rounded-2xl p-3.5 hover:border-purple-300 transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
                       data-testid={`history-item-${index}`}
                     >
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-start gap-3">
                         <div
-                          className="w-10 h-14 bg-gray-100 rounded overflow-hidden flex-shrink-0 cursor-pointer"
+                          className="w-11 h-16 bg-gray-100 rounded-lg overflow-hidden flex-shrink-0 cursor-pointer"
                           onClick={() => {
                             if (item.external_id && item.external_source) {
                               setLocation(`/media/${item.media_type}/${item.external_source}/${item.external_id}`);
@@ -4885,30 +4948,33 @@ export default function UserProfile() {
                             }
                           }}
                         >
-                          <h4 className="font-medium text-sm text-gray-900 truncate">{item.title}</h4>
+                          <h4 className="font-semibold text-[15px] text-gray-900 leading-snug truncate">{item.title}</h4>
                           <div className="flex items-center gap-1.5 text-xs text-gray-500 mt-0.5">
                             {getMediaIcon(item.media_type)}
                             <span>{getMediaTypeLabel(item.media_type)}</span>
-                            <span>•</span>
+                            <span>·</span>
                             <span>{item.listNames?.join(" · ")}</span>
                           </div>
-                           <p className="text-xs text-gray-400 mt-0.5">Tracked {new Date(item.created_at).toLocaleDateString()}</p>
-                           <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-gray-500">
-                             {item.user_rating !== null && item.user_rating !== undefined && (
-                               <span className="inline-flex items-center gap-1 text-amber-700"><Star size={10} fill="currentColor" /> {formatRating(Number(item.user_rating))}</span>
-                             )}
-                             {item.progress_mode === "page" && Number.isFinite(Number(item.progress)) && (
-                               <span>{item.progress_total ?? item.total ? `${item.progress} of ${item.progress_total ?? item.total} pages` : `${item.progress} pages logged`}</span>
-                             )}
-                           </div>
+                          {hasRating && (
+                            <div className="mt-1 flex items-center gap-1 text-xs font-medium text-amber-600">
+                              <Star size={12} fill="currentColor" className="text-amber-500" />
+                              <span>{formatRating(Number(item.user_rating))}</span>
+                            </div>
+                          )}
+                          <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-gray-400">
+                            <span>Tracked {new Date(item.created_at).toLocaleDateString()}</span>
+                            {item.progress_mode === "page" && Number.isFinite(Number(item.progress)) && (
+                              <span className="text-gray-500">· {item.progress_total ?? item.total ? `${item.progress} of ${item.progress_total ?? item.total} pages` : `${item.progress} pages logged`}</span>
+                            )}
+                          </div>
                         </div>
                         {isOwnProfile && (
-                          <div className="relative flex-shrink-0">
+                          <div className="relative flex-shrink-0 self-start">
                             {movingItemId === item.id ? (
                               <Loader2 size={16} className="animate-spin text-purple-400" />
                             ) : (
                               <button
-                                className="p-1.5 rounded-lg hover:bg-gray-200 text-gray-400 hover:text-gray-700 transition-colors"
+                                className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-700 transition-colors"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   setOpenMoveDropdown(openMoveDropdown === item.id ? null : item.id);
@@ -4955,8 +5021,80 @@ export default function UserProfile() {
                           </div>
                         )}
                       </div>
+
+                      {(commentary || isOwnProfile) && (
+                        <div className="mt-3 pt-2.5 border-t border-gray-100">
+                          {commentary ? (
+                            <div>
+                              <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-gray-400 mb-1">
+                                {isOwnProfile ? "MY THOUGHTS" : "THOUGHTS"}
+                              </p>
+                              <p
+                                className={`text-[13px] text-gray-700 leading-relaxed whitespace-pre-line ${isExpanded ? "" : "line-clamp-2"}`}
+                              >
+                                {commentary}
+                              </p>
+                              <div className="mt-1.5 flex items-center gap-4">
+                                {shouldShowReadMore(commentary) && (
+                                  <button
+                                    type="button"
+                                    onClick={toggleExpanded}
+                                    className="text-xs font-medium text-purple-600 hover:text-purple-700 transition-colors"
+                                  >
+                                    {isExpanded ? "Show less" : "Read more"}
+                                  </button>
+                                )}
+                                {isOwnProfile && !hasRating && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setRatingTargetItem(item);
+                                    }}
+                                    className="inline-flex items-center gap-1.5 text-xs font-medium text-purple-600 hover:text-purple-700 transition-colors"
+                                    data-testid={`rate-history-item-${index}`}
+                                  >
+                                    <Star size={13} />
+                                    <span>Rate it</span>
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-4">
+                              {!hasRating && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setRatingTargetItem(item);
+                                  }}
+                                  className="inline-flex items-center gap-1.5 text-xs font-medium text-purple-600 hover:text-purple-700 transition-colors"
+                                  data-testid={`rate-history-item-${index}`}
+                                >
+                                  <Star size={13} />
+                                  <span>Rate it</span>
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setThoughtTargetItem(item);
+                                }}
+                                className="inline-flex items-center gap-1.5 text-xs font-medium text-purple-600 hover:text-purple-700 transition-colors"
+                                data-testid={`thought-history-item-${index}`}
+                              >
+                                <MessageCircle size={13} />
+                                <span>Add your thoughts</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
-                  ))}
+                    );
+                  })}
                       </div>
                     </section>
                   ))}
@@ -4976,6 +5114,60 @@ export default function UserProfile() {
                     if (mediaToDelete && session?.user.id) {
                       deleteLibraryMutation.mutate({ itemId: mediaToDelete.id, ownerId: session.user.id });
                     }
+                  }}
+                />
+              )}
+              {isOwnProfile && ratingTargetItem && session?.user.id && (() => {
+                const reviewMedia = {
+                  title: ratingTargetItem.title || "Untitled",
+                  type: ratingTargetItem.media_type || "book",
+                  image: ratingTargetItem.image_url || undefined,
+                  external_id: ratingTargetItem.external_id || "",
+                  external_source: ratingTargetItem.external_source || "",
+                  creator: ratingTargetItem.creator || undefined,
+                  canonical_media_id: ratingTargetItem.canonical_media_id || undefined,
+                };
+                const reviewRequest: FinishedReviewRequest = {
+                  userId: session.user.id,
+                  listItemId: String(ratingTargetItem.id),
+                  listName: ratingTargetItem.listNames?.[0] || "Finished",
+                  media: reviewMedia,
+                };
+                return (
+                  <QuickTrackSheet
+                    key={`rate-${ratingTargetItem.id}`}
+                    isOpen
+                    initialMedia={reviewMedia}
+                    finishedReview={reviewRequest}
+                    onClose={() => setRatingTargetItem(null)}
+                    onReviewSaved={() => {
+                      setRatingTargetItem(null);
+                      fetchUserLists(viewingUserId);
+                      fetchMediaCommentary(viewingUserId);
+                    }}
+                  />
+                );
+              })()}
+              {isOwnProfile && thoughtTargetItem && (
+                <FeedComposerBar
+                  key={`thought-${thoughtTargetItem.id}`}
+                  startExpanded
+                  requireMedia
+                  postAddFollowUp
+                  initialAttachedMedia={{
+                    title: thoughtTargetItem.title || "Untitled",
+                    type: thoughtTargetItem.media_type || "book",
+                    image: thoughtTargetItem.image_url || undefined,
+                    image_url: thoughtTargetItem.image_url || undefined,
+                    external_id: thoughtTargetItem.external_id || "",
+                    external_source: thoughtTargetItem.external_source || "",
+                    creator: thoughtTargetItem.creator || undefined,
+                    canonical_media_id: thoughtTargetItem.canonical_media_id || undefined,
+                  }}
+                  onExternalClose={() => {
+                    setThoughtTargetItem(null);
+                    fetchMediaCommentary(viewingUserId);
+                    fetchUserLists(viewingUserId);
                   }}
                 />
               )}
