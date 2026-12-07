@@ -81,9 +81,11 @@ The [Open Library Covers API](https://openlibrary.org/dev/docs/api/covers) expli
 
 OverDrive supplied a working public Faking Christmas cover candidate, but no approved API integration was tested. Its [application process](https://developer.overdrive.com/getting-started/application-process) requires requesting access for the intended implementation. Its [Search API](https://developer.overdrive.com/apis/search) is collection-scoped and cannot search by a print ISBN through its identifier parameter. Its [agreement](https://developer.overdrive.com/terms-and-conditions) includes usage, attribution/linking, and refresh obligations. No claim about OverDrive's overall reliability or approval for Consumed is established.
 
-### Apple Books is not a demonstrated solution for this title
+### Apple Books ebook-only checks did not establish recovery
 
-The [Apple Search API documentation](https://developer.apple.com/library/archive/documentation/AudioVideo/Conceptual/iTuneSearchAPI/Searching.html) documents ebook search, ISBN lookup, approximately 20 requests per minute, and promotional/store-linking conditions for API assets. The tested US queries did not return Faking Christmas, so adding Apple would not solve the observed case through those lookups. Do not present it as a free, unrestricted image backend.
+The [Apple Search API documentation](https://developer.apple.com/library/archive/documentation/AudioVideo/Conceptual/iTuneSearchAPI/Searching.html) documents ebook search, ISBN lookup, approximately 20 requests per minute, and promotional/store-linking conditions for API assets. The original tested US ebook queries did not return Faking Christmas.
+
+**Subsequent evidence:** a December 7 audiobook query did return the matching Cindy Steel title, synopsis and artwork. The returned API image was 100 × 100 pixels, and language/usage requirements remain unresolved for a production fallback. See [the later source check](book-cover-fallback-source-check.md). Do not generalize the original ebook-only negative result into absence from Apple's entire catalog, or present the later audiobook result as a ready, unrestricted integration.
 
 ### ISBNdb is a possible licensed metadata option, not a tested recommendation
 

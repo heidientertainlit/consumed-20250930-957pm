@@ -49,6 +49,12 @@ An additional cover source must pass identity, image-quality, and usage-permissi
 
 **How to apply:** Verify actual returned image dimensions and authoritative identity fields; distinguish API access from permission for the app's display and storage model. Do not infer language from storefront country, promise paid-provider coverage without a sample, or manufacture undocumented high-resolution URLs.
 
+Scope catalog-coverage conclusions to the format, edition and collection actually queried.
+
+**Why:** An ebook-only Apple search missed a matching audiobook that a later API search returned. OverDrive's documented discovery search is library-collection scoped, not an unrestricted global book-cover lookup.
+
+**How to apply:** Preserve those limits in research summaries and recommendations. A public title page, a negative format-specific query, or a provider's API documentation does not establish comparative reliability or full-catalog access for Consumed.
+
 A coverless saved edition is not evidence that its external catalog lacks same-work artwork or that fallback lookup ran.
 
 **Why:** A reported feed book had a placeholder-producing saved Google edition, while an ordinary title/author query returned another Google edition with verified real artwork. The nonempty placeholder URL excluded the post from the active recovery path.

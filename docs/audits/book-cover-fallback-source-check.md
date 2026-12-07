@@ -25,7 +25,7 @@ The audiobook ISBN **9781666643800**, separately associated with the same audiob
 
 ## Other providers
 
-- **OverDrive:** its public page lists Cindy Steel's book with a cover. Official API access requires a developer/vendor application and approval; it is not an anonymous general cover API. Its agreement includes attribution, direct links, refresh and other conditions. No authenticated API coverage or permission for Consumed was established.
+- **OverDrive:** its public page lists Cindy Steel's book with a cover. Official API access requires a developer/vendor application and approval; it is not an anonymous general cover API. Its documented Search API searches a library/school digital collection using a collection token, not an unrestricted global cover catalog. Its identifier search supports digital ISBNs, not print ISBNs. Its Metadata API supports provider-returned cover URLs, including a 300-wide field, and explicit language metadata; these are documented capabilities, not a verified authenticated response for this book. Its agreement includes attribution, direct links, refresh and other conditions. No authenticated API coverage or permission for Consumed was established. Before selecting it, confirm access suitable for Consumed's intended catalog rather than assuming a particular library collection will cover all users' titles.
 - **ISBNdb:** its terms permit subscriber applications, including commercial products, to display and cache licensed API data during an active subscription. Its FAQ explicitly does not guarantee cover availability. Third-party image-host terms still apply. No subscription or API access exists in this investigation, so coverage for this title is unverified. Do not buy or recommend it as a proven fix without a targeted sample/trial.
 - **LibraryThing:** current API terms are non-commercial unless permission is granted. It is not a verified unrestricted alternative for this app.
 
@@ -35,12 +35,22 @@ Keep the existing Google/Open Library resolver. For genuine coverage gaps, evalu
 
 Before implementing, require a demonstrated usable-resolution image, authoritative same-work/language/format evidence, and terms compatible with the actual feed/detail placement and intended storage. Apple's matching API result is a concrete lead, but its quality and usage requirements are unresolved gates. If the feed must remain free of retailer badges, do not silently treat Apple as a compliant drop-in source; obtain compatible permission or test a suitably licensed alternative first.
 
+## Whether this is a recent regression
+
+The local repository includes a July 22, 2026 search change replacing constructed Google image URLs with actual provider thumbnail/small-thumbnail URLs. This establishes that book-cover handling was being corrected before the recent reports; it does not establish when that local code was deployed or what providers returned at that time.
+
+The December 2 search change inspected here changes ranking; it does not itself establish a recent loss of cover availability. No historical provider-response baseline or measured before/after artwork-success rate was recovered in this investigation. Do not claim a recent Google outage, a specific ranking regression, or that all formerly good covers are intact from these observations.
+
+The blank-box behavior after rejecting a recognized default is a known effect of the newly activated recovery path. That new presentation must be distinguished from the unknown date at which the original saved Google URL began returning a placeholder.
+
 ## Sources
 
 - https://books.apple.com/us/audiobook/faking-christmas/id1682536908
 - https://performance-partners.apple.com/search-api
 - https://developer.overdrive.com/getting-started/application-process
 - https://developer.overdrive.com/terms-and-conditions
+- https://developer.overdrive.com/api-docs/discovery-apis/search
+- https://developer.overdrive.com/api-docs/discovery-apis/metadata
 - https://www.overdrive.com/media/12564159/faking-christmas
 - https://isbndb.com/terms-and-conditions
 - https://isbndb.com/faq
