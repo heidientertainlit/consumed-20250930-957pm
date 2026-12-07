@@ -1,3 +1,4 @@
+import { BookArtworkImage } from "@/components/book-artwork-image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { IdentityFace } from "@/components/identity-face";
@@ -556,7 +557,7 @@ export function CommunityMediaPilot({
                           aria-label={alreadyShared ? `${title}, already added` : `Add ${title} to community picks`}
                           className="flex min-h-[80px] w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-violet-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                          {image ? <img src={image} alt="" onError={(event) => { event.currentTarget.style.visibility = "hidden"; }} className="h-[64px] w-[43px] shrink-0 rounded-md object-cover" /> : <span className="flex h-[64px] w-[43px] shrink-0 items-center justify-center rounded-md bg-violet-100 text-violet-600"><PosterGlyph type={result.type || result.media_type || ""} /></span>}
+                          {image ? <BookArtworkImage src={image} alt="" onError={(event) => { event.currentTarget.style.visibility = "hidden"; }} className="h-[64px] w-[43px] shrink-0 rounded-md object-cover" /> : <span className="flex h-[64px] w-[43px] shrink-0 items-center justify-center rounded-md bg-violet-100 text-violet-600"><PosterGlyph type={result.type || result.media_type || ""} /></span>}
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm font-semibold text-slate-900">{title}</span>
                             <span className="mt-1 block truncate text-xs text-slate-500">{result.creator || result.media_subtype || result.type || result.media_type || "Title"}</span>

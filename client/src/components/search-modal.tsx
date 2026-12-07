@@ -1,3 +1,4 @@
+import { BookArtworkImage } from "@/components/book-artwork-image";
 import { useState } from "react";
 import { Search, X, Sparkles, User, Film, Music, BookOpen, Tv, Gamepad2, Loader2, Star, Clock, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -271,7 +272,7 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
                           <div className="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow cursor-pointer">
                             <div className="flex items-start space-x-3">
                               {result.poster_url && (
-                                <img
+                                <BookArtworkImage
                                   src={result.poster_url}
                                   alt={result.title}
                                   className="w-12 h-16 object-cover rounded"

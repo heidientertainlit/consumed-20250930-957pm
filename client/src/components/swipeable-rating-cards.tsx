@@ -1,3 +1,4 @@
+import { BookArtworkImage } from "@/components/book-artwork-image";
 import { useState, useRef, useEffect } from "react";
 import { StarRatingControl } from "./star-rating-control";
 import { ChevronRight, ChevronLeft, Star, Heart, MessageCircle, Plus, User, Send, Loader2, X, Trash2 } from "lucide-react";
@@ -548,7 +549,7 @@ export default function SwipeableRatingCards({ posts, onLike, onDelete, likedPos
                     {!imageLoaded && (
                       <div className="absolute inset-0 bg-gradient-to-br from-purple-200 to-purple-100 animate-pulse" />
                     )}
-                    <img 
+                    <BookArtworkImage
                       src={media.imageUrl} 
                       alt={media.title || ''} 
                       className={`w-full h-full object-cover transition-opacity duration-200 ${imageLoaded ? 'opacity-100' : 'opacity-0'}`}

@@ -1,3 +1,4 @@
+import { BookArtworkImage } from "@/components/book-artwork-image";
 import { useState, useEffect, useCallback } from "react";
 import { StarRatingControl } from "@/components/star-rating-control";
 import Navigation from "@/components/navigation";
@@ -70,7 +71,7 @@ function SortableListItem({ item, onRemove, onMove, isOwner }: SortableListItemP
         <Link href={mediaUrl!} className="flex items-center gap-3 flex-1 min-w-0">
           <div className="w-10 h-10 rounded overflow-hidden flex-shrink-0 bg-gray-100">
             {item.artwork && item.artwork !== "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=80&h=80&fit=crop" ? (
-              <img src={item.artwork} alt="" className="w-full h-full object-cover" />
+              <BookArtworkImage src={item.artwork} alt="" className="w-full h-full object-cover" />
             ) : (
               <div className="w-full h-full flex items-center justify-center text-gray-400 text-xs">
                 {item.type?.charAt(0) || '?'}
@@ -86,7 +87,7 @@ function SortableListItem({ item, onRemove, onMove, isOwner }: SortableListItemP
         <div className="flex items-center gap-3 flex-1 min-w-0">
           <div className="w-10 h-10 rounded overflow-hidden flex-shrink-0 bg-gray-100">
             {item.artwork && item.artwork !== "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=80&h=80&fit=crop" ? (
-              <img src={item.artwork} alt="" className="w-full h-full object-cover" />
+              <BookArtworkImage src={item.artwork} alt="" className="w-full h-full object-cover" />
             ) : (
               <div className="w-full h-full flex items-center justify-center text-gray-400 text-xs">
                 {item.type?.charAt(0) || '?'}
@@ -1196,7 +1197,7 @@ export default function ListDetail() {
                   {isClickable ? (
                     <Link href={mediaUrl!}>
                       <div className="aspect-[2/3] relative">
-                        <img
+                      <BookArtworkImage
                           src={item.artwork}
                           alt={item.title}
                           className="w-full h-full object-cover cursor-pointer hover:opacity-90 transition-opacity"
@@ -1205,7 +1206,7 @@ export default function ListDetail() {
                   </Link>
                 ) : (
                   <div className="aspect-[2/3] relative">
-                    <img
+                    <BookArtworkImage
                       src={item.artwork}
                       alt={item.title}
                       className="w-full h-full object-cover"

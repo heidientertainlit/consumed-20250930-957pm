@@ -1,3 +1,4 @@
+import { BookArtworkImage } from "@/components/book-artwork-image";
 import { useState, useEffect } from "react";
 import { Search, Sparkles, Loader2, X, Film } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -383,7 +384,7 @@ export default function AISearch() {
                           data-testid={`recommendation-${idx}`}
                         >
                           {rec.poster_url && (
-                            <img
+                            <BookArtworkImage
                               src={rec.poster_url}
                               alt={rec.title}
                               className="w-full aspect-[2/3] object-cover rounded-lg mb-3"
@@ -434,7 +435,7 @@ export default function AISearch() {
                       data-testid={`result-${idx}`}
                     >
                       {result.poster_url && (
-                        <img
+                        <BookArtworkImage
                           src={result.poster_url}
                           alt={result.title}
                           className="w-full aspect-[2/3] object-cover rounded-lg mb-3"

@@ -14,6 +14,8 @@ const doubles = {
     export const appApiUrl = (path) => path;
   `,
   "@/lib/supabase": `
+    export const SUPABASE_URL="https://fixture.invalid";
+    export const SUPABASE_ANON_KEY="fixture-only";
     export const supabase={auth:{getUser:async()=>({data:{user:{id:"fixture-user"}},error:null})},from(table){
       const q={select(){return q},eq(){return q},neq(){return q},in(){return q},limit(){return q},
         order(){return q},single(){return q},maybeSingle(){return q},

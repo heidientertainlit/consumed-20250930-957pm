@@ -1,3 +1,4 @@
+import { BookArtworkImage } from "@/components/book-artwork-image";
 
 import { useState, useEffect, useRef } from "react";
 import { StarRater } from "@/components/star-rater";
@@ -1840,7 +1841,7 @@ export default function MediaDetail() {
                 data-testid="media-detail-artwork"
                 className={`w-32 md:w-40 ${isPodcastArtwork ? 'h-32 md:h-40' : 'h-48 md:h-60'} rounded-xl overflow-hidden shadow-lg ring-1 ring-white/10`}
               >
-                <img 
+                <BookArtworkImage
                   src={resolvedImageUrl} 
                   alt={mediaItem.title}
                   className={`w-full h-full ${isPodcastArtwork ? 'object-contain' : 'object-cover'}`}

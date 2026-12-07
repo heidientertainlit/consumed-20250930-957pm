@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { prepareBookArtwork } from "./book-artwork";
+import { googlePosterReference, prepareBookArtwork, queueVisibleBookArtwork } from "./book-artwork";
 
 test("selected-book adapter changes all image aliases and no user/media identity fields", async () => {
   const media = {
@@ -45,11 +45,75 @@ test("non-books and unsupported sources make zero requests", async () => {
 });
 test("provider failure and an older deployed metadata endpoint preserve existing artwork", async () => {
   const media = { type: "book", external_source: "googlebooks", external_id: "legacy", image: "original" };
-  for (const fetcher of [
+  for (const [index, fetcher] of [
     async () => Response.json({ artwork: "unversioned" }),
     async () => new Response(null, { status: 503 }),
     async () => { throw new Error("offline"); },
-  ]) assert.equal(await prepareBookArtwork(media, {
-    supabaseUrl: "https://legacy.example", accessToken: "fixture", fetcher,
+  ].entries()) assert.equal(await prepareBookArtwork(media, {
+    supabaseUrl: `https://legacy-${index}.example`, accessToken: "fixture", fetcher,
   }), media);
+});
+
+test("automatic display recovery accepts Google book image references, not empty or unrelated artwork", () => {
+  for (const path of ["content", "publisher/content"]) {
+    const image = `https://books.google.com/books/${path}?id=uO2m0QEACAAJ&printsec=frontcover`;
+    assert.deepEqual(googlePosterReference(image), {
+      type: "book", external_source: "googlebooks", external_id: "uO2m0QEACAAJ", image,
+    });
+  }
+  for (const image of ["", undefined, "/local.jpg", "https://image.tmdb.org/movie.jpg",
+    "https://books.google.com.evil.example/books/content?id=book",
+    "https://user:pass@books.google.com/books/content?id=book",
+    "https://books.google.com:444/books/content?id=book",
+    "https://books.google.com/books/content", "javascript:alert(1)"]) {
+    assert.equal(googlePosterReference(image), null);
+  }
+});
+
+test("visible artwork work is limited to two concurrent tasks", async () => {
+  let active = 0, peak = 0;
+  const result = await Promise.all(Array.from({ length: 9 }, (_, index) => queueVisibleBookArtwork(async () => {
+    peak = Math.max(peak, ++active);
+    await new Promise(resolve => setTimeout(resolve, 3));
+    active--;
+    return index;
+  })));
+  assert.equal(peak, 2);
+  assert.deepEqual(result, [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+});
+
+test("multiple visible copies coalesce and unavailable checks have a short backoff", async () => {
+  const media = googlePosterReference("https://books.google.com/books/content?id=visible-copy")!;
+  let calls = 0;
+  const connection = { supabaseUrl: "https://visible-copies.example", accessToken: "fixture",
+    fetcher: async () => {
+      calls++;
+      await new Promise(resolve => setTimeout(resolve, 3));
+      return Response.json({ artwork: "https://covers.openlibrary.org/b/id/42-M.jpg",
+        artwork_status: "replaced", artwork_resolution_version: 1 });
+    } };
+  const copies = await Promise.all(Array.from({ length: 6 }, () => prepareBookArtwork(media, connection)));
+  assert.equal(calls, 1);
+  assert.ok(copies.every(copy => copy.image === "https://covers.openlibrary.org/b/id/42-M.jpg"));
+  let failures = 0;
+  const failure = { ...connection, supabaseUrl: "https://visible-unavailable.example",
+    fetcher: async () => { failures++; throw new Error("offline"); } };
+  assert.equal(await prepareBookArtwork(media, failure), media);
+  assert.equal(await prepareBookArtwork(media, failure), media);
+  assert.equal(failures, 1);
+});
+
+test("background display uses the explicit bounded display request without changing book identity", async () => {
+  const media = googlePosterReference("https://books.google.com/books/content?id=display-budget")!;
+  let requested = "";
+  const result = await prepareBookArtwork(media, {
+    supabaseUrl: "https://display-budget.example", accessToken: "fixture", display: true,
+    fetcher: async input => {
+      requested = String(input);
+      return Response.json({ artwork: media.image, artwork_status: "usable", artwork_resolution_version: 1 });
+    },
+  });
+  assert.equal(new URL(requested).searchParams.get("artwork_display"), "1");
+  assert.equal(result.external_id, media.external_id);
+  assert.equal(result.image, media.image);
 });

@@ -203,9 +203,15 @@ async function resolveMissingArtwork(book: BookCoverInput, options: CoverOptions
         return new Response(null, { status: 429 });
       }
       if (++requests > Math.min(options.maxRequests ?? 8, 12)) throw new Error("Book lookup budget exhausted");
-      const response = await originalFetcher(input, { ...init, signal: AbortSignal.any([
-        deadline, AbortSignal.timeout(800), ...(init.signal ? [init.signal] : []),
-      ]) });
+      let response: Response;
+      try {
+        response = await originalFetcher(input, { ...init, signal: AbortSignal.any([
+          deadline, AbortSignal.timeout(800), ...(init.signal ? [init.signal] : []),
+        ]) });
+      } catch (error) {
+        lookupUnavailable = true;
+        throw error;
+      }
       if (google && response.status === 429) {
         const seconds = Math.max(15, Math.min(Number(response.headers.get("retry-after")) || 60, 300));
         googleLookupBackoff.set(originalFetcher, Date.now() + seconds * 1000);
@@ -254,8 +260,10 @@ async function resolveMissingArtwork(book: BookCoverInput, options: CoverOptions
       }
       return { ...result, cover_status: lookupUnavailable ? "lookup-unavailable" : "unresolved" };
     } catch {
-      // Timeouts leave a confirmed default suppressed, but never erase unverified custom art.
-      return result;
+      // Interrupted recovery is not evidence that the catalogs lack artwork.
+      // Keep the rejected default suppressed, with the shorter unavailable TTL.
+      return ["placeholder", "missing"].includes(result.cover_status)
+        ? { ...result, cover_status: "lookup-unavailable" } : result;
     }
   })();
   missingInFlight.set(key, work);

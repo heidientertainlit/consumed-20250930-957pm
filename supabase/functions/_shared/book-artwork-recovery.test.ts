@@ -94,6 +94,18 @@ test("feed validation suppresses a nonempty default without catalog calls or wri
   assert.equal(result[0].image_url, "");
   assert.deepEqual(p.calls, [oldImage]);
 });
+test("an interrupted catalog lookup is unavailable rather than evidence that no cover exists", async () => {
+  const p = provider();
+  const result = await resolveBookCover(book, {
+    ...p, mode: "missing",
+    fetcher: async (input) => {
+      if (String(input).includes("googleapis.com")) throw new DOMException("Timed out", "TimeoutError");
+      return p.fetcher(input);
+    },
+  });
+  assert.equal(result.image_url, "");
+  assert.equal(result.cover_status, "lookup-unavailable");
+});
 test("the existing exact Open Library cover fallback survives consolidation without catalog searches", async () => {
   for (const external_id of ["OL123M", "9780804139021"]) {
     const calls: string[] = [];

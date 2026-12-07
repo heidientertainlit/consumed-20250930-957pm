@@ -69,7 +69,12 @@ Deno.serve(async (req) => {
       const choice = await resolveBookCover({
         media_type: "book", external_source: source, external_id: externalId,
         title: "", image_url: (searchParams.get("image_url") || "").slice(0, 3000),
-      }, { mode: "missing", googleBooksKey: Deno.env.get("GOOGLE_BOOKS_API_KEY") });
+      }, {
+        mode: "missing", googleBooksKey: Deno.env.get("GOOGLE_BOOKS_API_KEY"),
+        // Background poster recovery can finish without holding the page response.
+        // Keep the existing eight-request ceiling and shorter normal save budget.
+        budgetMs: searchParams.get("artwork_display") === "1" ? 5000 : 2400,
+      });
       return Response.json({
         artwork: choice.image_url, artwork_status: choice.cover_status, artwork_resolution_version: 1,
       }, { headers: corsHeaders });

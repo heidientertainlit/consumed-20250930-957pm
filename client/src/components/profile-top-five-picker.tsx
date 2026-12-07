@@ -1,3 +1,4 @@
+import { BookArtworkImage } from "@/components/book-artwork-image";
 import { useEffect, useRef, useState } from "react";
 import { LoaderCircle, Plus, Search } from "lucide-react";
 import { requestMediaSearch } from "@/components/media-search-panel";
@@ -192,7 +193,7 @@ export function ProfileTopFivePicker({
                         className="flex min-h-[84px] w-full items-center gap-3 rounded-xl p-2 text-left transition hover:bg-violet-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:opacity-50"
                       >
                         {image ? (
-                          <img
+                          <BookArtworkImage
                             src={image}
                             alt=""
                             onError={(event) => { event.currentTarget.style.visibility = "hidden"; }}

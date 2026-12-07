@@ -1,3 +1,4 @@
+import { BookArtworkImage } from "@/components/book-artwork-image";
 import { useState, useEffect, useRef } from "react";
 import { X, Film, Plus, MessageSquarePlus, Star } from "lucide-react";
 import { SearchPlusIcon } from "@/components/ui/search-plus-icon";
@@ -173,7 +174,7 @@ export function MediaSearchBar({
                     onClick={clear}
                   >
                     {poster
-                      ? <img src={poster} alt={result.title} className={isChannel ? "w-10 h-10 object-cover rounded-full shrink-0 mt-1" : "w-10 h-14 object-cover rounded shrink-0"} onError={(e) => { e.currentTarget.style.display = "none"; }} />
+                      ? <BookArtworkImage src={poster} alt={result.title} className={isChannel ? "w-10 h-10 object-cover rounded-full shrink-0 mt-1" : "w-10 h-14 object-cover rounded shrink-0"} onError={(e) => { e.currentTarget.style.display = "none"; }} />
                       : <div className={isChannel ? "w-10 h-10 bg-white/10 rounded-full shrink-0 mt-1 flex items-center justify-center" : "w-10 h-14 bg-white/10 rounded shrink-0 flex items-center justify-center"}><Film size={14} className="text-white/30" /></div>
                     }
                     <div className="flex-1 min-w-0 pt-0.5">

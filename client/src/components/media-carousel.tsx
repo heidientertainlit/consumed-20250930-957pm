@@ -1,3 +1,4 @@
+import { BookArtworkImage } from "@/components/book-artwork-image";
 import { Plus, Star, Film, Tv, Music, Book, Mic, Check, Clock, X, Heart, Ban, Play, Folder, Youtube } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -361,7 +362,7 @@ function MediaCard({ item, onItemClick, onAddToList, onRate }: MediaCardProps) {
             </div>
           )
         ) : (
-          <img
+          <BookArtworkImage
             src={item.imageUrl}
             alt={item.title}
             className="w-full h-full object-cover"

@@ -1,3 +1,4 @@
+import { BookArtworkImage } from "@/components/book-artwork-image";
 import { useState, useRef, useMemo } from 'react';
 import { StarRatingControl } from "./star-rating-control";
 import { RatingStars } from "./rating-stars";
@@ -384,7 +385,7 @@ export default function ConsumptionCarousel({ items, title = "Community", onItem
                      item.mediaType === 'music' ? <Music className="text-white/60" size={20} /> : 
                      <Film className="text-white/60" size={20} />}
                   </div>
-                  <img 
+                  <BookArtworkImage
                     src={item.mediaImage} 
                     alt={item.mediaTitle} 
                     className="w-full h-full object-cover relative z-10" 

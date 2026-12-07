@@ -1,3 +1,4 @@
+import { BookArtworkImage } from "@/components/book-artwork-image";
 import { useState, type MouseEvent } from "react";
 import { Link } from "wouter";
 import { useSortable } from "@dnd-kit/sortable";
@@ -28,7 +29,7 @@ export function ProfileTopFivePosterArtwork({ pick }: { pick: TopFivePick }) {
     );
   }
   return (
-    <img
+    <BookArtworkImage
       src={pick.image_url}
       alt=""
       loading="lazy"

@@ -1,3 +1,4 @@
+import { BookArtworkImage } from "@/components/book-artwork-image";
 import { useState, useEffect, useRef } from "react";
 import { Search, Loader2, X, Sparkles, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/lib/auth";
@@ -352,7 +353,7 @@ export default function MediaSearchPanel({ onSelect: notifySelection, autoFocus 
                   className="w-full flex items-center gap-3 p-2 hover:bg-gray-50 rounded-xl text-left"
                   data-testid={`media-search-result-${r.external_id}`}
                 >
-                  {r.image && <img src={r.image} alt={r.title} className="w-11 h-16 object-cover rounded-lg flex-shrink-0" />}
+                  {r.image && <BookArtworkImage src={r.image} alt={r.title} className="w-11 h-16 object-cover rounded-lg flex-shrink-0" />}
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold text-gray-900 text-sm line-clamp-1">{r.title}</p>
                     <p className="text-xs text-gray-500">

@@ -3,9 +3,45 @@ interface ArtworkConnection {
   supabaseUrl: string;
   accessToken: string;
   fetcher?: typeof fetch;
+  display?: boolean;
 }
-const choices = new Map<string, { expires: number; value: Record<string, unknown> }>();
+const choices = new Map<string, { expires: number; value: Record<string, unknown> | null }>();
 const pending = new Map<string, Promise<Record<string, unknown> | null>>();
+
+/** Only Google book image references are eligible for automatic display checks.
+ * This is not a catalog matcher: the server still validates bytes and editions.
+ * Empty artwork and unrelated images deliberately do not enter this path.
+ */
+export function googlePosterReference(src: unknown) {
+  if (typeof src !== "string" || !src) return null;
+  try {
+    const url = new URL(src);
+    if (url.protocol !== "https:" || url.username || url.password || url.port ||
+        !["books.google.com", "books.googleusercontent.com"].includes(url.hostname) ||
+        !/^\/books\/(?:publisher\/)?content$/.test(url.pathname)) return null;
+    const id = url.searchParams.get("id");
+    return id && /^[\w-]{1,128}$/.test(id)
+      ? { type: "book", external_source: "googlebooks", external_id: id, image: src }
+      : null;
+  } catch { return null; }
+}
+
+// Display work must never block the main search/feed request or selected-media actions.
+let visibleRequests = 0;
+const visibleQueue: Array<() => void> = [];
+export function queueVisibleBookArtwork<T>(work: () => Promise<T>): Promise<T | undefined> {
+  if (visibleQueue.length >= 64) return Promise.resolve(undefined);
+  return new Promise((resolve, reject) => {
+    const run = () => {
+      visibleRequests++;
+      Promise.resolve().then(work).then(resolve, reject).finally(() => {
+        visibleRequests--;
+        visibleQueue.shift()?.();
+      });
+    };
+    if (visibleRequests < 2) run(); else visibleQueue.push(run);
+  });
+}
 
 export async function prepareBookArtwork<T extends Record<string, any>>(
   media: T, connection: ArtworkConnection,
@@ -20,29 +56,39 @@ export async function prepareBookArtwork<T extends Record<string, any>>(
   const image = media.image || media.image_url || media.imageUrl || media.poster_url || media.artwork || "";
   const key = JSON.stringify([connection.supabaseUrl, source, id, image]);
   const cached = choices.get(key);
+  if (cached && cached.expires > Date.now() && cached.value === null) return media;
   let result = cached && cached.expires > Date.now() ? cached.value : null;
   if (!result) {
     let request = pending.get(key);
     if (!request) {
       request = (async () => {
+        const unavailable = () => {
+          if (choices.size >= 100) choices.delete(choices.keys().next().value!);
+          choices.set(key, { expires: Date.now() + 15_000, value: null });
+          return null;
+        };
         try {
           const query = new URLSearchParams({
             source, external_id: String(id), media_type: "book", artwork_only: "1", image_url: image,
           });
+          if (connection.display) query.set("artwork_display", "1");
           const response = await (connection.fetcher || fetch)(
             `${connection.supabaseUrl}/functions/v1/get-media-details?${query}`,
-            { headers: { Authorization: `Bearer ${connection.accessToken}` }, signal: AbortSignal.timeout(3500) },
+            { headers: { Authorization: `Bearer ${connection.accessToken}` },
+              signal: AbortSignal.timeout(connection.display ? 6500 : 3500) },
           );
-          if (!response.ok) return null;
+          if (!response.ok) return unavailable();
           const body = await response.json();
           // Older deployed endpoints do not implement this contract: retain current art.
           if (body.artwork_resolution_version !== 1 || typeof body.artwork !== "string" ||
-              typeof body.artwork_status !== "string") return null;
-          if (body.artwork_status === "check-unavailable") return null;
+              typeof body.artwork_status !== "string") return unavailable();
+          if (body.artwork_status === "check-unavailable") return unavailable();
           if (choices.size >= 100) choices.delete(choices.keys().next().value!);
-          choices.set(key, { expires: Date.now() + (body.artwork_status === "lookup-unavailable" ? 15_000 : 60_000), value: body });
+          const ttl = body.artwork_status === "lookup-unavailable" ? 15_000 :
+            ["usable", "replaced"].includes(body.artwork_status) ? 3_600_000 : 60_000;
+          choices.set(key, { expires: Date.now() + ttl, value: body });
           return body;
-        } catch { return null; }
+        } catch { return unavailable(); }
       })();
       pending.set(key, request);
     }

@@ -1,3 +1,4 @@
+import { BookArtworkImage } from "@/components/book-artwork-image";
 import { useState } from "react";
 import { StarRatingControl } from "./star-rating-control";
 import { Star, Check } from "lucide-react";
@@ -110,7 +111,7 @@ export default function RecommendationCard({
         onClick={() => onMediaClick(item)}
       >
         {item.imageUrl || item.posterPath ? (
-          <img
+          <BookArtworkImage
             src={item.imageUrl || item.posterPath}
             alt={item.title}
             className="w-full h-full object-cover"

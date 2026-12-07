@@ -3,6 +3,8 @@
 **Date:** December 5, 2026 UTC / December 4 in Denver.
 **Release status:** Prepared and tested locally. No Edge Function deployments, migrations, Git network operations, or historical artwork repairs were performed.
 
+**Follow-up:** The missing visible search/feed connections have now been implemented and demonstrated with live provider requests. See [visible replacement proof](book-placeholder-visible-proof.md) for the current outcome and verification; the original audit below remains separate from historical repair approval.
+
 ## What changed
 
 The existing `resolveBookCover` remains the owner of artwork decisions. Its existing chart/angled-cover behavior is retained; a book-only missing-artwork mode now handles confirmed defaults and missing images without invoking AI.
@@ -41,7 +43,7 @@ The user's ordinary tracking/rating/profile actions retain their existing behavi
 - No catalog request for a supplied image that passes validation.
 - No AI/vision request in missing-cover recovery or ordinary saving.
 - Recovery has a default 2.4-second artwork budget, an 800-millisecond per-request timeout, and an eight-request ceiling. These are artwork bounds, not a claim that the entire existing save/auth/canonicalization flow finishes within that time.
-- Feed checks share an approximately 600-millisecond network deadline across posts and visible list previews, with at most four concurrent checks. They do not search provider catalogs. An existing exact Open Library edition/ISBN fallback may require one image request.
+- Feed assembly no longer performs server-side batch image checks that only suppress defaults. Visible poster components asynchronously call the existing artwork operation, with at most two concurrent display tasks and coalescing/cache reuse. Valid artwork needs no catalog lookup; confirmed defaults can invoke the bounded alternate-edition recovery.
 - Positive decisions are cached; negative and unavailable decisions expire sooner. Catalog HTTP 429 responses cause a short backoff rather than a new metadata request for every different title.
 - Import validation performs at most one image check, capped at 700 milliseconds, inside the existing bounded enrichment operation.
 
@@ -62,7 +64,7 @@ Tests use isolated fixtures; source-controlled tests do not depend on ignored in
 
 ## Remaining source and release limits
 
-Google Books returned HTTP 429 during fresh metadata recovery checks. Captured real metadata plus fresh image checks establish candidate evidence, but do not replace a fresh catalog recheck before historical repair. The code backs off and does not infer that the catalog lacks artwork.
+Google Books returned HTTP 429 during earlier metadata checks. The later live credentialed browser proof recovered the reported book successfully; it does not independently approve the older historical repair manifest. The code backs off on unavailable requests and does not infer that the catalog lacks artwork.
 
 *Faking Christmas* remains unresolved by the supported programmatic lookups tested. No author-site crawler or title-specific exception was added.
 

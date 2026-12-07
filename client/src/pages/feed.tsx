@@ -1,3 +1,4 @@
+import { BookArtworkImage } from "@/components/book-artwork-image";
 import FollowCreatorsCard from "@/components/follow-creators-card";
 import { StarRatingControl } from "@/components/star-rating-control";
 import { RatingStar, RatingStars } from "@/components/rating-stars";
@@ -558,7 +559,7 @@ function EveryonesTalkingCard({ groups, currentUserId, session, onOpenMedia, sin
       onClick={(e) => { e.stopPropagation(); onOpenMedia(g); }}
     >
       {g.mediaImage?.startsWith?.('http') ? (
-        <img src={g.mediaImage} alt={g.title} className="absolute inset-0 w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+        <BookArtworkImage src={g.mediaImage} alt={g.title} className="absolute inset-0 w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
       ) : (
         <div className="absolute inset-0 bg-gradient-to-br from-gray-700 to-gray-900 flex items-end p-1">
           <p className="text-white text-[9px] font-bold leading-tight line-clamp-3">{g.title}</p>
@@ -592,7 +593,7 @@ function EveryonesTalkingCard({ groups, currentUserId, session, onOpenMedia, sin
                     onClick={() => onOpenMedia(g)}
                   >
                     {g.mediaImage?.startsWith?.('http') && (
-                      <img src={g.mediaImage} alt={g.title} className="absolute inset-0 w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                      <BookArtworkImage src={g.mediaImage} alt={g.title} className="absolute inset-0 w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -634,7 +635,7 @@ function EveryonesTalkingCard({ groups, currentUserId, session, onOpenMedia, sin
                   onClick={(e) => { e.stopPropagation(); onOpenMedia(g); }}
                 >
                   {g.mediaImage?.startsWith?.('http') && (
-                    <img src={g.mediaImage} alt={g.title} className="absolute inset-0 w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                    <BookArtworkImage src={g.mediaImage} alt={g.title} className="absolute inset-0 w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -2252,12 +2253,12 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
       {posterNavigation.href ? (
         <Link href={posterNavigation.href}>
           <div className="relative w-full h-full rounded-xl overflow-hidden shadow-md cursor-pointer hover:opacity-90 transition-opacity">
-            <img src={post.mediaImage} alt={post.mediaTitle} className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+            <BookArtworkImage src={post.mediaImage} alt={post.mediaTitle} className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
           </div>
         </Link>
       ) : (
         <button type="button" onClick={(e) => { e.stopPropagation(); void posterNavigation.open(); }} disabled={posterNavigation.loading} aria-label={`Open ${post.mediaTitle} media details`} className="relative w-full h-full rounded-xl overflow-hidden shadow-md cursor-pointer hover:opacity-90 transition-opacity">
-          <img src={post.mediaImage} alt={post.mediaTitle} className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+          <BookArtworkImage src={post.mediaImage} alt={post.mediaTitle} className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
         </button>
       )}
       {onAddToList && (post.externalId || post.mediaTitle) && (
@@ -2339,7 +2340,7 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
           {/* Optional media pill */}
           {post.mediaTitle && (
             <div className="flex items-center gap-2 mt-3 p-2.5 bg-gray-50 rounded-xl border border-gray-100">
-              {post.mediaImage && <img src={post.mediaImage} alt="" className="w-8 h-11 rounded-lg object-cover shrink-0" onError={(e) => { (e.target as HTMLImageElement).style.display='none'; }} />}
+              {post.mediaImage && <BookArtworkImage src={post.mediaImage} alt="" className="w-8 h-11 rounded-lg object-cover shrink-0" onError={(e) => { (e.target as HTMLImageElement).style.display='none'; }} />}
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <p className="text-xs font-semibold text-gray-800 truncate">{post.mediaTitle}</p>
@@ -2533,7 +2534,7 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
               )}
             </div>
             {post.mediaImage && (
-              <img
+              <BookArtworkImage
                 src={post.mediaImage}
                 alt={post.mediaTitle || ''}
                 className="w-16 object-cover shrink-0"
@@ -2819,7 +2820,7 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
               {swipeProps?.overlays}
               {/* Background image or gradient fallback */}
               {hasPoster ? (
-                <img
+                <BookArtworkImage
                   src={post.mediaImage!}
                   alt={post.mediaTitle || ''}
                   className="absolute inset-0 w-full h-full object-cover"
@@ -4221,11 +4222,11 @@ function StandalonePost({ post, onLike, onComment, isLiked, isCommentsActive, on
     <div className="relative flex-shrink-0 self-start w-16 h-[96px]">
       {spPosterNavigation.href ? (
         <Link href={spPosterNavigation.href}>
-          <img src={post.mediaImage} alt={post.mediaTitle} className="w-16 h-[96px] rounded-xl object-cover shadow-md cursor-pointer hover:opacity-90 transition-opacity" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+          <BookArtworkImage src={post.mediaImage} alt={post.mediaTitle} className="w-16 h-[96px] rounded-xl object-cover shadow-md cursor-pointer hover:opacity-90 transition-opacity" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
         </Link>
       ) : (
         <button type="button" onClick={(e) => { e.stopPropagation(); void spPosterNavigation.open(); }} disabled={spPosterNavigation.loading} aria-label={`Open ${post.mediaTitle} media details`}>
-          <img src={post.mediaImage} alt={post.mediaTitle} className="w-16 h-[96px] rounded-xl object-cover shadow-md cursor-pointer hover:opacity-90" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+          <BookArtworkImage src={post.mediaImage} alt={post.mediaTitle} className="w-16 h-[96px] rounded-xl object-cover shadow-md cursor-pointer hover:opacity-90" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
         </button>
       )}
       {spMediaTypeNorm && (
@@ -4896,7 +4897,7 @@ function CurrentlyConsumingFeedCard({
                 <Link href={`/media/${media.mediaType}/${media.externalSource || 'tmdb'}/${media.externalId}`}>
                   <div className="cursor-pointer">
                     {media.imageUrl ? (
-                      <img 
+                      <BookArtworkImage
                         src={media.imageUrl} 
                         alt={media.title || ''} 
                         className="w-16 h-20 rounded-lg object-cover"
@@ -9351,7 +9352,7 @@ export default function Feed() {
                         <div className="flex gap-3">
                           <div className="flex-shrink-0">
                             {highlightedPost.mediaItems[0].imageUrl && highlightedPost.mediaItems[0].imageUrl.startsWith('http') ? (
-                              <img
+                              <BookArtworkImage
                                 src={highlightedPost.mediaItems[0].imageUrl}
                                 alt={highlightedPost.mediaItems[0].title}
                                 className="w-14 h-18 rounded-lg object-cover"
@@ -10108,7 +10109,7 @@ export default function Feed() {
                           {/* Media thumbnail if available */}
                           {post.mediaItems && post.mediaItems[0]?.imageUrl && (
                             <div className="mt-3 flex items-center gap-3">
-                              <img 
+                              <BookArtworkImage
                                 src={post.mediaItems[0].imageUrl} 
                                 alt={post.mediaItems[0].title || ''} 
                                 className="w-12 h-16 rounded-lg object-cover"
@@ -10833,7 +10834,7 @@ export default function Feed() {
                                   }
                                 }}
                               >
-                                <img 
+                                <BookArtworkImage
                                   src={media.imageUrl || getMediaArtwork(media.title, media.mediaType)}
                                   alt={`${media.title} artwork`}
                                   className="w-full h-full object-cover"
@@ -10986,7 +10987,7 @@ export default function Feed() {
                                   }
                                 }}
                               >
-                                <img 
+                                <BookArtworkImage
                                   src={media.imageUrl || getMediaArtwork(media.title, media.mediaType)}
                                   alt={`${media.title} artwork`}
                                   className="w-full h-full object-cover"
@@ -11045,7 +11046,7 @@ export default function Feed() {
                                     }
                                   }}
                                 >
-                                  <img 
+                                  <BookArtworkImage
                                     src={post.mediaItems[0].imageUrl || getMediaArtwork(post.mediaItems[0].title, post.mediaItems[0].mediaType)}
                                     alt={`${post.mediaItems[0].title} artwork`}
                                     className="w-full h-full object-cover"
@@ -11124,7 +11125,7 @@ export default function Feed() {
                                 }
                               }}
                             >
-                              <img 
+                              <BookArtworkImage
                                 src={post.mediaItems[0].imageUrl || getMediaArtwork(post.mediaItems[0].title, post.mediaItems[0].mediaType)}
                                 alt={`${post.mediaItems[0].title} artwork`}
                                 className="w-full h-full object-cover"
@@ -11475,7 +11476,7 @@ export default function Feed() {
             {/* Media info */}
             <div className="flex gap-3 items-start mb-4">
               {activeTiebreaker.mediaImage && activeTiebreaker.mediaImage.startsWith('http') && (
-                <img
+                <BookArtworkImage
                   src={activeTiebreaker.mediaImage}
                   alt={activeTiebreaker.mediaTitle}
                   className="w-14 h-[84px] rounded-xl object-cover shadow-md flex-shrink-0"

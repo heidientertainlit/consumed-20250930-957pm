@@ -1,6 +1,6 @@
 ---
 name: Google Books cover placeholders
-description: Why some book posters show "image not available" and how cover URLs must be built
+description: Actual Google default posters, conservative recovery, and user-facing verification boundaries
 ---
 
 The book-cover objective is Google Books returning an actual poster that says "No image available" when legitimate artwork may exist under another edition or through Open Library. Do not spend additional time investigating empty artwork fields.
@@ -8,6 +8,24 @@ The book-cover objective is Google Books returning an actual poster that says "N
 **Why:** The user explicitly refocused the work on the confirmed placeholder posters, not blank artwork fields.
 
 **How to apply:** Demonstrate replacement in actual search and existing-book display paths. A resolver test, placeholder suppression, or improved saving architecture alone does not establish that the user-facing problem is solved.
+
+Verify provider availability with the application's configured authentication, and distinguish anonymous probes, workspace credentialed checks and deployed behavior.
+
+**Why:** An unauthenticated Google metadata probe returned HTTP 429 while the existing resolver, using the configured workspace credential, recovered the same reported book through live provider requests.
+
+**How to apply:** Keep credentials server-side and unlogged. Do not call an anonymous rate limit an application-wide source blocker or imply that a workspace success certifies the deployed configuration.
+
+Keep background display recovery budgets distinct from normal save latency; a deadline is not negative catalog evidence.
+
+**Why:** A concurrent live check exhausted the shorter window on a book that separate live checks demonstrably recovered. Treating that interruption as a settled missing-cover result concealed the performance limit.
+
+**How to apply:** Bound background work without blocking the page, retain request ceilings and concurrency limits, classify interrupted lookups as unavailable, and report tested recoveries separately from unresolved cases. Do not relax same-book matching merely to improve recovery counts.
+
+Await visibility-driven work explicitly in isolated browser proofs; an image load alone does not show that recovery has started.
+
+**Why:** The first poster fixtures loaded images without observing a recovery request; real layout styles, observer diagnostics and request synchronization were needed to verify the actual visible path instead of assuming it ran.
+
+**How to apply:** Use the real components and styles, keep the native visibility observer, await the request and image replacement, and prove offscreen behavior as well as the final artwork.
 
 Google Books can serve a valid 200 PNG saying "image not available" for editions with no cover art. The default has multiple sizes, and small-thumbnail requests can return a generic brown book icon instead. These successful responses do not trigger client-side `onError` fallbacks.
 

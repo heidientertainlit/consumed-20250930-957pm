@@ -1,3 +1,4 @@
+import { BookArtworkImage } from "@/components/book-artwork-image";
 import { useState, useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'wouter';
@@ -128,7 +129,7 @@ function RecommendationItemCard({
         <Link href={`/media/${item.type || 'movie'}/${item.externalSource || 'tmdb'}/${item.id}`}>
           <div className="w-full h-full cursor-pointer">
             {imgSrc && !imgFailed ? (
-              <img
+              <BookArtworkImage
                 src={imgSrc}
                 alt={item.title}
                 onError={fetchFallbackPoster}
