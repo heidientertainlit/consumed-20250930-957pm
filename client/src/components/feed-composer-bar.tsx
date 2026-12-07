@@ -871,7 +871,7 @@ export default function FeedComposerBar({
 
       {/* Season / episode pills (TV only, optional) */}
       {selectedMedia?.type === "tv" && (isLoadingSeasons || seasons.length > 0) && (
-        <div className="mb-2 space-y-1.5">
+        <div className={`mb-2 space-y-1.5 ${postAddFollowUp ? "" : "mx-3"}`}>
           {isLoadingSeasons ? (
             <div className="flex items-center gap-2 text-xs text-gray-400 py-1">
               <Loader2 className="animate-spin" size={12} /> Loading seasons…
@@ -879,14 +879,14 @@ export default function FeedComposerBar({
           ) : (
             <div className="flex gap-1.5 overflow-x-auto scrollbar-hide pb-0.5">
               <button type="button" onClick={() => setSelectedSeason(null)}
-                className={`shrink-0 px-3 py-1 rounded-full text-xs font-medium border transition-colors ${selectedSeason === null ? "bg-purple-600 border-purple-600 text-white" : "bg-white border-gray-200 text-gray-600"}`}>
+                className={`shrink-0 px-3 py-1 rounded-full text-xs font-medium border transition-colors ${selectedSeason === null ? (postAddFollowUp ? "bg-purple-600 border-purple-600 text-white" : "bg-purple-100 border-purple-200 text-purple-700") : (postAddFollowUp ? "bg-white border-gray-200 text-gray-600" : "bg-stone-50 border-gray-200 text-gray-500")}`}>
                 Whole series
               </button>
               {seasons.map((se: any) => {
                 const n = se.seasonNumber ?? se.season_number;
                 return (
                   <button key={n} type="button" onClick={() => setSelectedSeason(selectedSeason === n ? null : n)}
-                    className={`shrink-0 px-3 py-1 rounded-full text-xs font-medium border transition-colors ${selectedSeason === n ? "bg-purple-600 border-purple-600 text-white" : "bg-white border-gray-200 text-gray-600"}`}>
+                    className={`shrink-0 px-3 py-1 rounded-full text-xs font-medium border transition-colors ${selectedSeason === n ? (postAddFollowUp ? "bg-purple-600 border-purple-600 text-white" : "bg-purple-100 border-purple-200 text-purple-700") : (postAddFollowUp ? "bg-white border-gray-200 text-gray-600" : "bg-stone-50 border-gray-200 text-gray-500")}`}>
                     Season {n}
                   </button>
                 );
@@ -902,7 +902,7 @@ export default function FeedComposerBar({
               ) : (
                 <>
                   <button type="button" onClick={() => setSelectedEpisode(null)}
-                    className={`shrink-0 px-3 py-1 rounded-full text-xs font-medium border transition-colors ${selectedEpisode === null ? "bg-purple-100 border-purple-300 text-purple-700" : "bg-white border-gray-200 text-gray-600"}`}>
+                    className={`shrink-0 px-3 py-1 rounded-full text-xs font-medium border transition-colors ${selectedEpisode === null ? (postAddFollowUp ? "bg-purple-100 border-purple-300 text-purple-700" : "bg-purple-100 border-purple-200 text-purple-700") : (postAddFollowUp ? "bg-white border-gray-200 text-gray-600" : "bg-stone-50 border-gray-200 text-gray-500")}`}>
                     All episodes
                   </button>
                   {episodes.map((ep: any) => {
@@ -910,7 +910,7 @@ export default function FeedComposerBar({
                     return (
                       <button key={n} type="button" onClick={() => setSelectedEpisode(selectedEpisode === n ? null : n)}
                         title={ep.name || undefined}
-                        className={`shrink-0 px-3 py-1 rounded-full text-xs font-medium border transition-colors ${selectedEpisode === n ? "bg-purple-100 border-purple-300 text-purple-700" : "bg-white border-gray-200 text-gray-600"}`}>
+                        className={`shrink-0 px-3 py-1 rounded-full text-xs font-medium border transition-colors ${selectedEpisode === n ? (postAddFollowUp ? "bg-purple-100 border-purple-300 text-purple-700" : "bg-purple-100 border-purple-200 text-purple-700") : (postAddFollowUp ? "bg-white border-gray-200 text-gray-600" : "bg-stone-50 border-gray-200 text-gray-500")}`}>
                         Ep {n}
                       </button>
                     );
@@ -982,7 +982,7 @@ export default function FeedComposerBar({
             )}
 
             <div
-              className={postAddFollowUp ? undefined : "rounded-2xl bg-white"}
+              className={postAddFollowUp ? undefined : "max-h-[calc(84dvh-3rem)] overflow-y-auto overscroll-contain rounded-2xl bg-white"}
               data-testid={postAddFollowUp ? undefined : "say-something-body"}
             >
             {!postAddFollowUp && mediaAndScopeControls}
@@ -995,7 +995,7 @@ export default function FeedComposerBar({
               compactTags
               hideTitle
               hideTags
-              bodyRows={7}
+              bodyRows={postAddFollowUp ? 7 : 9}
               posting={isPosting}
               onSubmit={handleComposeSubmit}
               canSubmit={({ title, body }) => {

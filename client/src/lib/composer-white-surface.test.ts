@@ -16,10 +16,19 @@ test("normal conversation composer keeps media, filters and text on one white su
   visit(source);
   assert.ok(body, "The normal composer must have a shared surface");
   const opening = body.openingElement.getText(source);
-  assert.match(opening, /postAddFollowUp \? undefined : "rounded-2xl bg-white"/);
+  assert.match(opening, /postAddFollowUp \? undefined : "[^"]*\brounded-2xl bg-white"/);
+  assert.match(opening, /max-h-\[calc\(84dvh-3rem\)\] overflow-y-auto overscroll-contain/);
   const children = body.getText(source);
   assert.match(children, /!postAddFollowUp && mediaAndScopeControls/);
   assert.match(children, /<RoomComposer/);
   assert.match(children, /onSubmit=\{handleComposeSubmit\}/);
   assert.match(text, /aria-label="Close"/);
+});
+
+test("normal composer is taller with inset, quieter scope pills without changing the follow-up", () => {
+  const text = readFileSync("client/src/components/feed-composer-bar.tsx", "utf8");
+  assert.match(text, /bodyRows=\{postAddFollowUp \? 7 : 9\}/);
+  assert.match(text, /mb-2 space-y-1\.5 \$\{postAddFollowUp \? "" : "mx-3"\}/);
+  assert.match(text, /postAddFollowUp \? "bg-purple-600 border-purple-600 text-white" : "bg-purple-100 border-purple-200 text-purple-700"/);
+  assert.match(text, /postAddFollowUp \? "bg-white border-gray-200 text-gray-600" : "bg-stone-50 border-gray-200 text-gray-500"/);
 });
