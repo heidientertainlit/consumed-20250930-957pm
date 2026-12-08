@@ -272,7 +272,7 @@ export default function UserProfile() {
   const [mediaHistorySelectedYear, setMediaHistorySelectedYear] = useState(String(new Date().getFullYear()));
   const [mediaHistoryType, setMediaHistoryType] = useState("all");
   const [mediaHistoryRating, setMediaHistoryRating] = useState("all");
-  const [mediaHistoryList, setMediaHistoryList] = useState("all");
+  const [mediaHistoryList, setMediaHistoryList] = useState("Finished");
   const [isMediaFiltersOpen, setIsMediaFiltersOpen] = useState(false);
   const [openFilterDropdown, setOpenFilterDropdown] = useState<'year' | 'month' | 'type' | null>(null);
   const [showAllMediaHistory, setShowAllMediaHistory] = useState(false);
@@ -2864,7 +2864,7 @@ export default function UserProfile() {
 
   const SYSTEM_LIST_TITLES = ['Currently', 'Finished', 'Did Not Finish', 'Favorites', 'Want To'];
   const systemLists = userLists.filter((l: any) => SYSTEM_LIST_TITLES.includes(l.title));
-  const PRIMARY_MEDIA_LIST_ORDER = ['All', 'Currently', 'Want To', 'Finished', 'Did Not Finish', 'Favorites'];
+  const PRIMARY_MEDIA_LIST_ORDER = ['Finished', 'All', 'Currently', 'Want To', 'Did Not Finish', 'Favorites'];
   const primaryMediaLists = PRIMARY_MEDIA_LIST_ORDER
     .map(title => userLists.find((list: any) => list.title === title))
     .filter(Boolean);
@@ -3004,7 +3004,7 @@ export default function UserProfile() {
     mediaHistoryType !== 'all' ||
     mediaHistoryDate !== 'anytime' ||
     mediaHistoryRating !== 'all' ||
-    mediaHistoryList !== 'all' ||
+    mediaHistoryList !== 'Finished' ||
     Boolean(mediaHistorySearch.trim());
   const filteredRatedItems = filteredMediaHistory.filter((item: any) =>
     item.user_rating !== null &&
@@ -4835,13 +4835,13 @@ export default function UserProfile() {
                   )}
                 </div>
                 {/* Reset filters — only visible when any filter is active */}
-                {(mediaHistoryType !== 'all' || mediaHistoryDate !== 'anytime' || mediaHistoryRating !== 'all' || mediaHistoryList !== 'all' || mediaHistorySearch) && (
+                {(mediaHistoryType !== 'all' || mediaHistoryDate !== 'anytime' || mediaHistoryRating !== 'all' || mediaHistoryList !== 'Finished' || mediaHistorySearch) && (
                   <button
                     onClick={() => {
                       setMediaHistoryType('all');
                        setMediaHistoryDate('anytime');
                       setMediaHistoryRating('all');
-                      setMediaHistoryList('all');
+                      setMediaHistoryList('Finished');
                        setMediaHistorySearch('');
                       setOpenFilter(null);
                     }}
