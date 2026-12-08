@@ -38,6 +38,8 @@ import RatingCardHeaderControls, { RatingCardFooterControls } from "@/components
 import CreatorUpdateCard from "@/components/creator-update-card";
 import CollaborativePredictionCard from "@/components/collaborative-prediction-card";
 import { UserPollsCarousel } from "@/components/user-polls-carousel";
+import { PollsCarousel } from "@/components/polls-carousel";
+import { RanksCarousel } from "@/components/ranks-carousel";
 import { ReportSheet } from "@/components/report-sheet";
 import PostDetailSheet from "@/components/post-detail-sheet";
 import { ShareRatingCard } from "@/components/share-rating-card";
@@ -9508,10 +9510,17 @@ export default function Feed() {
               )}
 
               {/* — BLOCK 1 — */}
-              {/* UGC slot #0 — most recent user post */}
+              {/* UGC slot #0 — second chatter post row (after topRatingDeck) */}
               {renderPostBatchByIndex(0)}
 
-              {/* UGC slot #1 — second user post, acts as buffer before DNA Clash */}
+              {/* Polls carousel #1 — after first 2 chatter post rows */}
+              {isUnfilteredNowFeed && (
+                <div className="mb-4" data-testid="chatter-polls-carousel-0">
+                  <PollsCarousel category="Movies" />
+                </div>
+              )}
+
+              {/* UGC slot #1 — third chatter post row */}
               {renderPostBatchByIndex(1)}
 
               {/* Personalized Tribe glimpse — always within the first seven feed items */}
@@ -9519,56 +9528,17 @@ export default function Feed() {
                 <TribeFeedCard />
               )}
 
-              {/* DNA Clash card — rotates every 2 days, always from prediction_pools (type='clash'). */}
-              {/* NEVER use hardcoded matchups here — all ratings must come from real media_ratings data in the DB. */}
-              {(selectedFilter === 'All' || selectedFilter === 'all') && !selectedCategory && clashPools.length > 0 && (() => {
-                const dayIndex = Math.floor(Date.now() / 86400000);
-                const pool = clashPools[Math.floor(dayIndex / 2) % clashPools.length];
-                const opts: any[] = Array.isArray(pool.options) ? pool.options : [];
-                if (opts.length < 2) return null;
-                const [o1, o2] = opts;
-                const u1 = {
-                  displayName: o1.displayName || o1.label,
-                  username: o1.username || o1.label,
-                  userId: o1.userId || o1.user_id || '',
-                  dnaLabel: o1.dnaLabel || o1.archetype || '',
-                  rating: o1.rating || 0,
-                  initials: o1.initials || (o1.displayName || o1.label || '').slice(0, 2).toUpperCase(),
-                  color: o1.color || '#a855f7',
-                  votes: 0,
-                };
-                const u2 = {
-                  displayName: o2.displayName || o2.label,
-                  username: o2.username || o2.label,
-                  userId: o2.userId || o2.user_id || '',
-                  dnaLabel: o2.dnaLabel || o2.archetype || '',
-                  rating: o2.rating || 0,
-                  initials: o2.initials || (o2.displayName || o2.label || '').slice(0, 2).toUpperCase(),
-                  color: o2.color || '#3b82f6',
-                  votes: 0,
-                };
-                return (
-                  <DnaClashFeedCard
-                    key={`clash-${pool.id}`}
-                    poolId={pool.id}
-                    user1={u1}
-                    user2={u2}
-                    mediaTitle={pool.media_title || ''}
-                    mediaType={pool.media_type || ''}
-                    externalId={pool.media_external_id || ''}
-                    externalSource={pool.media_external_source || ''}
-                    posterUrl={o1.posterUrl || o2.posterUrl || undefined}
-                    currentUserId={effectiveUserId || undefined}
-                    session={session}
-                    onOptOut={() => {}}
-                  />
-                );
-              })()}
-
-              {/* UGC slot 7 — between Movies trivia and TV Polls */}
+              {/* UGC slot 7 — fourth chatter post row */}
               {renderPostBatchByIndex(7)}
 
-              {/* UGC slot 8 — after TV Polls */}
+              {/* Ranks carousel #1 — after next 2 chatter post rows */}
+              {isUnfilteredNowFeed && (
+                <div className="mb-4" data-testid="chatter-ranks-carousel-0">
+                  <RanksCarousel offset={0} />
+                </div>
+              )}
+
+              {/* UGC slot 8 — fifth chatter post row */}
               {renderPostBatchByIndex(8)}
 
               {/* Sprinkled single-conversation card #1 */}
@@ -9586,30 +9556,51 @@ export default function Feed() {
                 <ChallengePoolsFeedBanner />
               )} */}
 
-              {/* UGC slot 9 — after TV trivia round 1 */}
+              {/* UGC slot 9 — sixth chatter post row */}
               {renderPostBatchByIndex(9)}
 
+              {/* Polls carousel #2 — after next 2 chatter post rows */}
+              {isUnfilteredNowFeed && (
+                <div className="mb-4" data-testid="chatter-polls-carousel-1">
+                  <PollsCarousel category="TV" />
+                </div>
+              )}
+
               {/* — BLOCK 2 — */}
-              {/* UGC slot 10 — after Movies Polls */}
+              {/* UGC slot 10 — seventh chatter post row */}
               {renderPostBatchByIndex(10)}
 
-              {/* UGC slot 11 — after Books trivia */}
+              {/* UGC slot 11 — eighth chatter post row */}
               {renderPostBatchByIndex(11)}
+
+              {/* Ranks carousel #2 — after next 2 chatter post rows */}
+              {isUnfilteredNowFeed && (
+                <div className="mb-4" data-testid="chatter-ranks-carousel-1">
+                  <RanksCarousel offset={1} />
+                </div>
+              )}
 
               {/* Consumption activity #1 */}
               {(selectedFilter === 'All' || selectedFilter === 'all') && !selectedCategory && consumptionActivity.length > 1 && (
                 renderConsumptionActivityCard(consumptionActivity[1], 1)
               )}
 
-              {/* UGC slot 12 — after Music trivia */}
+              {/* UGC slot 12 — ninth chatter post row */}
               {renderPostBatchByIndex(12)}
 
               {/* — Rating carousel #1 — */}
               {renderRatingCarousel(1)}
 
               {/* — BLOCK 3 — */}
-              {/* Play slot #2 */}
+              {/* Play slot #2 — tenth chatter post row */}
               {renderPostBatchByIndex(2)}
+
+              {/* Polls carousel #3 — after next 2 chatter post rows */}
+              {isUnfilteredNowFeed && (
+                <div className="mb-4" data-testid="chatter-polls-carousel-2">
+                  <PollsCarousel category="Books" />
+                </div>
+              )}
 
               {/* Consumption activity #2 + Points Glimpse */}
               {(selectedFilter === 'All' || selectedFilter === 'all') && !selectedCategory && consumptionActivity.length > 2 && (
@@ -9619,7 +9610,7 @@ export default function Feed() {
                 <PointsGlimpse />
               )}
 
-              {/* UGC slot 13 — after Movies trivia round 2 */}
+              {/* UGC slot 13 — eleventh chatter post row */}
               {renderPostBatchByIndex(13)}
 
               {/* Sprinkled single-conversation card #2 */}
@@ -9630,25 +9621,39 @@ export default function Feed() {
                 <FollowCreatorsCard />
               )}
 
-              {/* UGC slot 14 — after TV trivia round 2 */}
+              {/* UGC slot 14 — twelfth chatter post row */}
               {renderPostBatchByIndex(14)}
+
+              {/* Ranks carousel #3 — after next 2 chatter post rows */}
+              {isUnfilteredNowFeed && (
+                <div className="mb-4" data-testid="chatter-ranks-carousel-2">
+                  <RanksCarousel offset={2} />
+                </div>
+              )}
 
               {/* — Rating carousel #2 — */}
               {renderRatingCarousel(2)}
 
               {/* — BLOCK 4 — */}
-              {/* UGC slot 15 — after Podcasts trivia */}
+              {/* UGC slot 15 — thirteenth chatter post row */}
               {renderPostBatchByIndex(15)}
 
-              {/* Play slot #3 */}
+              {/* Play slot #3 — fourteenth chatter post row */}
               {renderPostBatchByIndex(3)}
+
+              {/* Polls carousel #4 — after next 2 chatter post rows */}
+              {isUnfilteredNowFeed && (
+                <div className="mb-4" data-testid="chatter-polls-carousel-3">
+                  <PollsCarousel category="Music" />
+                </div>
+              )}
 
               {/* Consumption activity #3 */}
               {(selectedFilter === 'All' || selectedFilter === 'all') && !selectedCategory && consumptionActivity.length > 3 && (
                 renderConsumptionActivityCard(consumptionActivity[3], 3)
               )}
 
-              {/* UGC slot 16 — after Games trivia */}
+              {/* UGC slot 16 — fifteenth chatter post row */}
               {renderPostBatchByIndex(16)}
 
               {/* Sprinkled single-conversation card #3 */}
@@ -9663,14 +9668,28 @@ export default function Feed() {
               {renderRatingCarousel(3)}
 
               {/* — BLOCK 5 — */}
-              {/* Play slot #4 */}
+              {/* Play slot #4 — sixteenth chatter post row */}
               {renderPostBatchByIndex(4)}
 
-              {/* UGC slot 17 — after Books trivia round 2 */}
+              {/* Polls carousel #5 — after next 2 chatter post rows */}
+              {isUnfilteredNowFeed && (
+                <div className="mb-4" data-testid="chatter-polls-carousel-4">
+                  <PollsCarousel category="Podcasts" />
+                </div>
+              )}
+
+              {/* UGC slot 17 — seventeenth chatter post row */}
               {renderPostBatchByIndex(17)}
 
-              {/* UGC slot 18 — after Music trivia round 2 */}
+              {/* UGC slot 18 — eighteenth chatter post row */}
               {renderPostBatchByIndex(18)}
+
+              {/* Polls carousel #6 — after next 2 chatter post rows */}
+              {isUnfilteredNowFeed && (
+                <div className="mb-4" data-testid="chatter-polls-carousel-5">
+                  <PollsCarousel category="Other" />
+                </div>
+              )}
 
               {/* Play slot #5 */}
               {renderPostBatchByIndex(5)}
