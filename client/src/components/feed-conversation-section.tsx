@@ -461,7 +461,8 @@ export function FeedConversationSection({
               Comments
             </div>
           )}
-          <div className={pilotUniversal ? "pl-3.5" : undefined}>
+          {visibleEntries.length > 0 && (
+          <div className={pilotUniversal ? "ml-2 mb-2 border-l border-violet-200 pl-3" : undefined}>
             {visibleEntries.map((entry) => (
               <EntryRow
                 key={entry.id}
@@ -478,13 +479,14 @@ export function FeedConversationSection({
               />
             ))}
           </div>
+          )}
           {totalRemaining > 0 && !expanded && (
             <button
               type="button"
               data-guest-allowed
               onClick={onExpand}
               aria-label={`View ${totalRemaining} more ${totalRemaining === 1 ? "reply" : moreLabel}`}
-              className={`mb-2 inline-flex min-h-9 items-center gap-1 pl-[3px] pr-2 text-[14px] font-semibold tracking-[-0.01em] text-[#8047d4] transition-colors hover:text-[#6530b4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a979d2] sm:text-[15px] ${pilotUniversal ? "ml-3.5" : ""}`}
+              className={`mb-2 inline-flex min-h-9 items-center gap-1 pl-[3px] pr-2 text-[14px] font-semibold tracking-[-0.01em] text-[#8047d4] transition-colors hover:text-[#6530b4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a979d2] sm:text-[15px] ${pilotUniversal ? "ml-5" : ""}`}
             >
               View {totalRemaining} more {totalRemaining === 1 ? "reply" : moreLabel}
               <ChevronRight size={20} strokeWidth={2.5} className="ml-1" />

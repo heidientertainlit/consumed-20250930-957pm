@@ -90,7 +90,8 @@ export function MediaTakesHeading({ count }: { count: number }) {
       <h2
         id="media-takes-heading"
         data-testid="media-takes-heading"
-        className="text-[17px] font-bold leading-tight tracking-[-0.035em] text-[#171925] sm:text-[18px]"
+        className="font-sans text-[19px] font-semibold leading-[1.12] tracking-[-0.045em] text-[#201c29]"
+        style={{ fontFamily: "Poppins, sans-serif" }}
       >
         What people are saying
       </h2>
@@ -163,7 +164,7 @@ export function MediaTakeInput({
   return (
     <div
       data-testid="media-take-input"
-      className="w-full rounded-full border border-[#e8e6eb] bg-white p-1.5 shadow-[0_2px_9px_rgba(38,31,52,0.055)] transition-colors focus-within:border-[#c9b8ef] focus-within:ring-2 focus-within:ring-[#7040dc]/10"
+      className="w-full rounded-full border border-[#e6e1ee] bg-[#f9f8fb] p-1.5 transition-colors focus-within:border-[#c9b8ef] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#7040dc]/10"
     >
       {!canPost ? (
         <button

@@ -1645,7 +1645,7 @@ export default function MediaDetail() {
     }
     // YouTube-style: byline on top, take as body, actions row underneath.
     return (
-      <article key={cardId} className={`py-4 ${isThreadPilot || isUniversalPilot ? "border-b border-[#e9e3e9] py-4" : ""}`} data-testid={`take-card-${post.id}`} data-thread-pilot={isThreadPilot ? "true" : undefined} data-universal-conversation-pilot={isUniversalPilot ? "true" : undefined}>
+      <article key={cardId} className={`py-4 ${isThreadPilot || isUniversalPilot ? "border-b border-[#efeaf2] last:border-b-0 py-4" : ""}`} data-testid={`take-card-${post.id}`} data-thread-pilot={isThreadPilot ? "true" : undefined} data-universal-conversation-pilot={isUniversalPilot ? "true" : undefined}>
         <div className="flex items-center gap-2 min-w-0">
           <div className={`${isThreadPilot ? "h-10 w-10 text-sm" : isUniversalPilot ? "h-9 w-9 text-xs bg-[#eee7f5] text-[#7950a8] ring-[#e7dfed]" : "h-8 w-8 text-xs"} flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-violet-100 font-semibold text-violet-700 ring-1 ring-violet-100`}>
             {avatarUrl ? <img src={avatarUrl} alt="" className="h-full w-full object-cover" /> : initial}
@@ -2365,8 +2365,13 @@ export default function MediaDetail() {
             </div>
           )}
 
-          <div role="tabpanel" id="media-panel-takes" aria-labelledby="media-tab-takes" className={mediaTab !== 'takes' ? 'hidden' : ''}>
-          <section ref={composeSectionRef} className="mb-5 space-y-3.5" aria-labelledby="media-takes-heading">
+          <div
+            role="tabpanel"
+            id="media-panel-takes"
+            aria-labelledby="media-tab-takes"
+            className={mediaTab !== 'takes' ? 'hidden' : 'rounded-[24px] border border-[#efe8f5] bg-white px-4 pt-4 pb-2 shadow-[0_2px_12px_rgba(31,18,54,0.06)]'}
+          >
+          <section ref={composeSectionRef} className="mb-3 space-y-3" aria-labelledby="media-takes-heading">
             <MediaTakesHeading count={mergedTakes.length} />
             {!composerOpen && (
               <MediaTakeInput
@@ -2452,8 +2457,8 @@ export default function MediaDetail() {
               );
             }
             return (
-              <div className="mb-4 -mt-2 pl-2">
-                <div className={isThreadPilot ? "" : "divide-y divide-gray-200/80"}>
+              <div className="mb-1">
+                <div className={isThreadPilot || isUniversalPilot ? "" : "divide-y divide-[#efeaf2]"}>
                   {communityTakes.map((post: any) => renderTakeCard(post, 'trending'))}
                 </div>
               </div>
