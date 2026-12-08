@@ -254,13 +254,29 @@ export function TrendingPollCard({ mode = "trending" }: TrendingPollCardProps) {
     <section
       className={
         isFeatured
-          ? "mb-5 rounded-[24px] border border-white/10 bg-[linear-gradient(135deg,#0d0d16_0%,#171429_55%,#2b1d4a_100%)] px-5 py-5 text-white shadow-[0_8px_24px_rgba(18,12,38,0.18)] sm:px-7 sm:py-6"
-          : "mb-5 rounded-[24px] border border-[#efe8f5] bg-white px-5 py-5 shadow-[0_2px_6px_rgba(26,18,43,0.05)] sm:px-7 sm:py-6"
+          ? "relative mb-5 overflow-hidden rounded-[24px] border border-white/10 bg-[linear-gradient(135deg,#0d0d16_0%,#171429_55%,#2b1d4a_100%)] px-5 py-5 text-white shadow-[0_8px_24px_rgba(18,12,38,0.18)] sm:px-7 sm:py-6"
+          : "relative mb-5 overflow-hidden rounded-[24px] border border-[#efe8f5] bg-white px-5 py-5 shadow-[0_2px_6px_rgba(26,18,43,0.05)] sm:px-7 sm:py-6"
       }
       aria-label={sectionLabel}
       data-testid={isFeatured ? "featured-trending-poll-card" : "trending-poll-card"}
     >
-      <div className="flex items-center justify-between gap-3">
+      {!isFeatured && (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 220 180"
+          fill="none"
+          className="pointer-events-none absolute -right-4 -top-3 h-44 w-56 select-none text-[#7040dc]/[0.09] sm:h-52 sm:w-64"
+        >
+          <path
+            d="M18 156L84 92L122 124L194 40M194 40H136M194 40V98"
+            stroke="currentColor"
+            strokeWidth="22"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      )}
+      <div className="relative z-10 flex items-center justify-between gap-3">
         <p className={`text-[11px] font-semibold uppercase tracking-[0.08em] ${isFeatured ? "text-purple-300" : "text-[#7040dc]"}`}>
           {sectionLabel}
         </p>
@@ -300,7 +316,7 @@ export function TrendingPollCard({ mode = "trending" }: TrendingPollCardProps) {
       </div>
 
       <h2
-        className={`mt-1.5 text-[20px] font-semibold leading-[1.2] tracking-[-0.02em] sm:text-[23px] ${
+        className={`relative z-10 mt-1.5 text-[20px] font-semibold leading-[1.2] tracking-[-0.02em] sm:text-[23px] ${
           isFeatured ? "text-white" : "text-[#1f1633]"
         }`}
         style={{ fontFamily: "Poppins, sans-serif" }}
@@ -309,7 +325,7 @@ export function TrendingPollCard({ mode = "trending" }: TrendingPollCardProps) {
       </h2>
 
       {poll.hasImages ? (
-        <div className={`mt-4 grid ${poll.options.length === 3 ? "grid-cols-3 gap-2.5 sm:gap-3" : "grid-cols-2 gap-3"}`}>
+        <div className={`relative z-10 mt-4 grid ${poll.options.length === 3 ? "grid-cols-3 gap-2.5 sm:gap-3" : "grid-cols-2 gap-3"}`}>
           {poll.options.slice(0, 3).map((opt) => {
             const isPicked = voted?.vote === opt.label;
             const pct = voted?.stats?.[opt.label] ?? 0;
@@ -321,11 +337,11 @@ export function TrendingPollCard({ mode = "trending" }: TrendingPollCardProps) {
                 onClick={() => handleOptionClick(opt.label)}
                 disabled={Boolean(voted) || isSubmitting}
                 data-testid={`trending-poll-option-${opt.label}`}
-                className="group flex flex-col gap-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7040dc] rounded-2xl disabled:cursor-default"
+                className="group flex flex-col gap-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a855f7] rounded-2xl disabled:cursor-default"
               >
                 <div
-                  className={`relative ${isThreeUp ? "aspect-[3/3.8]" : "aspect-[4/3.6]"} w-full overflow-hidden rounded-2xl ${isFeatured ? "bg-white/10" : "bg-[#e6dcf3]"} transition-transform duration-150 ${
-                    !voted ? "group-hover:scale-[1.01] group-active:scale-[0.99]" : ""
+                  className={`relative ${isThreeUp ? "aspect-[3/3.8]" : "aspect-[4/3.6]"} w-full overflow-hidden rounded-2xl ${isFeatured ? "bg-white/10 ring-1 ring-white/15" : "bg-[#e6dcf3]"} transition-transform duration-150 ${
+                    !voted ? "group-hover:scale-[1.015] group-active:scale-[0.985]" : ""
                   } ${isPicked ? `ring-2 ring-[#a855f7] ring-offset-2 ${isFeatured ? "ring-offset-[#171429]" : "ring-offset-white"}` : ""}`}
                 >
                   <img
@@ -335,19 +351,21 @@ export function TrendingPollCard({ mode = "trending" }: TrendingPollCardProps) {
                     loading="lazy"
                   />
                   {voted && (
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/35 to-transparent px-2.5 pb-2 pt-5">
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/40 to-transparent px-2.5 pb-2 pt-5">
                       <span className={`${isThreeUp ? "text-base" : "text-lg"} font-bold text-white tabular-nums`}>{pct}%</span>
                     </div>
                   )}
                 </div>
 
                 <div
-                  className={`relative flex min-h-10 w-full items-center justify-center gap-1 overflow-hidden rounded-xl px-2 py-2 text-center font-semibold shadow-[0_1px_2px_rgba(31,22,51,0.06)] transition-colors ${
+                  className={`relative flex min-h-10 w-full items-center justify-center gap-1 overflow-hidden rounded-full px-2.5 py-2 text-center font-semibold transition-all duration-150 ${
                     isThreeUp ? "text-[11px] leading-tight sm:text-[13px]" : "text-[13px] sm:text-[14px]"
                   } ${
                     isPicked
-                      ? "bg-[#7040dc] text-white"
-                      : "bg-white text-[#1f1633] group-hover:bg-[#faf8fd]"
+                      ? "bg-[linear-gradient(135deg,#7c3aed_0%,#4f46e5_55%,#2563eb_100%)] text-white shadow-[0_6px_18px_rgba(124,58,237,0.45)]"
+                      : isFeatured
+                        ? "border border-white/20 bg-white/[0.11] text-white backdrop-blur-md shadow-[0_4px_12px_rgba(0,0,0,0.22)] group-hover:border-purple-300/60 group-hover:bg-[linear-gradient(135deg,#7c3aed_0%,#4f46e5_55%,#2563eb_100%)]"
+                        : "bg-white text-[#1f1633] shadow-[0_1px_2px_rgba(31,22,51,0.06)] group-hover:bg-[#faf8fd]"
                   }`}
                 >
                   {isPicked && <Check size={13} strokeWidth={2.6} className="shrink-0" />}
@@ -358,7 +376,7 @@ export function TrendingPollCard({ mode = "trending" }: TrendingPollCardProps) {
           })}
         </div>
       ) : (
-        <div className="mt-4 space-y-2">
+        <div className="relative z-10 mt-4 space-y-2">
           {poll.options.map((opt) => {
             const isPicked = voted?.vote === opt.label;
             const pct = voted?.stats?.[opt.label] ?? 0;
@@ -400,7 +418,7 @@ export function TrendingPollCard({ mode = "trending" }: TrendingPollCardProps) {
         </div>
       )}
 
-      <p className={`mt-3.5 text-[12px] font-medium ${isFeatured ? "text-purple-300" : "text-[#7040dc]"}`}>
+      <p className={`relative z-10 mt-3.5 text-[12px] font-medium ${isFeatured ? "text-purple-300" : "text-[#7040dc]"}`}>
         {voted
           ? `Voted · +${poll.pointsReward} pts${voted.total > 1 ? ` · ${voted.total} votes` : ""}`
           : `Cast your vote · +${poll.pointsReward} pts`}
