@@ -5,7 +5,7 @@ import { StarRater } from "@/components/star-rater";
 import { StarRatingControl } from "@/components/star-rating-control";
 import { RatingStar, RatingStars } from "@/components/rating-stars";
 import { formatRating } from "@/lib/rating";
-import { ArrowLeft, ArrowUp, ArrowDown, Share, Star, Bookmark, Calendar, Clock, ExternalLink, Plus, Trash2, ChevronDown, List, Target, MessageCircle, Send, Film, Tv, BookOpen, Music, Mic, Clapperboard, Youtube, Gamepad2, Loader2, TrendingUp, ListPlus, Flame, Lightbulb, Users, Dna, Heart, ThumbsUp, ThumbsDown, Check } from "lucide-react";
+import { ArrowLeft, ArrowUp, ArrowDown, Forward, Share, Star, Bookmark, Calendar, Clock, ExternalLink, Plus, Trash2, ChevronDown, List, Target, MessageCircle, Send, Film, Tv, BookOpen, Music, Mic, Clapperboard, Youtube, Gamepad2, Loader2, TrendingUp, ListPlus, Flame, Lightbulb, Users, Dna, Heart, ThumbsUp, ThumbsDown, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ProgressSheetContent, ProgressSheetBody, ProgressSheetActions } from "@/components/progress-sheet-layout";
@@ -566,7 +566,12 @@ export default function MediaDetail() {
               })()}</span>
               {comment.created_at && <span className={`${isThreadPilot ? "text-[12px]" : "text-[11px]"} text-slate-400`}>{takeTimeAgo(comment.created_at)}</span>}
               <div className="ml-auto flex items-center gap-1">
-                <ReportButton contentType="comment" contentId={String(comment.id)} className={`${isThreadPilot ? "text-slate-500" : "text-gray-200"} hover:text-red-500 [&_svg]:w-3 [&_svg]:h-3`} />
+                <ReportButton
+                  contentType="comment"
+                  contentId={String(comment.id)}
+                  trigger={isUniversalPilot ? "dots" : "flag"}
+                  className={isUniversalPilot ? "" : `${isThreadPilot ? "text-slate-500" : "text-gray-200"} hover:text-red-500 [&_svg]:w-3 [&_svg]:h-3`}
+                />
               </div>
             </div>
             {Number(comment.rating) > 0 && <div className="mt-1 flex items-center gap-1 text-amber-500" aria-label={`Rated ${comment.rating} out of 5`}>
@@ -1675,6 +1680,11 @@ export default function MediaDetail() {
               </span>
             );
           })()}
+          {!post._ratingOnly && isUniversalPilot && (
+            <div className="ml-auto flex shrink-0 items-center">
+              <ReportButton contentType="post" contentId={String(post.id)} trigger="dots" />
+            </div>
+          )}
         </div>
         <button onClick={toggleExpand} className={`block w-full text-left ${isThreadPilot ? "mt-3" : isUniversalPilot ? "mt-2" : "mt-1"}`} data-testid={`take-toggle-${post.id}`}>
           {(() => {
@@ -1716,9 +1726,8 @@ export default function MediaDetail() {
               aria-label="Share"
               data-testid={`take-share-${post.id}`}
             >
-              <Share size={15} strokeWidth={1.75} />
+              <Forward size={17} strokeWidth={1.75} />
             </button>
-            <ReportButton contentType="post" contentId={String(post.id)} className="ml-auto text-[#b5b5bd] hover:text-red-500 [&_svg]:w-3.5 [&_svg]:h-3.5" />
           </div>
         )}
 

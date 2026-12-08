@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Flag, AlertTriangle, X } from 'lucide-react';
+import { Flag, AlertTriangle, MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -9,6 +9,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -21,6 +27,7 @@ interface ReportButtonProps {
   contentId: string;
   className?: string;
   iconOnly?: boolean;
+  trigger?: 'flag' | 'dots';
 }
 
 const REPORT_REASONS = [
@@ -33,7 +40,7 @@ const REPORT_REASONS = [
   { value: 'other', label: 'Other', description: 'Something else' },
 ];
 
-export function ReportButton({ contentType, contentId, className, iconOnly = true }: ReportButtonProps) {
+export function ReportButton({ contentType, contentId, className, iconOnly = true, trigger = 'flag' }: ReportButtonProps) {
   const { session } = useAuth();
   const { toast } = useToast();
   const [isOpen, setIsOpen] = useState(false);
@@ -101,14 +108,44 @@ export function ReportButton({ contentType, contentId, className, iconOnly = tru
 
   return (
     <>
-      <button
-        onClick={() => setIsOpen(true)}
-        className={`text-gray-400 hover:text-red-500 transition-colors ${className}`}
-        title="Report"
-      >
-        <Flag size={16} />
-        {!iconOnly && <span className="ml-1 text-sm">Report</span>}
-      </button>
+      {trigger === 'dots' ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              aria-label="More options"
+              onClick={(event) => event.stopPropagation()}
+              className={`-my-1 flex h-6 w-6 shrink-0 items-center justify-center text-gray-400 transition-colors hover:text-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 ${className || ''}`}
+            >
+              <MoreHorizontal size={16} aria-hidden="true" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="end"
+            sideOffset={5}
+            onClick={(event) => event.stopPropagation()}
+            className="min-w-40 border-[#e8e1eb] bg-white text-[#362c3c]"
+          >
+            <DropdownMenuItem
+              aria-label="Report"
+              onSelect={() => setIsOpen(true)}
+              className="min-h-11 cursor-pointer focus:bg-[#f5eff9] focus:text-[#56217d]"
+            >
+              <Flag size={16} aria-hidden="true" />
+              <span>Report</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : (
+        <button
+          onClick={() => setIsOpen(true)}
+          className={`text-gray-400 hover:text-red-500 transition-colors ${className}`}
+          title="Report"
+        >
+          <Flag size={16} />
+          {!iconOnly && <span className="ml-1 text-sm">Report</span>}
+        </button>
+      )}
 
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogContent className="sm:max-w-md">
