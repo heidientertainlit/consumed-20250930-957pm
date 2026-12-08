@@ -7,7 +7,7 @@ import { useAuth } from '@/lib/auth';
 import { useToast } from '@/hooks/use-toast';
 import { queryClient } from '@/lib/queryClient';
 import { trackEvent } from '@/lib/posthog';
-import { BarChart3, ChevronDown, ChevronUp, Loader2, Plus, X, MessageCircle, Send, Heart, Flag, GripVertical, Check } from 'lucide-react';
+import { BarChart3, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Loader2, Plus, X, MessageCircle, Send, Heart, Flag, GripVertical, Check } from 'lucide-react';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 import { ReportSheet } from '@/components/report-sheet';
 import { formatFeedName } from '@/lib/feed-name';
@@ -502,6 +502,50 @@ export function RanksCarousel({ expanded = false, offset = 0, rankIndex }: Ranks
 
   return (
     <>
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 overflow-hidden relative">
+        {/* Carousel header: matches Cast Your Vote */}
+        <div className="mb-3 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-600">
+              <BarChart3 className="h-4 w-4 text-white" />
+            </div>
+            <p className="text-sm font-semibold text-gray-900">Debate the Rank</p>
+          </div>
+
+          {ranks.length > 1 && (
+            <div className="flex items-center gap-1.5">
+              {currentIndex > 0 && (
+                <button
+                  type="button"
+                  onClick={scrollToPrev}
+                  aria-label="Previous rank"
+                  className="w-6 h-6 rounded-full bg-gray-100 flex items-center justify-center hover:bg-gray-200"
+                >
+                  <ChevronLeft className="w-4 h-4 text-gray-600" />
+                </button>
+              )}
+              <span className="text-xs text-gray-400 font-medium tabular-nums">
+                {currentIndex + 1}/{ranks.length}
+              </span>
+              {currentIndex < ranks.length - 1 && (
+                <button
+                  type="button"
+                  onClick={scrollToNext}
+                  aria-label="Next rank"
+                  className="w-6 h-6 rounded-full bg-gray-100 flex items-center justify-center hover:bg-gray-200"
+                >
+                  <ChevronRight className="w-4 h-4 text-gray-600" />
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div
+          ref={scrollRef}
+          onScroll={handleScroll}
+          className="flex gap-3 overflow-x-auto scrollbar-hide snap-x snap-mandatory -mx-1 px-1"
+        >
       {ranks.map((rank) => {
         const isVotingExpanded = expandedVoting[rank.id];
         const isExpanded = expandedRanks[rank.id];
@@ -511,21 +555,14 @@ export function RanksCarousel({ expanded = false, offset = 0, rankIndex }: Ranks
         const hiddenCount = currentItems.length - previewItems.length;
 
         return (
-          <div key={rank.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden mb-4">
-            {/* Header: matches the Cast Your Vote card hierarchy */}
-            <div className="px-4 pt-4">
-              <div className="mb-3 flex items-center gap-2">
-                <div className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-600">
-                  <BarChart3 className="h-4 w-4 text-white" />
-                </div>
-                <p className="text-sm font-semibold text-gray-900">Debate the Rank</p>
-              </div>
+          <div key={rank.id} className="flex-shrink-0 w-full snap-center">
+            <div>
               <h3 className="mb-1 text-[18px] font-semibold leading-snug text-gray-900">{rank.title}</h3>
               <p className="mb-3 text-[11px] font-medium text-gray-400">By {rank.creatorName}</p>
             </div>
 
               {/* ── DRAG & RANK VIEW ── always visible */}
-              <div className="px-4 mb-2">
+              <div className="mb-2">
                 <div className="flex items-center gap-1.5 text-[11px] text-emerald-700 bg-emerald-50 rounded-lg px-2.5 py-1.5 mb-3">
                   <GripVertical size={11} />
                   Drag to reorder — saves automatically
@@ -599,7 +636,7 @@ export function RanksCarousel({ expanded = false, offset = 0, rankIndex }: Ranks
               </div>
 
               {/* Always-visible footer: like + debate + rank pill */}
-              <div className="px-4 py-2.5 border-t border-gray-100 flex items-center gap-4">
+              <div className="pt-2.5 border-t border-gray-100 flex items-center gap-4">
                 {(() => {
                   const socialPostId = rankToSocialPost.current[rank.id];
                   const isLiked = socialPostId ? likedPosts.has(socialPostId) : false;
@@ -700,6 +737,8 @@ export function RanksCarousel({ expanded = false, offset = 0, rankIndex }: Ranks
             </div>
           );
         })}
+        </div>
+      </div>
       <ReportSheet
         isOpen={!!reportCommentTarget}
         onClose={() => setReportCommentTarget(null)}
