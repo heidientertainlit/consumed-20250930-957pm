@@ -75,7 +75,7 @@ function RatingStars({ rating }: { rating: number }) {
 
 function Avatar({ entry }: { entry: FeedConversationEntry }) {
   return (
-    <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#eee7f5] text-[13px] font-semibold text-[#7950a8] ring-1 ring-[#e7dfed]">
+    <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-violet-100 text-[10px] font-semibold text-violet-700 ring-2 ring-white">
       {entry.avatar ? (
         <img src={entry.avatar} alt="" className="h-full w-full object-cover" />
       ) : (
@@ -120,13 +120,13 @@ function EntryRow({
   const hasBodyText = Boolean(entry.content?.trim());
 
   const row = (
-    <div className={nested && depth < 3 ? "ml-3 border-l-2 border-violet-200/80 pl-2.5 sm:ml-5 sm:pl-3" : ""}>
-      <div className={`group flex min-w-0 gap-2.5 py-2.5 sm:gap-3 ${hasBodyText ? "items-start" : "items-center"}`}>
+    <div className={nested && depth < 3 ? "ml-3 border-l border-violet-200 pl-3" : ""}>
+      <div className={`group flex min-w-0 gap-2.5 py-1.5 ${hasBodyText ? "items-start" : "items-center"}`}>
         <Avatar entry={entry} />
-        <div className={`min-w-0 flex-1 ${hasBodyText ? "pt-[1px]" : ""}`}>
-          <div className="flex min-w-0 items-start justify-between gap-2">
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="max-w-full truncate text-[14px] font-bold leading-5 text-[#1f1c2c]">
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-center justify-between gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span className="max-w-full truncate text-[12px] font-semibold leading-4 text-slate-800">
               {entry.isOwnRating ? "You" : entry.name}
             </span>
             {entry.rating !== undefined && entry.rating > 0 && <RatingStars rating={entry.rating} />}
@@ -138,9 +138,9 @@ function EntryRow({
                     type="button"
                     onClick={(event) => event.stopPropagation()}
                     aria-label={`Options for ${isOwn ? "your" : entry.name + "'s"} ${contentLabel}`}
-                    className="-mt-1.5 -mr-1 inline-flex h-8 w-8 shrink-0 items-center justify-center text-[#b5b5bd] hover:text-[#78658b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a979d2]"
+                    className="-my-1 -mr-1 inline-flex h-6 w-6 shrink-0 items-center justify-center text-gray-400 hover:text-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a979d2]"
                   >
-                    <MoreHorizontal size={18} strokeWidth={1.8} aria-hidden="true" />
+                    <MoreHorizontal size={15} strokeWidth={1.8} aria-hidden="true" />
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" onClick={(event) => event.stopPropagation()}>
@@ -172,11 +172,11 @@ function EntryRow({
               contentId={entry.postId || entry.id}
               text={entry.kind === "rating" ? `“${entry.content}”` : entry.content}
               containsSpoilers={entry.containsSpoilers}
-              className="mt-0.5 whitespace-pre-wrap break-words text-[14px] leading-[1.45] text-[#45414e]"
+              className="mt-1 whitespace-pre-wrap break-words text-[14px] leading-relaxed text-slate-800"
             />
           )}
           {hasReactionTarget && (
-          <div className="mt-0.5 flex flex-wrap items-center gap-3" aria-label="Comment actions">
+          <div className="mt-1 flex flex-wrap items-center gap-3" aria-label="Comment actions">
             {(() => {
               const selected = entry.currentUserVote === "up";
               const count = entry.upVoteCount ?? 0;
@@ -187,7 +187,7 @@ function EntryRow({
                   onClick={() => onVote(entry, "up")}
                   aria-label={`${selected ? "Remove like" : "Like"} ${isOwn ? "on your" : "on " + entry.name + "'s"} ${contentLabel}`}
                   aria-pressed={selected}
-                  className={`inline-flex min-h-6 items-center justify-start gap-1 rounded-full py-0.5 text-[11px] tabular-nums text-[#89909D] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a979d2] ${
+                  className={`inline-flex min-h-6 items-center justify-start gap-1 rounded-full py-0.5 text-[11px] tabular-nums text-slate-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a979d2] ${
                     canVote ? "hover:text-rose-500" : "cursor-not-allowed opacity-70"
                   }`}
                 >
@@ -201,7 +201,7 @@ function EntryRow({
               onClick={() => onReply(entry)}
               aria-label={`Reply to ${isOwn ? "your" : entry.name + "'s"} ${contentLabel}`}
               title="Reply"
-              className="inline-flex min-h-6 items-center justify-start py-0.5 text-[12px] font-normal text-gray-500 hover:text-[#813be2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a979d2]"
+              className="inline-flex min-h-6 items-center justify-start py-0.5 text-[11px] font-semibold text-slate-500 hover:text-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a979d2]"
             >
               Reply
             </button>
@@ -462,7 +462,7 @@ export function FeedConversationSection({
             </div>
           )}
           {visibleEntries.length > 0 && (
-          <div className={pilotUniversal ? "ml-2 mb-2 border-l border-violet-200 pl-3" : undefined}>
+          <div className={pilotUniversal ? "-mt-1 ml-2 mb-2.5 space-y-1 border-l border-violet-200 pl-3" : undefined}>
             {visibleEntries.map((entry) => (
               <EntryRow
                 key={entry.id}

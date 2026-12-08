@@ -1,4 +1,4 @@
-import { ThumbsDown, ThumbsUp } from "lucide-react";
+import { Heart, ThumbsDown, ThumbsUp } from "lucide-react";
 
 /**
  * Finds one restrained opening sentence without changing any source characters.
@@ -165,14 +165,32 @@ export function CommentVoteActions({
   vote,
   onVote,
   disabled = false,
+  variant = "thumbs",
 }: {
   comment: any;
   vote: "up" | "down" | null;
   onVote: (direction: "up" | "down") => void;
   disabled?: boolean;
+  variant?: "thumbs" | "heart";
 }) {
   const upCount = Number(comment.upVoteCount ?? comment.up_votes ?? comment.likes_count) || 0;
   const downCount = Number(comment.downVoteCount ?? comment.down_votes) || 0;
+  if (variant === "heart") {
+    return (
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => onVote("up")}
+        aria-label={vote === "up" ? "Remove like on reply" : "Like reply"}
+        aria-pressed={vote === "up"}
+        data-testid={`comment-vote-up-${comment.id}`}
+        className={`inline-flex min-h-6 items-center gap-1 rounded-full py-0.5 text-[11px] tabular-nums transition-colors disabled:cursor-wait disabled:opacity-60 ${vote === "up" ? "text-rose-500" : "text-slate-400 hover:text-rose-500"}`}
+      >
+        <Heart size={13} strokeWidth={1.75} className={vote === "up" ? "fill-rose-500 text-rose-500" : ""} />
+        {upCount > 0 && <span>{upCount}</span>}
+      </button>
+    );
+  }
   return (
     <div className="flex items-center gap-1.5">
       <button type="button" disabled={disabled} onClick={() => onVote("up")} aria-label="Thumbs up on reply" aria-pressed={vote === "up"} data-testid={`comment-vote-up-${comment.id}`} className={`inline-flex items-center gap-1 rounded-full px-2 py-1 transition-colors disabled:cursor-wait disabled:opacity-60 ${vote === "up" ? "bg-violet-100 text-violet-700" : "text-slate-400 hover:bg-slate-100 hover:text-slate-700"}`}>

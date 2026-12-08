@@ -591,6 +591,7 @@ export default function MediaDetail() {
                 comment={comment}
                 vote={resolvedVote}
                 disabled={pendingCommentVotes.has(commentId)}
+                variant={isUniversalPilot ? "heart" : "thumbs"}
                 onVote={(direction) => { void handleCommentVote(comment, postId, direction); }}
               />
               <button
