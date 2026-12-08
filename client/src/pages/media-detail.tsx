@@ -1934,8 +1934,19 @@ export default function MediaDetail() {
                 );
                 if (mediaItem.google_books_rating) bits.push(
                   <span key="b" className="flex items-center gap-1.5">
-                    <span className="font-semibold text-white">{Number(mediaItem.google_books_rating).toFixed(1)}</span>
-                    <span className="text-gray-400">Books</span>
+                    <Star className="w-3.5 h-3.5 text-yellow-400 fill-current" />
+                    <span className="text-gray-400">Rating</span>
+                    <span className="font-semibold text-white">{formatRating(Number(mediaItem.google_books_rating))}</span>
+                  </span>
+                );
+                const ownHeroRating = Number(userRating?.rating || userReview?.rating) || 0;
+                if (session && ownHeroRating > 0) bits.push(
+                  <span key="u" className="flex items-center gap-1.5" data-testid="media-hero-user-rating">
+                    <span className="text-gray-400">Your rating</span>
+                    <span className="inline-flex items-center gap-1 font-semibold text-violet-200">
+                      <Star className="w-3.5 h-3.5 text-amber-400 fill-current" />
+                      <span>{formatRating(ownHeroRating)}</span>
+                    </span>
                   </span>
                 );
                 return bits.length > 0 ? (
@@ -2039,7 +2050,7 @@ export default function MediaDetail() {
                   >
                     <Star size={14} className="shrink-0 text-violet-200/80" />
                     {Number(userRating?.rating || userReview?.rating) > 0
-                      ? <>Your rating <span className="text-violet-200">{formatRating(Number(userRating?.rating || userReview?.rating))}</span><span className="text-violet-200">· Edit</span></>
+                      ? "Edit rating"
                       : "Rate this title"}
                   </button>
                   <button
