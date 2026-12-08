@@ -4956,9 +4956,12 @@ export default function UserProfile() {
                             <span>{item.listNames?.join(" · ")}</span>
                           </div>
                           {hasRating && (
-                            <div className="mt-1 flex items-center gap-1 text-xs font-medium text-amber-600">
-                              <Star size={12} fill="currentColor" className="text-amber-500" />
-                              <span>{formatRating(Number(item.user_rating))}</span>
+                            <div className="mt-1 flex items-center gap-1 text-xs">
+                              <span className="text-gray-500">{isOwnProfile ? "You rated" : "Rated"}</span>
+                              <span className="inline-flex items-center gap-1 font-medium text-amber-600">
+                                <Star size={12} fill="currentColor" className="text-amber-500" />
+                                <span>{formatRating(Number(item.user_rating))}</span>
+                              </span>
                             </div>
                           )}
                           <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-gray-400">
