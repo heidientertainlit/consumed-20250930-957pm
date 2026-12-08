@@ -8,14 +8,14 @@ import {
   Tv, Film, BookOpen, Music, Mic, Youtube,
   Flame, Eye, BarChart3,
   Clock, Play, Check, Ban, Heart,
-  Upload, ArrowLeft, Dna,
+  Upload, ArrowLeft, Dna, ChevronDown,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { supabase } from "@/lib/supabase";
 import { trackEvent } from "@/lib/posthog";
-import ImportHistory, { ImportReceipt, receiptFromResponse } from "@/components/import-history";
+import { ImportReceiptCard, ImportReceipt, receiptFromResponse } from "@/components/import-history";
 import { getBookVolumeLabel } from "@/lib/book-volume";
 import { buildQuickTrackThoughtPostPayload } from "@/lib/quick-track-post";
 import { getQuickTrackPosition } from "@/lib/quick-track-position";
@@ -130,6 +130,7 @@ export function QuickTrackSheet({ isOpen, onClose, initialStep = "search", initi
   const [isImporting, setIsImporting] = useState(false);
   const [importResult, setImportResult] = useState<{ imported: number; skipped: number; failed: number; receipt?: ImportReceipt } | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
+  const [showImportInstructions, setShowImportInstructions] = useState(false);
   const importFileRef = useRef<HTMLInputElement>(null);
   const importReqId = useRef(0);
 
@@ -157,7 +158,7 @@ export function QuickTrackSheet({ isOpen, onClose, initialStep = "search", initi
     setSelectedSeason(null); setSelectedEpisode(null);
     setIsSaving(false);
     importReqId.current++; // invalidate any in-flight import result
-    setIsImporting(false); setImportResult(null); setImportError(null);
+    setIsImporting(false); setImportResult(null); setImportError(null); setShowImportInstructions(false);
     setComposerMode("rate");
     setRating(0); setTakeText("");
     setContainsSpoilers(false);
@@ -647,7 +648,11 @@ export function QuickTrackSheet({ isOpen, onClose, initialStep = "search", initi
                       formatting quirk in the export. Email Heidi (the builder of Consumed) if you'd like her to add them for you.
                     </p>
                   )}
-                   <ImportHistory receipt={importResult.receipt} limit={3} />
+                  {importResult.receipt && (
+                    <div className="text-left">
+                      <ImportReceiptCard receipt={importResult.receipt} />
+                    </div>
+                  )}
                   <button
                     onClick={handleClose}
                     className="bg-purple-600 hover:bg-purple-700 text-white text-sm font-bold px-6 py-2.5 rounded-full transition-colors"
@@ -694,13 +699,29 @@ export function QuickTrackSheet({ isOpen, onClose, initialStep = "search", initi
                     <p className="text-sm text-red-600 text-center">{importError}</p>
                   )}
 
-                  <div className="text-xs text-gray-400 space-y-1.5 pt-1">
-                    <p><span className="font-semibold text-gray-500">Goodreads:</span> on a computer, go to My Books → Import and export → Export Library (the export tool doesn't show up on phones)</p>
-                    <p><span className="font-semibold text-gray-500">Letterboxd:</span> Settings → Data → Export Your Data</p>
-                     <p><span className="font-semibold text-gray-500">Netflix:</span> Account → Security & Privacy → Access personal information → Download.</p>
-                    <p className="pt-1">Heidi can import any export you have — email <a href="mailto:support@consumedapp.com" className="text-purple-600 underline">support@consumedapp.com</a></p>
+                  <div className="rounded-xl border border-gray-100 bg-gray-50/70">
+                    <button
+                      type="button"
+                      onClick={() => setShowImportInstructions((prev) => !prev)}
+                      aria-expanded={showImportInstructions}
+                      className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs font-semibold text-gray-700 hover:text-gray-900 transition-colors"
+                      data-testid="quick-track-import-instructions-toggle"
+                    >
+                      <span>How to get your export file</span>
+                      <ChevronDown
+                        size={15}
+                        className={`text-gray-400 transition-transform duration-150 ${showImportInstructions ? "rotate-180" : ""}`}
+                      />
+                    </button>
+                    {showImportInstructions && (
+                      <div className="px-3.5 pb-3 pt-0.5 text-xs text-gray-500 space-y-2 border-t border-gray-100">
+                        <p className="pt-2"><span className="font-semibold text-gray-700">Goodreads:</span> on a computer, go to My Books → Import and export → Export Library (the export tool doesn't show up on phones)</p>
+                        <p><span className="font-semibold text-gray-700">Letterboxd:</span> Settings → Data → Export Your Data</p>
+                        <p><span className="font-semibold text-gray-700">Netflix:</span> Account → Security &amp; Privacy → Access personal information → Download.</p>
+                        <p className="pt-1">Heidi can import any export you have — email <a href="mailto:support@consumedapp.com" className="text-purple-600 underline">support@consumedapp.com</a></p>
+                      </div>
+                    )}
                   </div>
-                   <ImportHistory limit={3} />
                 </>
               )}
             </div>
