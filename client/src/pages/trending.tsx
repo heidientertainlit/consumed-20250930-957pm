@@ -5,6 +5,9 @@ import { Loader2 } from "lucide-react";
 import Navigation from "@/components/navigation";
 import { TopTrendingCarousel } from "@/components/top-trending-carousel";
 import { TrendingChatter } from "@/components/trending-chatter";
+import { TrendingPollCard } from "@/components/trending-poll-card";
+import { TrendingTribesSection } from "@/components/trending-tribes-section";
+import { TrendingCreatorsSection } from "@/components/trending-creators-section";
 import { QuickAddListSheet } from "@/components/quick-add-list-sheet";
 import { useAuth } from "@/lib/auth";
 import { useTrendingChatter } from "@/hooks/use-trending-chatter";
@@ -84,7 +87,7 @@ export default function TrendingPage() {
     },
   });
 
-  const trendingChatter = useTrendingChatter(feedPosts, EMPTY_DISMISSED, !feedError && !feedLoading, 6);
+  const trendingChatter = useTrendingChatter(feedPosts, EMPTY_DISMISSED, !feedError && !feedLoading, 4);
   const quickAddPayload = useMemo(() => quickAddMedia, [quickAddMedia]);
 
   return (
@@ -124,10 +127,19 @@ export default function TrendingPage() {
           <TrendingChatter
             title="Trending Chatter"
             items={trendingChatter}
-            limit={6}
+            limit={4}
             onOpen={(_id, item) => setLocation(trendingChatterDestination(item))}
           />
         )}
+
+        {/* Trending Poll (supports visual 2-photo matchups via prediction_pools play_context='trending') */}
+        <TrendingPollCard />
+
+        {/* Trending Tribes */}
+        <TrendingTribesSection />
+
+        {/* Trending Creators */}
+        <TrendingCreatorsSection />
       </main>
 
       <QuickAddListSheet

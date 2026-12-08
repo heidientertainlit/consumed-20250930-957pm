@@ -1,0 +1,356 @@
+import { useEffect, useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useLocation } from "wouter";
+import { Check, ChevronLeft, ChevronRight } from "lucide-react";
+import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/lib/auth";
+import { incrementActivityCount } from "@/components/dna-survey-nudge";
+import { trackEvent } from "@/lib/posthog";
+
+export interface TrendingPollOption {
+  label: string;
+  image_url?: string | null;
+}
+
+interface TrendingPoll {
+  id: string;
+  title: string;
+  options: TrendingPollOption[];
+  pointsReward: number;
+  hasImages: boolean;
+}
+
+function normalizeOptions(raw: unknown): TrendingPollOption[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((entry): TrendingPollOption | null => {
+      if (typeof entry === "string" && entry.trim()) {
+        return { label: entry.trim() };
+      }
+      if (entry && typeof entry === "object") {
+        const obj = entry as Record<string, unknown>;
+        const label = String(obj.label ?? obj.text ?? obj.title ?? obj.name ?? "").trim();
+        const imageUrl = typeof obj.image_url === "string"
+          ? obj.image_url.trim()
+          : typeof obj.imageUrl === "string"
+            ? obj.imageUrl.trim()
+            : typeof obj.image === "string"
+              ? obj.image.trim()
+              : "";
+        if (!label) return null;
+        return { label, image_url: imageUrl || null };
+      }
+      return null;
+    })
+    .filter((opt): opt is TrendingPollOption => Boolean(opt));
+}
+
+export function TrendingPollCard() {
+  const { user, session } = useAuth();
+  const [, setLocation] = useLocation();
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [votedMap, setVotedMap] = useState<
+    Record<string, { vote: string; stats: Record<string, number>; total: number }>
+  >({});
+
+  const { data: polls = [], isLoading } = useQuery<TrendingPoll[]>({
+    queryKey: ["trending-page-polls"],
+    staleTime: 60_000,
+    queryFn: async () => {
+      const now = new Date().toISOString();
+
+      // 1. Curated trending polls first (play_context = 'trending' or category = 'trending')
+      const { data: curated } = await supabase
+        .from("prediction_pools")
+        .select("id, title, options, points_reward, created_at, participants")
+        .eq("type", "vote")
+        .eq("status", "open")
+        .or("play_context.eq.trending,category.eq.trending")
+        .or(`publish_at.is.null,publish_at.lte.${now}`)
+        .order("created_at", { ascending: false })
+        .limit(8);
+
+      let rows = curated || [];
+
+      // 2. Fallback to most-active open non-media/non-room polls so section is never empty
+      if (rows.length === 0) {
+        const { data: fallback } = await supabase
+          .from("prediction_pools")
+          .select("id, title, options, points_reward, created_at, participants")
+          .eq("type", "vote")
+          .eq("status", "open")
+          .is("media_external_id", null)
+          .is("partner_tag", null)
+          .or(`publish_at.is.null,publish_at.lte.${now}`)
+          .order("participants", { ascending: false, nullsFirst: false })
+          .order("created_at", { ascending: false })
+          .limit(5);
+        rows = fallback || [];
+      }
+
+      return rows
+        .map((pool: any) => {
+          const options = normalizeOptions(pool.options);
+          const hasImages = options.length >= 2 && options.every((opt) => Boolean(opt.image_url));
+          return {
+            id: String(pool.id),
+            title: String(pool.title || ""),
+            options,
+            pointsReward: Number(pool.points_reward) || 2,
+            hasImages,
+          };
+        })
+        .filter((p) => p.title && p.options.length >= 2);
+    },
+  });
+
+  // Load existing user votes & percentages for displayed polls
+  useEffect(() => {
+    let cancelled = false;
+    if (!user?.id || polls.length === 0) return;
+
+    (async () => {
+      const poolIds = polls.map((p) => p.id);
+      const { data: myVotes } = await supabase
+        .from("user_predictions")
+        .select("pool_id, prediction")
+        .eq("user_id", user.id)
+        .in("pool_id", poolIds);
+
+      if (cancelled || !myVotes || myVotes.length === 0) return;
+
+      const votedIds = Array.from(new Set(myVotes.map((v) => v.pool_id)));
+      const { data: allVotes } = await supabase
+        .from("user_predictions")
+        .select("pool_id, prediction")
+        .in("pool_id", votedIds);
+
+      if (cancelled) return;
+
+      const byPool: Record<string, string[]> = {};
+      for (const row of allVotes || []) {
+        if (!byPool[row.pool_id]) byPool[row.pool_id] = [];
+        byPool[row.pool_id].push(row.prediction);
+      }
+
+      const next: Record<string, { vote: string; stats: Record<string, number>; total: number }> = {};
+      for (const mine of myVotes) {
+        const poll = polls.find((p) => p.id === mine.pool_id);
+        if (!poll) continue;
+        const votes = byPool[mine.pool_id] || [];
+        const total = votes.length || 1;
+        const stats: Record<string, number> = {};
+        for (const opt of poll.options) {
+          stats[opt.label] = Math.round((votes.filter((v) => v === opt.label).length / total) * 100);
+        }
+        next[mine.pool_id] = { vote: mine.prediction, stats, total: votes.length };
+      }
+
+      setVotedMap((prev) => ({ ...prev, ...next }));
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [polls, user?.id]);
+
+  const voteMutation = useMutation({
+    mutationFn: async ({ poll, optionLabel }: { poll: TrendingPoll; optionLabel: string }) => {
+      if (!user?.id) throw new Error("Not signed in");
+
+      const { data: existing } = await supabase
+        .from("user_predictions")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("pool_id", poll.id)
+        .maybeSingle();
+
+      if (!existing) {
+        const { error } = await supabase.from("user_predictions").insert({
+          user_id: user.id,
+          pool_id: poll.id,
+          prediction: optionLabel,
+          points_earned: poll.pointsReward,
+        });
+        if (error) throw error;
+      }
+
+      const { data: allVotes } = await supabase
+        .from("user_predictions")
+        .select("prediction")
+        .eq("pool_id", poll.id);
+
+      const total = allVotes?.length || 1;
+      const stats: Record<string, number> = {};
+      for (const opt of poll.options) {
+        stats[opt.label] = Math.round(
+          ((allVotes || []).filter((v) => v.prediction === opt.label).length / total) * 100
+        );
+      }
+      return { pollId: poll.id, vote: optionLabel, stats, total: allVotes?.length || 1, points: poll.pointsReward };
+    },
+    onSuccess: (res) => {
+      setVotedMap((prev) => ({
+        ...prev,
+        [res.pollId]: { vote: res.vote, stats: res.stats, total: res.total },
+      }));
+      incrementActivityCount();
+      trackEvent("poll_voted", { poll_id: res.pollId, points_earned: res.points, surface: "trending" });
+    },
+  });
+
+  if (isLoading || polls.length === 0) return null;
+
+  const safeIdx = Math.min(activeIdx, polls.length - 1);
+  const poll = polls[safeIdx];
+  const voted = votedMap[poll.id];
+  const isSubmitting = voteMutation.isPending && voteMutation.variables?.poll.id === poll.id;
+
+  const handleOptionClick = (optionLabel: string) => {
+    if (voted || isSubmitting) return;
+    if (!session?.access_token || !user?.id) {
+      setLocation("/login");
+      return;
+    }
+    voteMutation.mutate({ poll, optionLabel });
+  };
+
+  return (
+    <section
+      className="mb-5 rounded-[24px] border border-[#e7dcf6] bg-[#f4eefb] px-5 py-5 shadow-[0_2px_8px_rgba(61,35,105,0.06)] sm:px-7 sm:py-6"
+      aria-label="Trending Poll"
+      data-testid="trending-poll-card"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#7040dc]">
+          Trending Poll
+        </p>
+        {polls.length > 1 && (
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] font-medium tabular-nums text-[#7b679d]">
+              {safeIdx + 1}/{polls.length}
+            </span>
+            <button
+              type="button"
+              aria-label="Previous poll"
+              disabled={safeIdx === 0}
+              onClick={() => setActiveIdx((i) => Math.max(0, i - 1))}
+              className="flex h-6 w-6 items-center justify-center rounded-full bg-white/80 text-[#5b3b96] transition hover:bg-white disabled:opacity-35"
+            >
+              <ChevronLeft size={14} />
+            </button>
+            <button
+              type="button"
+              aria-label="Next poll"
+              disabled={safeIdx === polls.length - 1}
+              onClick={() => setActiveIdx((i) => Math.min(polls.length - 1, i + 1))}
+              className="flex h-6 w-6 items-center justify-center rounded-full bg-white/80 text-[#5b3b96] transition hover:bg-white disabled:opacity-35"
+            >
+              <ChevronRight size={14} />
+            </button>
+          </div>
+        )}
+      </div>
+
+      <h2
+        className="mt-1.5 text-[20px] font-semibold leading-[1.2] tracking-[-0.02em] text-[#1f1633] sm:text-[23px]"
+        style={{ fontFamily: "Poppins, sans-serif" }}
+      >
+        {poll.title}
+      </h2>
+
+      {poll.hasImages ? (
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          {poll.options.slice(0, 2).map((opt) => {
+            const isPicked = voted?.vote === opt.label;
+            const pct = voted?.stats?.[opt.label] ?? 0;
+            return (
+              <button
+                key={opt.label}
+                type="button"
+                onClick={() => handleOptionClick(opt.label)}
+                disabled={Boolean(voted) || isSubmitting}
+                data-testid={`trending-poll-option-${opt.label}`}
+                className="group flex flex-col gap-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7040dc] rounded-2xl disabled:cursor-default"
+              >
+                <div
+                  className={`relative aspect-[4/3.6] w-full overflow-hidden rounded-2xl bg-[#e6dcf3] transition-transform duration-150 ${
+                    !voted ? "group-hover:scale-[1.01] group-active:scale-[0.99]" : ""
+                  } ${isPicked ? "ring-2 ring-[#7040dc] ring-offset-2 ring-offset-[#f4eefb]" : ""}`}
+                >
+                  <img
+                    src={opt.image_url || ""}
+                    alt={opt.label}
+                    className="h-full w-full object-cover object-top"
+                    loading="lazy"
+                  />
+                  {voted && (
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/35 to-transparent px-3 pb-2.5 pt-6">
+                      <span className="text-lg font-bold text-white tabular-nums">{pct}%</span>
+                    </div>
+                  )}
+                </div>
+
+                <div
+                  className={`relative flex min-h-10 w-full items-center justify-center gap-1.5 overflow-hidden rounded-xl px-3 py-2 text-center text-[13px] font-semibold shadow-[0_1px_2px_rgba(31,22,51,0.06)] transition-colors sm:text-[14px] ${
+                    isPicked
+                      ? "bg-[#7040dc] text-white"
+                      : "bg-white text-[#1f1633] group-hover:bg-[#faf8fd]"
+                  }`}
+                >
+                  {isPicked && <Check size={14} strokeWidth={2.6} className="shrink-0" />}
+                  <span className="truncate">{opt.label}</span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="mt-4 space-y-2">
+          {poll.options.map((opt) => {
+            const isPicked = voted?.vote === opt.label;
+            const pct = voted?.stats?.[opt.label] ?? 0;
+            return (
+              <button
+                key={opt.label}
+                type="button"
+                onClick={() => handleOptionClick(opt.label)}
+                disabled={Boolean(voted) || isSubmitting}
+                data-testid={`trending-poll-option-${opt.label}`}
+                className={`relative flex min-h-11 w-full items-center justify-between overflow-hidden rounded-xl border px-3.5 py-2.5 text-left text-[14px] font-medium transition-colors ${
+                  isPicked
+                    ? "border-[#7040dc] bg-white text-[#1f1633]"
+                    : "border-[#e7dcf6] bg-white text-[#1f1633] hover:border-[#c9b2ec]"
+                }`}
+              >
+                {voted && (
+                  <div
+                    className={`pointer-events-none absolute inset-y-0 left-0 transition-all duration-300 ${
+                      isPicked ? "bg-[#7040dc]/15" : "bg-[#7040dc]/8"
+                    }`}
+                    style={{ width: `${pct}%` }}
+                  />
+                )}
+                <span className="relative z-10 flex items-center gap-2">
+                  {isPicked && <Check size={15} className="shrink-0 text-[#7040dc]" strokeWidth={2.5} />}
+                  <span>{opt.label}</span>
+                </span>
+                {voted && (
+                  <span className="relative z-10 text-[13px] font-semibold tabular-nums text-[#5b3b96]">
+                    {pct}%
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <p className="mt-3.5 text-[12px] font-medium text-[#7040dc]">
+        {voted
+          ? `Voted · +${poll.pointsReward} pts${voted.total > 1 ? ` · ${voted.total} votes` : ""}`
+          : `Cast your vote · +${poll.pointsReward} pts`}
+      </p>
+    </section>
+  );
+}
