@@ -5,7 +5,7 @@ import { StarRater } from "@/components/star-rater";
 import { StarRatingControl } from "@/components/star-rating-control";
 import { RatingStar, RatingStars } from "@/components/rating-stars";
 import { formatRating } from "@/lib/rating";
-import { ArrowLeft, ArrowUp, ArrowDown, Forward, Share, Star, Bookmark, Calendar, Clock, ExternalLink, Plus, Trash2, ChevronDown, List, Target, MessageCircle, Send, Film, Tv, BookOpen, Music, Mic, Clapperboard, Youtube, Gamepad2, Loader2, TrendingUp, ListPlus, Flame, Lightbulb, Users, Dna, Heart, ThumbsUp, ThumbsDown, Check } from "lucide-react";
+import { ArrowLeft, ArrowUp, ArrowDown, Forward, Share, Star, Bookmark, Calendar, Clock, ExternalLink, Plus, Trash2, ChevronDown, List, Target, MessageCircle, Send, Film, Tv, BookOpen, Music, Mic, Clapperboard, Youtube, Gamepad2, Loader2, TrendingUp, ListPlus, Flame, Lightbulb, Users, Dna, Heart, ThumbsUp, ThumbsDown, Check, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ProgressSheetContent, ProgressSheetBody, ProgressSheetActions } from "@/components/progress-sheet-layout";
@@ -147,6 +147,8 @@ export default function MediaDetail() {
   const [expandedReplyCounts, setExpandedReplyCounts] = useState<Record<string, number>>({});
   const [commentPrompt, setCommentPrompt] = useState("");
   const [composeRating, setComposeRating] = useState(0);
+  const [composeContainsSpoilers, setComposeContainsSpoilers] = useState(false);
+  const [revealedSpoilerTakes, setRevealedSpoilerTakes] = useState<Set<string>>(new Set());
   const [composeHoverRating, setComposeHoverRating] = useState(0);
   const [composeSelectedList, setComposeSelectedList] = useState<{ name: string; isCustom: boolean; id?: string } | null>(null);
   const [isComposePosting, setIsComposePosting] = useState(false);
@@ -826,6 +828,7 @@ export default function MediaDetail() {
           visibility,
           rating,
           content,
+          contains_spoilers,
           created_at,
           likes_count,
           comments_count,
@@ -1384,6 +1387,7 @@ export default function MediaDetail() {
           content: text || null,
           post_type: rating ? 'rate-review' : (tag && tag !== 'rate' ? tag : 'thought'),
           rating,
+          contains_spoilers: composeContainsSpoilers,
           visibility: 'public',
           media_title: mediaItem.title,
           media_type: (mediaItem.type || params?.type || 'movie').toLowerCase(),
@@ -1417,6 +1421,7 @@ export default function MediaDetail() {
       }
 
       setComposeRating(0);
+      setComposeContainsSpoilers(false);
       setComposeHoverRating(0);
       setComposeSelectedList(null);
       setComposePredictionOptions(["", ""]);
@@ -1721,17 +1726,46 @@ export default function MediaDetail() {
             </div>
           )}
         </div>
-        <button onClick={toggleExpand} className={`block w-full text-left ${isThreadPilot ? "mt-3" : isUniversalPilot ? "mt-2" : "mt-1"}`} data-testid={`take-toggle-${post.id}`}>
-          {(() => {
-            const split = hasText ? splitTakeOpeningSentence(post.content) : null;
-            const shortTake = hasText && !split && isShortSingleSentenceTake(post.content);
+        {(() => {
+          const isSpoilerHidden = Boolean(
+            post.contains_spoilers &&
+            hasText &&
+            !(typeof revealedSpoilerTakes !== "undefined" && revealedSpoilerTakes.has(String(post.id)))
+          );
+          if (isSpoilerHidden) {
             return (
-              <p className={`${isThreadPilot ? "text-[17px]" : "text-[15px]"} leading-relaxed ${hasText ? (isUniversalPilot ? 'text-[#1f1c2c]' : 'text-gray-900') : 'text-gray-400 italic'} ${isExpanded ? '' : 'line-clamp-4'}`} data-testid={`take-content-${post.id}`}>
-                {isThreadPilot || isUniversalPilot ? (hasText ? post.content : 'Rated it — no take yet') : split ? <><span className="font-semibold text-gray-800">{split.opening}</span><span className="font-normal text-gray-600">{split.remainder}</span></> : shortTake ? <span className="font-semibold text-gray-800">{post.content}</span> : (hasText ? post.content : 'Rated it — no take yet')}
-              </p>
+              <div className={`relative overflow-hidden rounded-xl ${isThreadPilot ? "mt-3" : isUniversalPilot ? "mt-2" : "mt-1"}`}>
+                <p className={`${isThreadPilot ? "text-[17px]" : "text-[15px]"} leading-relaxed text-gray-700 blur-[5px] select-none pointer-events-none line-clamp-3`} aria-hidden="true">
+                  {post.content}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setRevealedSpoilerTakes((prev) => new Set(prev).add(String(post.id)))}
+                  data-testid={`reveal-spoiler-${post.id}`}
+                  className="absolute inset-0 flex items-center justify-center bg-white/45 backdrop-blur-[1px] transition-colors hover:bg-white/30"
+                >
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/80 bg-amber-50/95 px-3 py-1 text-[12px] font-semibold text-amber-900 shadow-sm">
+                    <EyeOff size={13} aria-hidden="true" />
+                    Spoiler · Tap to reveal
+                  </span>
+                </button>
+              </div>
             );
-          })()}
-        </button>
+          }
+          return (
+            <button onClick={toggleExpand} className={`block w-full text-left ${isThreadPilot ? "mt-3" : isUniversalPilot ? "mt-2" : "mt-1"}`} data-testid={`take-toggle-${post.id}`}>
+              {(() => {
+                const split = hasText ? splitTakeOpeningSentence(post.content) : null;
+                const shortTake = hasText && !split && isShortSingleSentenceTake(post.content);
+                return (
+                  <p className={`${isThreadPilot ? "text-[17px]" : "text-[15px]"} leading-relaxed ${hasText ? (isUniversalPilot ? 'text-[#1f1c2c]' : 'text-gray-900') : 'text-gray-400 italic'} ${isExpanded ? '' : 'line-clamp-4'}`} data-testid={`take-content-${post.id}`}>
+                    {isThreadPilot || isUniversalPilot ? (hasText ? post.content : 'Rated it — no take yet') : split ? <><span className="font-semibold text-gray-800">{split.opening}</span><span className="font-normal text-gray-600">{split.remainder}</span></> : shortTake ? <span className="font-semibold text-gray-800">{post.content}</span> : (hasText ? post.content : 'Rated it — no take yet')}
+                  </p>
+                );
+              })()}
+            </button>
+          );
+        })()}
 
         {/* Universal conversation pilot actions row — matches Chatter feed actions before vertical reply thread. */}
         {!post._ratingOnly && isUniversalPilot && (
@@ -2401,6 +2435,8 @@ export default function MediaDetail() {
                 avatarLabel={takeAuthor?.first_name || user?.user_metadata?.first_name || "You"}
                 canPost={!!session?.access_token}
                 onRequireSignIn={() => setLocation('/login')}
+                containsSpoilers={composeContainsSpoilers}
+                onToggleSpoilers={() => setComposeContainsSpoilers((v) => !v)}
               />
             )}
             {session && composerOpen && (

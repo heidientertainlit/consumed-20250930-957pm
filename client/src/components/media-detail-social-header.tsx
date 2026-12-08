@@ -1,5 +1,5 @@
 import React, { useId, useRef, type FormEvent } from "react";
-import { Gamepad2, MessageCircle, Send } from "lucide-react";
+import { EyeOff, Gamepad2, MessageCircle, Send } from "lucide-react";
 
 type MediaTab = "takes" | "play";
 
@@ -17,6 +17,8 @@ interface MediaTakeInputProps {
   avatarLabel?: string;
   canPost: boolean;
   onRequireSignIn: () => void;
+  containsSpoilers?: boolean;
+  onToggleSpoilers?: () => void;
 }
 
 export function MediaDetailTabs({ value, onChange }: MediaDetailTabsProps) {
@@ -143,6 +145,8 @@ export function MediaTakeInput({
   avatarLabel,
   canPost,
   onRequireSignIn,
+  containsSpoilers = false,
+  onToggleSpoilers,
 }: MediaTakeInputProps) {
   const inputId = useId();
   const submitted = useRef(false);
@@ -162,10 +166,11 @@ export function MediaTakeInput({
   };
 
   return (
-    <div
-      data-testid="media-take-input"
-      className="w-full rounded-full border border-[#e6e1ee] bg-[#f9f8fb] p-1.5 transition-colors focus-within:border-[#c9b8ef] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#7040dc]/10"
-    >
+    <div className="w-full">
+      <div
+        data-testid="media-take-input"
+        className="w-full rounded-full border border-[#e6e1ee] bg-[#f9f8fb] p-1.5 transition-colors focus-within:border-[#c9b8ef] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#7040dc]/10"
+      >
       {!canPost ? (
         <button
           type="button"
@@ -220,7 +225,26 @@ export function MediaTakeInput({
               className={posting ? "animate-pulse" : ""}
             />
           </button>
-        </form>
+          </form>
+        )}
+      </div>
+      {canPost && onToggleSpoilers && (
+        <div className="mt-2 flex items-center justify-end px-1">
+          <button
+            type="button"
+            onClick={onToggleSpoilers}
+            aria-pressed={containsSpoilers}
+            data-testid="toggle-media-take-spoiler"
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+              containsSpoilers
+                ? "border-amber-300 bg-amber-50 text-amber-800"
+                : "border-transparent bg-transparent text-[#85838d] hover:text-[#4c4559]"
+            }`}
+          >
+            <EyeOff size={12} aria-hidden="true" />
+            <span>{containsSpoilers ? "Marked as spoiler" : "Mark as spoiler"}</span>
+          </button>
+        </div>
       )}
     </div>
   );

@@ -245,10 +245,10 @@ export default function MoreLikeThis({
       <h2
         className={
           inverse
-            ? "mb-3 text-sm font-bold tracking-tight text-violet-100"
-            : "mb-3 font-sans text-[19px] font-semibold leading-[1.12] tracking-[-0.045em] text-[#201c29]"
+            ? "mb-3.5 font-sans text-[22px] font-semibold leading-[1.12] tracking-[-0.045em] text-white sm:text-[26px]"
+            : "mb-3.5 font-sans text-[22px] font-semibold leading-[1.12] tracking-[-0.045em] text-[#201c29] sm:text-[26px]"
         }
-        style={inverse ? undefined : { fontFamily: "Poppins, sans-serif" }}
+        style={{ fontFamily: "Poppins, sans-serif" }}
       >
         {heading}
       </h2>
