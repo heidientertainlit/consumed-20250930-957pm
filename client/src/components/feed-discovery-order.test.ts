@@ -120,7 +120,7 @@ test("Review action colors and spacing preserve icon sizes and selected states",
   }
   assert.doesNotMatch(row, /ThumbsUp|ThumbsDown/);
   assert.equal((row.match(/text-\[#89909D\]/g) || []).length, 5);
-  assert.match(row, /gap-2 px-4/);
+  assert.match(row, /gap-1 px-4/);
   assert.match(row, /text-rose-500 fill-rose-500/);
   assert.match(row, /text-yellow-400 fill-yellow-400/);
   assert.match(row, /text-purple-600 underline underline-offset-2/);

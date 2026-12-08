@@ -7,7 +7,7 @@ Keep the purple media header ordered as poster/details/providers (where to watch
 
 **Why:** After seeing the controls stacked beside the poster, the user asked to keep them minimal but place both side by side on the lower row where Finished was. More like this belongs in the purple area like the DNA page.
 
-**How to apply:** Preserve this ordering during later media-page changes. Keep starter prompts editable and conversations visually threaded; preserve Consumed's thumbs-up/thumbs-down, reply, report, and share actions rather than adopting the hearts shown in the references.
+**How to apply:** Preserve this ordering during later media-page changes. Keep starter prompts editable and conversations visually threaded. On the unified Chatter and aligned Media Detail conversation layout, use a single Heart like action (with thumbs-down removed) alongside reply, report, and share — the user explicitly superseded the earlier thumbs-up/thumbs-down preference.
 
 The media-detail social section uses rounded Takes/Play segments with a purple selected tab. The Takes view starts with “What people are saying,” a real take count, and a compact avatar / “Add your take…” input with a purple send icon, not a plus button.
 

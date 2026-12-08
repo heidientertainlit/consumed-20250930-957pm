@@ -29,7 +29,7 @@
 - [Genre cache architecture](genre-cache.md) — genre cached per-title in media_genres keyed by (external_source,external_id); no media catalog exists; canonicalized; cache-first+write-back; backfill-genres edge fn.
 - [rebuild-recommendations cache safety](recommendations-rebuild.md) — AI recs resolved via media-search (hallucination filter); never overwrite user_recommendations with too-few recs or the carousel vanishes.
 - [Media-detail recommendations](media-detail-recommendations.md) — preserve cross-media mix and generator order; type/year/creator restrictions belong to each recommended item, not the source.
-- [Media detail presentation](media-detail-presentation.md) — purple-header rating/list controls, recommendations, then white Takes/Play tabs; threaded conversations keep thumbs, not hearts.
+- [Media detail presentation](media-detail-presentation.md) — purple-header rating/list controls, recommendations, then white Takes/Play tabs; unified conversations use a Heart like without thumbs-down.
 - [Recommendation V2 boundaries](recommendation-v2-boundaries.md) — consumer media-page More like this is primary; lab is optional validation, not the deliverable; clarify old/new scope conflicts.
 - [Recommendation evaluation](recommendation-evaluation.md) — B is the provisional film/TV selector; human comparisons belong in chat/Excel, not app evaluation UI.
 - [Isolated UI test builds](isolated-ui-test-builds.md) — isolated fixtures need independent Vite caches and dependency discovery; never weaken real app auth for tests.
