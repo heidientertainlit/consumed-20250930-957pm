@@ -11389,7 +11389,7 @@ export default function Feed() {
               {(selectedFilter === 'All' || selectedFilter === 'all') && (
                 <div className="text-center py-8 text-gray-400">
                   <p className="text-sm font-medium text-purple-600">You're all caught up! 🎉</p>
-                  <p className="text-xs mt-2 max-w-xs mx-auto">Give feedback and tell us what you want more of, what went wrong, or scroll up and go play more trivia.</p>
+                  <p className="text-xs mt-2 max-w-xs mx-auto">Give feedback and tell us what you want more of, what went wrong, or scroll up and join the chatter.</p>
                   <Button
                     onClick={() => setIsFeedbackOpen(true)}
                     className="mt-4 bg-purple-600 hover:bg-purple-700 text-white rounded-full px-6"

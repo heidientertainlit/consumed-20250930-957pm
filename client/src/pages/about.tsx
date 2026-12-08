@@ -25,7 +25,7 @@ export default function About() {
           <div className="p-8 space-y-8">
             <section>
               <p className="text-gray-700 text-lg leading-relaxed">
-                Entertainment is one of the easiest, most natural ways humans connect — the shows we binge, the books we love, the characters we root for, the teams we obsess over. Yet today, all those conversations and communities are scattered across a dozen platforms. Goodreads is for books. Letterboxd is for movies. TV lives somewhere else. Music somewhere else. Predictions somewhere else. Trivia somewhere else. And none of it feels interactive or connected.
+                Entertainment is one of the easiest, most natural ways humans connect — the shows we binge, the books we love, the characters we root for, the teams we obsess over. Yet today, all those conversations and communities are scattered across a dozen platforms. Goodreads is for books. Letterboxd is for movies. TV lives somewhere else. Music somewhere else. Polls and rankings live somewhere else. And none of it feels interactive or connected.
               </p>
             </section>
 
@@ -42,7 +42,7 @@ export default function About() {
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-purple-500 mt-1">•</span>
-                  No place to make predictions, play trivia, share takes, or discover what everyone else is obsessed with.
+                  No place to vote in polls, share takes, rank favorites, or discover what everyone else is obsessed with.
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-purple-500 mt-1">•</span>
@@ -84,7 +84,7 @@ export default function About() {
                 </div>
                 <div className="flex items-start gap-3 p-4 bg-gray-50 rounded-xl">
                   <Gamepad2 className="text-purple-500 flex-shrink-0 mt-1" size={20} />
-                  <span className="text-gray-700">Play trivia and compete with friends</span>
+                  <span className="text-gray-700">Vote in polls, climb the leaderboard, and compare your Entertainment DNA</span>
                 </div>
                 <div className="flex items-start gap-3 p-4 bg-gray-50 rounded-xl">
                   <Sparkles className="text-purple-500 flex-shrink-0 mt-1" size={20} />

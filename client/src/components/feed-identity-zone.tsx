@@ -1,4 +1,4 @@
-import { Activity, ArrowRight, Flame, Trophy } from "lucide-react";
+import { Activity, ArrowRight, MessageCircle, Trophy } from "lucide-react";
 import { FeedIdentityHero, HeroCTAButtons } from "@/components/feed-identity-hero";
 
 export function FeedIdentityZone({ isGuestMode }: { isGuestMode: boolean }) {
@@ -24,10 +24,10 @@ export function FeedIdentityZone({ isGuestMode }: { isGuestMode: boolean }) {
             <div className="grid grid-cols-3 divide-x divide-white/10 border-t border-white/10 mt-4 pt-4">
               <div className="flex flex-col items-center gap-1.5 px-1 text-center">
                 <div className="w-8 h-8 rounded-full border border-purple-400/50 flex items-center justify-center">
-                  <Flame className="w-4 h-4 text-purple-300" />
+                  <MessageCircle className="w-4 h-4 text-purple-300" />
                 </div>
-                <p className="text-purple-200 text-xs font-semibold leading-tight">Play daily</p>
-                <p className="text-purple-300/70 text-[11px] leading-tight">build a streak</p>
+                <p className="text-purple-200 text-xs font-semibold leading-tight">Join the chatter</p>
+                <p className="text-purple-300/70 text-[11px] leading-tight">takes, polls & ranks</p>
               </div>
               <div className="flex flex-col items-center gap-1.5 px-1 text-center">
                 <div className="w-8 h-8 rounded-full border border-purple-400/50 flex items-center justify-center">
