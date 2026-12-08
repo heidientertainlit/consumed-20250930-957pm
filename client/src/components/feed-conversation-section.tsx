@@ -498,7 +498,9 @@ export function FeedConversationSection({
               data-guest-allowed
               data-testid="more-chatter-footer"
               onClick={moreChatter.onOpen}
-              className="mt-1 flex w-full items-center justify-between gap-3 border-t border-[#e9e5eb] py-3 text-left transition-colors hover:bg-[#faf8fc] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a979d2]"
+              className={`flex w-full items-center justify-between gap-3 py-3 text-left transition-colors hover:bg-[#faf8fc] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a979d2] ${
+                visibleEntries.length > 0 ? "mt-1 border-t border-[#e9e5eb]" : ""
+              }`}
             >
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[14px] font-semibold leading-5 text-[#7950a8]">
