@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'wouter';
 import { useAuth } from '@/lib/auth';
-import { Star, Check, ChevronRight, Plus } from 'lucide-react';
+import { Star, Check, ChevronRight, Plus, Dna } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useMutation } from '@tanstack/react-query';
 import { QuickAddListSheet } from '@/components/quick-add-list-sheet';
@@ -225,7 +225,7 @@ export function RecommendationsGlimpse() {
       >
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
-            <span className="text-lg">✨</span>
+            <Dna className="h-[18px] w-[18px] shrink-0 text-purple-600" aria-hidden="true" />
             <h3 className="font-semibold text-gray-900">Recommended For You</h3>
           </div>
           <button

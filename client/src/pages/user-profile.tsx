@@ -3796,7 +3796,7 @@ export default function UserProfile() {
                 {dnaProfile.profile_text && (
                   <div className="rounded-2xl bg-white px-5 py-5" data-testid="dna-full-description-card">
                     <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#55217f]">
-                      Your Entertainment DNA
+                      Your Entertainment DNA<sup className="text-[0.65em] leading-none">™</sup> Profile
                     </p>
                     {dnaProfile.core_archetype && DNA_ARCHETYPE_MAP[dnaProfile.core_archetype]?.displayName && (
                       <h4 className="mt-1.5 text-[20px] font-bold leading-snug tracking-[-0.02em] text-[#171129]">
@@ -3971,19 +3971,10 @@ export default function UserProfile() {
                   </div>
                 </div>
 
-                {/* Because you're ... (recommendations) */}
-                {(() => {
-                  const lbl = (dnaProfile.label || '').replace(/^The\s+/i, '');
-                  const article = /^[aeiou]/i.test(lbl) ? 'an' : 'a';
-                  return (
-                    <div>
-                      <h3 className="text-sm font-semibold text-gray-900 mb-2 px-1">
-                        {lbl ? `Because you're ${article} ${lbl}` : 'Recommended for you'}
-                      </h3>
-                      <RecommendationsGlimpse />
-                    </div>
-                  );
-                })()}
+                {/* Recommendations */}
+                <div>
+                  <RecommendationsGlimpse />
+                </div>
 
               </>
             ) : dnaProfileStatus === 'loading' || dnaProfileStatus === 'generating' ? (
@@ -4220,7 +4211,7 @@ export default function UserProfile() {
                 {dnaProfile.profile_text && (
                   <div className="rounded-2xl bg-white px-5 py-5" data-testid="dna-full-description-card">
                     <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#55217f]">
-                      Entertainment DNA
+                      Entertainment DNA<sup className="text-[0.65em] leading-none">™</sup> Profile
                     </p>
                     {dnaProfile.core_archetype && DNA_ARCHETYPE_MAP[dnaProfile.core_archetype]?.displayName && (
                       <h4 className="mt-1.5 text-[20px] font-bold leading-snug tracking-[-0.02em] text-[#171129]">
