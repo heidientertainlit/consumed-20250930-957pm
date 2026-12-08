@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { useLocation } from "wouter";
-import { Flame, Trophy, Library, CornerUpRight, ChevronRight } from "lucide-react";
+import { Trophy, Medal, BarChart3, CornerUpRight, ChevronRight } from "lucide-react";
 import { DnaShareExperience } from "@/components/dna-share-experience";
 import { resolveFirstName } from "@/components/feed-identity-name";
 import { DnaCompletionPrompt } from "@/components/dna-completion-prompt";
@@ -20,7 +20,7 @@ export function FeedIdentityHero() {
   const [, setLocation] = useLocation();
 
   const [dna, setDna] = useState<DnaBits | null>(null);
-  const [streak, setStreak] = useState<number>(0);
+  const [points, setPoints] = useState<number | null>(null);
   const [tracked, setTracked] = useState<number>(0);
   const [globalRank, setGlobalRank] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -34,15 +34,10 @@ export function FeedIdentityHero() {
     let cancelled = false;
 
     (async () => {
-      const [dnaRes, streakRes, trackedRes, profileRes] = await Promise.all([
+      const [dnaRes, trackedRes, profileRes] = await Promise.all([
         supabase
           .from("dna_profiles")
           .select("label, tagline, flavor_notes, favorite_genres, secondary_archetypes")
-          .eq("user_id", uid)
-          .single(),
-        supabase
-          .from("login_streaks")
-          .select("current_streak")
           .eq("user_id", uid)
           .single(),
         supabase
@@ -58,13 +53,12 @@ export function FeedIdentityHero() {
 
       if (cancelled) return;
       if (dnaRes.data) setDna(dnaRes.data as DnaBits);
-      if (streakRes.data) setStreak(streakRes.data.current_streak || 0);
       if (typeof trackedRes.count === "number") setTracked(trackedRes.count);
       setFirstName(resolveFirstName(profileRes.data?.first_name, user?.user_metadata));
       setFirstNameResolvedForUser(uid);
       setLoading(false);
 
-      // All-time global leaderboard rank (same source as profile — best-effort)
+      // All-time points & global leaderboard rank (same source as profile — best-effort)
       try {
         const { data: { session } } = await supabase.auth.getSession();
         if (!session) return;
@@ -73,10 +67,12 @@ export function FeedIdentityHero() {
           { headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" } }
         );
         const data = await res.json();
+        const totalPoints = data?.points?.all_time;
         const rank = data?.rank?.global;
+        if (!cancelled && typeof totalPoints === "number") setPoints(totalPoints);
         if (!cancelled && typeof rank === "number") setGlobalRank(rank);
       } catch {
-        /* leave rank hidden */
+        /* leave points/rank as fallback */
       }
     })();
 
@@ -119,11 +115,11 @@ export function FeedIdentityHero() {
     WebkitTextFillColor: "transparent",
   };
 
-  const stats: { Icon: typeof Flame; color: string; value: string; label: string; href?: string; onClick?: () => void }[] = [
-    { Icon: Flame, color: "#fb923c", value: String(streak), label: "Play Streak", href: "/play?open=todays-play" },
+  const stats: { Icon: typeof Trophy; color: string; value: string; label: string; href?: string; onClick?: () => void }[] = [
+    { Icon: Trophy, color: "#fbbf24", value: points !== null ? points.toLocaleString() : "—", label: "Points", href: "/points" },
+    { Icon: Medal, color: "#d8b4fe", value: globalRank ? `#${globalRank}` : "—", label: "Leaderboard", href: "/leaderboard" },
+    { Icon: BarChart3, color: "#c4b5fd", value: tracked.toLocaleString(), label: "Tracked" },
   ];
-  if (globalRank) stats.push({ Icon: Trophy, color: "#fbbf24", value: `#${globalRank}`, label: "Leaderboard", href: "/leaderboard" });
-  stats.push({ Icon: Library, color: "#a78bfa", value: tracked.toLocaleString(), label: "Tracked" });
 
   if (loading || firstNameResolvedForUser !== user?.id) {
     return <div className="rounded-3xl animate-pulse" style={{ height: 280, background: "rgba(255,255,255,0.05)" }} />;
@@ -206,8 +202,8 @@ export function FeedIdentityHero() {
               const inner = (
                 <div className="flex min-w-0 max-w-full flex-col items-center px-1 text-center">
                   <div className="flex max-w-full flex-wrap items-center justify-center gap-1">
-                    <s.Icon size={20} className="shrink-0" color={s.color} {...(s.Icon === Flame ? { fill: s.color } : {})} />
-                    <p className="max-w-full break-all font-serif text-[22px] font-medium leading-none tracking-[-.04em] text-white">{s.value}</p>
+                    <s.Icon size={18} className="shrink-0" color={s.color} />
+                    <p className="max-w-full break-all font-serif text-[20px] sm:text-[22px] font-medium leading-none tracking-[-.04em] text-white">{s.value}</p>
                   </div>
                   <p className="mt-1.5 max-w-full break-words text-[7px] font-bold uppercase tracking-[.06em] sm:text-[8px]" style={{ color: "rgba(255,255,255,0.68)" }}>{s.label}</p>
                 </div>

@@ -97,17 +97,25 @@ export default function TrendingPage() {
         style={{ background: "linear-gradient(to right, #0a0a0f 0%, #12121f 50%, #2d1f4e 100%)" }}
       >
         <div className="mx-auto max-w-3xl">
-          <h1 className="font-serif text-[32px] font-medium leading-tight tracking-[-0.02em] text-white">
+          <h1
+            className="text-[28px] leading-[1.12] tracking-[-.02em] text-white"
+            style={{ fontFamily: "Poppins, sans-serif", fontWeight: 600 }}
+          >
             Trending
           </h1>
-          <p className="mt-1 text-sm text-white/65">
-            Conversations taking off and what everyone is watching, reading, and listening to.
+          <p className="mt-1.5 text-sm text-white/65">
+            What everyone is watching, reading, listening to, and talking about right now.
           </p>
         </div>
       </div>
 
       {/* Content */}
       <main className="mx-auto max-w-3xl px-4 pt-5 pb-28">
+        {/* Trending Media */}
+        <TopTrendingCarousel
+          onAdd={(media) => setQuickAddMedia(media)}
+        />
+
         {/* Trending Conversations — opens straight into Media Detail */}
         {feedLoading ? (
           <section className="mb-5 rounded-[24px] bg-white px-5 py-6 shadow-[0_2px_6px_rgba(26,18,43,0.05)] sm:px-9">
@@ -123,11 +131,6 @@ export default function TrendingPage() {
             onOpen={(_id, item) => setLocation(trendingChatterDestination(item))}
           />
         )}
-
-        {/* Trending Media */}
-        <TopTrendingCarousel
-          onAdd={(media) => setQuickAddMedia(media)}
-        />
       </main>
 
       <QuickAddListSheet
