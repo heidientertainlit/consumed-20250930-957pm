@@ -2011,68 +2011,68 @@ export default function MediaDetail() {
                   })()}
                 </div>
               )}
+
+              {session && (() => {
+                const ownHeroRating = Number(userRating?.rating || userReview?.rating) || 0;
+                const openRatingComposer = () => {
+                  setMediaTab("takes");
+                  setComposeRating(ownHeroRating);
+                  setComposerOpen(true);
+                  setTimeout(() => composeSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
+                };
+                return (
+                  <div
+                    className="mt-3 flex flex-wrap items-center gap-2"
+                    data-testid="media-hero-actions"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setIsListSheetOpen(true)}
+                      className="inline-flex h-8 items-center justify-center gap-1 rounded-full border border-violet-300/25 bg-violet-400/20 px-2.5 text-xs font-medium text-white whitespace-nowrap transition-colors hover:bg-violet-400/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 focus-visible:ring-offset-2 focus-visible:ring-offset-[#171323]"
+                      data-testid="button-hero-add-to-list"
+                    >
+                      {onListStatus ? (
+                        <>
+                          <Check size={13} className="shrink-0 text-violet-100" />
+                          <span>{onListStatus}</span>
+                          <ChevronDown size={12} className="shrink-0 text-violet-200/80" />
+                        </>
+                      ) : (
+                        <>
+                          <Plus size={13} className="shrink-0" />
+                          <span>Add to list</span>
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={openRatingComposer}
+                      className="inline-flex h-8 items-center justify-center gap-1 rounded-full border border-white/20 bg-white/[0.04] px-2.5 text-xs font-medium text-violet-100 whitespace-nowrap transition-colors hover:bg-white/[0.1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 focus-visible:ring-offset-2 focus-visible:ring-offset-[#171323]"
+                      data-testid="button-hero-rate"
+                    >
+                      {ownHeroRating > 0 ? (
+                        <>
+                          <Star size={12} className="shrink-0 text-amber-400 fill-current" />
+                          <span data-testid="media-hero-user-rating">
+                            You: <span className="font-semibold text-white">{formatRating(ownHeroRating)}</span>
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <Star size={12} className="shrink-0 text-violet-200/80" />
+                          <span>Rate</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                );
+              })()}
             </div>
           </div>
 
-          {session && (() => {
-            const ownHeroRating = Number(userRating?.rating || userReview?.rating) || 0;
-            const openRatingComposer = () => {
-              setMediaTab("takes");
-              setComposeRating(ownHeroRating);
-              setComposerOpen(true);
-              setTimeout(() => composeSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
-            };
-            return (
-              <div
-                className="mt-6 mb-4 grid grid-cols-2 items-center gap-2.5"
-                data-testid="media-hero-actions"
-              >
-                <button
-                  type="button"
-                  onClick={() => setIsListSheetOpen(true)}
-                  className="inline-flex h-8 w-full min-w-0 items-center justify-center gap-1.5 rounded-full border border-violet-300/25 bg-violet-400/20 px-3 text-xs font-medium text-white transition-colors hover:bg-violet-400/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 focus-visible:ring-offset-2 focus-visible:ring-offset-[#171323]"
-                  data-testid="button-hero-add-to-list"
-                >
-                  {onListStatus ? (
-                    <>
-                      <Check size={13} className="shrink-0 text-violet-100" />
-                      <span className="truncate">{onListStatus}</span>
-                      <ChevronDown size={12} className="shrink-0 text-violet-200/80" />
-                    </>
-                  ) : (
-                    <>
-                      <Plus size={13} className="shrink-0" />
-                      <span className="truncate">Add to list</span>
-                    </>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={openRatingComposer}
-                  className="inline-flex h-8 w-full min-w-0 items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/[0.04] px-3 text-xs font-medium text-violet-100 transition-colors hover:bg-white/[0.1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 focus-visible:ring-offset-2 focus-visible:ring-offset-[#171323]"
-                  data-testid="button-hero-rate"
-                >
-                  {ownHeroRating > 0 ? (
-                    <>
-                      <Star size={12} className="shrink-0 text-amber-400 fill-current" />
-                      <span className="truncate" data-testid="media-hero-user-rating">
-                        You rated <span className="font-semibold text-white">{formatRating(ownHeroRating)}</span>
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <Star size={12} className="shrink-0 text-violet-200/80" />
-                      <span className="truncate">Rate it</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            );
-          })()}
-
           {/* Description — starts open, clamped, with Read more */}
           {mediaItem.description && (
-            <div className="mt-2 mb-1" data-testid="media-detail-description">
+            <div className="mt-5 mb-1" data-testid="media-detail-description">
               <p className={`text-sm text-gray-300 leading-relaxed ${showAbout ? '' : 'line-clamp-1'}`}>
                 {mediaItem.genres?.length > 0 && (
                   <span className="italic text-gray-400" data-testid="text-genres">{mediaItem.genres.slice(0, 2).join(', ')} — </span>
