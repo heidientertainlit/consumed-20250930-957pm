@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation } from "wouter";
-import { Brain, Wallet, Plus, Activity, BarChart3, Users, Bell, User, Search, X, ChevronDown, MessageCircle, MessagesSquare, Flame, Dna, Sparkles, Gamepad2, MessageSquarePlus, Home, Star, DoorOpen } from "lucide-react";
+import { Brain, Wallet, Plus, Activity, BarChart3, Users, Bell, User, Search, X, ChevronDown, MessageCircle, MessagesSquare, Flame, TrendingUp, Dna, Sparkles, Gamepad2, MessageSquarePlus, Home, Star, DoorOpen } from "lucide-react";
 import { FeedbackDialog } from "./feedback-dialog";
 import { BookArtworkImage } from "./book-artwork-image";
 import { NotificationBell } from "./notification-bell";
@@ -808,7 +808,7 @@ export default function Navigation({ onTrackConsumption, hideTopBar, inline, top
                 | { type: "add" };
               const items: NavItem[] = [
                 { type: "link", href: "/activity", label: "Chatter", icon: MessagesSquare, fillWhenActive: false, testid: "nav-activity", active: location === "/activity" },
-                { type: "link", href: "/trending", label: "Trending", icon: Flame, fillWhenActive: false, testid: "nav-trending", active: location === "/trending" },
+                { type: "link", href: "/trending", label: "Trending", icon: TrendingUp, fillWhenActive: false, testid: "nav-trending", active: location === "/trending" },
                 { type: "add" },
                 { type: "link", href: "/people", label: "People", icon: Users, fillWhenActive: false, testid: "nav-people", active: location === "/people" || location.startsWith("/friends") },
                 { type: "link", href: "/profile", label: "DNA", icon: Dna, fillWhenActive: false, testid: "nav-me", active: location === "/profile" },
