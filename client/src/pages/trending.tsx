@@ -93,7 +93,7 @@ export default function TrendingPage() {
 
       {/* Header */}
       <div
-        className="px-4 pt-5 pb-6 text-white"
+        className="px-4 pt-5 pb-5 text-white"
         style={{ background: "linear-gradient(to right, #0a0a0f 0%, #12121f 50%, #2d1f4e 100%)" }}
       >
         <div className="mx-auto max-w-3xl">
@@ -103,9 +103,6 @@ export default function TrendingPage() {
           >
             Trending
           </h1>
-          <p className="mt-1.5 text-sm text-white/65">
-            What everyone is watching, reading, listening to, and talking about right now.
-          </p>
         </div>
       </div>
 

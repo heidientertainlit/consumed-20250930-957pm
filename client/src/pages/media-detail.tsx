@@ -1668,9 +1668,8 @@ export default function MediaDetail() {
       );
     }
     // YouTube-style: byline on top, take as body, actions row underneath.
-    const isTargetedTake = Boolean(typeof targetPostId !== "undefined" && targetPostId && String(post.id) === targetPostId);
     return (
-      <article key={cardId} className={`py-4 ${isThreadPilot || isUniversalPilot ? "border-b border-[#efeaf2] last:border-b-0 py-4" : ""} ${isTargetedTake ? "rounded-2xl bg-violet-50/70 px-3 -mx-3 ring-1 ring-violet-200/80 transition-colors" : ""}`} data-testid={`take-card-${post.id}`} data-thread-pilot={isThreadPilot ? "true" : undefined} data-universal-conversation-pilot={isUniversalPilot ? "true" : undefined}>
+      <article key={cardId} className={`py-4 ${isThreadPilot || isUniversalPilot ? "border-b border-[#efeaf2] last:border-b-0 py-4" : ""}`} data-testid={`take-card-${post.id}`} data-thread-pilot={isThreadPilot ? "true" : undefined} data-universal-conversation-pilot={isUniversalPilot ? "true" : undefined}>
         <div className="flex items-center gap-2 min-w-0">
           <div className={`${isThreadPilot ? "h-10 w-10 text-sm" : isUniversalPilot ? "h-9 w-9 text-xs bg-[#eee7f5] text-[#7950a8] ring-[#e7dfed]" : "h-8 w-8 text-xs"} flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-violet-100 font-semibold text-violet-700 ring-1 ring-violet-100`}>
             {avatarUrl ? <img src={avatarUrl} alt="" className="h-full w-full object-cover" /> : initial}
