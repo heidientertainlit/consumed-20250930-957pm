@@ -132,8 +132,11 @@ export default function TrendingPage() {
           />
         )}
 
-        {/* Trending Poll (supports visual 2-photo matchups via prediction_pools play_context='trending') */}
-        <TrendingPollCard />
+        {/* Featured Consumed Poll (photo matchups via play_context='trending_featured') */}
+        <TrendingPollCard mode="featured" />
+
+        {/* Trending Polls (curated play_context='trending' or most-active open polls) */}
+        <TrendingPollCard mode="trending" />
 
         {/* Trending Tribes */}
         <TrendingTribesSection />

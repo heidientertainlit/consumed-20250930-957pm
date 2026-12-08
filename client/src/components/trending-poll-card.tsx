@@ -45,7 +45,12 @@ function normalizeOptions(raw: unknown): TrendingPollOption[] {
     .filter((opt): opt is TrendingPollOption => Boolean(opt));
 }
 
-export function TrendingPollCard() {
+interface TrendingPollCardProps {
+  mode?: "featured" | "trending";
+}
+
+export function TrendingPollCard({ mode = "trending" }: TrendingPollCardProps) {
+  const isFeatured = mode === "featured";
   const { user, session } = useAuth();
   const [, setLocation] = useLocation();
   const [activeIdx, setActiveIdx] = useState(0);
@@ -54,15 +59,41 @@ export function TrendingPollCard() {
   >({});
 
   const { data: polls = [], isLoading } = useQuery<TrendingPoll[]>({
-    queryKey: ["trending-page-polls"],
+    queryKey: ["trending-page-polls", mode],
     staleTime: 60_000,
     queryFn: async () => {
       const now = new Date().toISOString();
 
+      if (isFeatured) {
+        const { data: featured } = await supabase
+          .from("prediction_pools")
+          .select("id, title, options, points_reward, created_at, participants")
+          .eq("type", "vote")
+          .eq("status", "open")
+          .eq("play_context", "trending_featured")
+          .or(`publish_at.is.null,publish_at.lte.${now}`)
+          .order("created_at", { ascending: false })
+          .limit(3);
+
+        return (featured || [])
+          .map((pool: any) => {
+            const options = normalizeOptions(pool.options);
+            const hasImages = options.length >= 2 && options.every((opt) => Boolean(opt.image_url));
+            return {
+              id: String(pool.id),
+              title: String(pool.title || ""),
+              options,
+              pointsReward: Number(pool.points_reward) || 2,
+              hasImages,
+            };
+          })
+          .filter((p) => p.title && p.options.length >= 2);
+      }
+
       // 1. Curated trending polls first (play_context = 'trending' or category = 'trending')
       const { data: curated } = await supabase
         .from("prediction_pools")
-        .select("id, title, options, points_reward, created_at, participants")
+        .select("id, title, options, points_reward, created_at, participants, play_context")
         .eq("type", "vote")
         .eq("status", "open")
         .or("play_context.eq.trending,category.eq.trending")
@@ -70,13 +101,13 @@ export function TrendingPollCard() {
         .order("created_at", { ascending: false })
         .limit(8);
 
-      let rows = curated || [];
+      let rows = (curated || []).filter((r: any) => r.play_context !== "trending_featured");
 
       // 2. Fallback to most-active open non-media/non-room polls so section is never empty
       if (rows.length === 0) {
         const { data: fallback } = await supabase
           .from("prediction_pools")
-          .select("id, title, options, points_reward, created_at, participants")
+          .select("id, title, options, points_reward, created_at, participants, play_context")
           .eq("type", "vote")
           .eq("status", "open")
           .is("media_external_id", null)
@@ -84,8 +115,10 @@ export function TrendingPollCard() {
           .or(`publish_at.is.null,publish_at.lte.${now}`)
           .order("participants", { ascending: false, nullsFirst: false })
           .order("created_at", { ascending: false })
-          .limit(5);
-        rows = fallback || [];
+          .limit(8);
+        rows = (fallback || [])
+          .filter((r: any) => r.play_context !== "trending_featured")
+          .slice(0, 5);
       }
 
       return rows
@@ -215,15 +248,17 @@ export function TrendingPollCard() {
     voteMutation.mutate({ poll, optionLabel });
   };
 
+  const sectionLabel = isFeatured ? "Featured Poll" : "Trending Polls";
+
   return (
     <section
       className="mb-5 rounded-[24px] border border-[#e7dcf6] bg-[#f4eefb] px-5 py-5 shadow-[0_2px_8px_rgba(61,35,105,0.06)] sm:px-7 sm:py-6"
-      aria-label="Trending Poll"
-      data-testid="trending-poll-card"
+      aria-label={sectionLabel}
+      data-testid={isFeatured ? "featured-trending-poll-card" : "trending-poll-card"}
     >
       <div className="flex items-center justify-between gap-3">
         <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#7040dc]">
-          Trending Poll
+          {sectionLabel}
         </p>
         {polls.length > 1 && (
           <div className="flex items-center gap-1.5">
