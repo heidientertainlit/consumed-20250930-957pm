@@ -462,7 +462,7 @@ export function PollsCarousel({ expanded = false, category, mediaFilter, pollInd
     const ro = new ResizeObserver(updateHeight);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [currentIndex, votedPolls]);
+  }, [currentIndex, votedPolls, lockedOrder]);
 
   if (!session) return null;
   if (isLoading || !votedLoaded) {
@@ -490,15 +490,15 @@ export function PollsCarousel({ expanded = false, category, mediaFilter, pollInd
     <div className="relative overflow-hidden rounded-[22px] border border-gray-100 bg-white px-4 py-4 shadow sm:px-5">
       <svg
         aria-hidden="true"
-        viewBox="0 0 220 180"
+        viewBox="0 0 320 220"
         fill="none"
-        className="pointer-events-none absolute -right-5 -top-4 h-40 w-48 select-none text-[#6d28d9]/[0.065] sm:h-44 sm:w-52"
+        preserveAspectRatio="xMidYMax slice"
+        className="pointer-events-none absolute -bottom-6 -right-4 h-[85%] w-[95%] select-none text-[#2563eb]/[0.065]"
       >
-        <circle cx="128" cy="86" r="64" stroke="currentColor" strokeWidth="18" />
         <path
-          d="M98 88L119 109L160 66"
+          d="M28 134L118 206L302 22"
           stroke="currentColor"
-          strokeWidth="18"
+          strokeWidth="36"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
@@ -506,10 +506,10 @@ export function PollsCarousel({ expanded = false, category, mediaFilter, pollInd
 
       <div className="relative z-10 mb-2.5 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[#6d28d9]">
+          <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[#2563eb]">
             <Vote className="h-3.5 w-3.5 text-white" />
           </div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6d28d9]">Cast Your Vote</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#2563eb]">Cast Your Vote</p>
         </div>
 
         {!isSingleSlot && (
@@ -524,7 +524,7 @@ export function PollsCarousel({ expanded = false, category, mediaFilter, pollInd
         )}
       </div>
 
-      <div ref={scrollRef} onScroll={handleScroll} style={{ height: !isSingleSlot && containerHeight ? `${containerHeight}px` : undefined }} className="relative z-10 flex gap-3 overflow-x-auto overflow-y-hidden scrollbar-hide snap-x snap-mandatory -mx-1 px-1 transition-[height] duration-300">
+      <div ref={scrollRef} onScroll={handleScroll} style={{ height: !isSingleSlot && containerHeight ? `${containerHeight}px` : undefined }} className="relative z-10 flex items-start gap-3 overflow-x-auto overflow-y-hidden scrollbar-hide snap-x snap-mandatory -mx-1 px-1 transition-[height] duration-300">
         {visiblePolls.map((poll) => {
           const voted = votedPolls[poll.id];
           const selected = selectedOption[poll.id];
@@ -533,7 +533,7 @@ export function PollsCarousel({ expanded = false, category, mediaFilter, pollInd
             <div key={poll.id} ref={(el) => { slideRefs.current[visiblePolls.indexOf(poll)] = el; }} className="flex-shrink-0 w-full snap-center h-auto">
               <div className="flex items-start justify-between mb-1">
                 {category && (
-                  <p className="text-[10px] font-bold text-[#6d28d9] uppercase tracking-wider">{category}</p>
+                  <p className="text-[10px] font-bold text-[#2563eb] uppercase tracking-wider">{category}</p>
                 )}
                 {voted && (
                   <Check size={15} className="text-green-600 ml-auto flex-shrink-0" aria-label="Voted" />
@@ -548,8 +548,8 @@ export function PollsCarousel({ expanded = false, category, mediaFilter, pollInd
                       key={idx}
                       className={`flex min-h-11 w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-[14px] font-medium leading-tight transition-colors ${
                         selected === option
-                          ? 'border-[#6d28d9] bg-white text-[#1f1633]'
-                          : 'border-gray-200 bg-white text-[#1f1633] hover:border-[#6d28d9]'
+                          ? 'border-[#2563eb] bg-white text-[#1f1633]'
+                          : 'border-gray-200 bg-white text-[#1f1633] hover:border-[#2563eb]'
                       }`}
                       onClick={() => handleSelectAndVote(poll, option)}
                       disabled={voteMutation.isPending}
@@ -569,7 +569,7 @@ export function PollsCarousel({ expanded = false, category, mediaFilter, pollInd
                         key={idx}
                         className={`relative flex min-h-11 w-full items-center justify-between overflow-hidden rounded-xl border px-3.5 py-2.5 text-left text-[14px] font-medium leading-tight ${
                           isUserVote
-                            ? 'border-[#5b21b6] bg-gradient-to-r from-[#2e1065] via-[#4c1d95] to-[#6d28d9] text-white'
+                            ? 'border-[#1d4ed8] bg-gradient-to-r from-[#0f172a] via-[#1e3a8a] to-[#2563eb] text-white'
                             : 'border-gray-200 bg-white text-[#1f1633]'
                         }`}
                       >
@@ -583,7 +583,7 @@ export function PollsCarousel({ expanded = false, category, mediaFilter, pollInd
                           {isUserVote && <Check className="h-4 w-4 shrink-0 text-white" strokeWidth={2.5} />}
                           <span>{option}</span>
                         </span>
-                        <span className={`relative z-10 text-[13px] font-semibold tabular-nums ${isUserVote ? 'text-white' : 'text-[#5b21b6]'}`}>
+                        <span className={`relative z-10 text-[13px] font-semibold tabular-nums ${isUserVote ? 'text-white' : 'text-[#1d4ed8]'}`}>
                           {percentage}%
                         </span>
                       </div>
@@ -593,7 +593,7 @@ export function PollsCarousel({ expanded = false, category, mediaFilter, pollInd
                     <div
                       className={`relative flex min-h-11 items-center justify-between overflow-hidden rounded-xl border px-3.5 py-2.5 text-[14px] font-medium ${
                         voted.vote === 'Other'
-                          ? 'border-[#5b21b6] bg-gradient-to-r from-[#2e1065] via-[#4c1d95] to-[#6d28d9] text-white'
+                          ? 'border-[#1d4ed8] bg-gradient-to-r from-[#0f172a] via-[#1e3a8a] to-[#2563eb] text-white'
                           : 'border-gray-200 bg-white text-[#1f1633]'
                       }`}
                     >
@@ -601,24 +601,24 @@ export function PollsCarousel({ expanded = false, category, mediaFilter, pollInd
                         {voted.vote === 'Other' && <Check className="h-4 w-4 text-white" />}
                         <span>Other</span>
                       </div>
-                      <span className={`text-[13px] font-semibold tabular-nums ${voted.vote === 'Other' ? 'text-white' : 'text-[#5b21b6]'}`}>{voted.stats['Other'] || 0}%</span>
+                      <span className={`text-[13px] font-semibold tabular-nums ${voted.vote === 'Other' ? 'text-white' : 'text-[#1d4ed8]'}`}>{voted.stats['Other'] || 0}%</span>
                     </div>
                   )}
                   {!isSingleSlot && currentIndex < filteredData.length - 1 && (
                     <button
                       onClick={scrollToNext}
-                      className="mt-1.5 w-full rounded-full bg-gradient-to-r from-[#5b21b6] to-[#7c3aed] py-2.5 text-sm font-semibold text-white transition hover:brightness-105 active:scale-[0.99]"
+                      className="mt-1.5 w-full rounded-full bg-gradient-to-r from-[#1d4ed8] to-[#2563eb] py-2.5 text-sm font-semibold text-white transition hover:brightness-105 active:scale-[0.99]"
                     >
                       Next question
                     </button>
                   )}
                 </div>
               )}
-              <div className="mt-3.5 flex items-center justify-between">
+              <div className="mt-3 flex items-center justify-between">
                 {!voted && !isSingleSlot ? (
                   <button
                     onClick={scrollToNext}
-                    className="text-xs font-medium text-[#6d28d9] transition-colors hover:text-[#4c1d95]"
+                    className="text-xs font-medium text-[#2563eb] transition-colors hover:text-[#1d4ed8]"
                   >
                     Skip &gt;
                   </button>
