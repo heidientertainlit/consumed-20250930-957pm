@@ -125,7 +125,7 @@ export default function TrendingPage() {
           </section>
         ) : (
           <TrendingChatter
-            title="Trending Conversations"
+            title="Trending Chatter"
             items={trendingChatter}
             limit={6}
             onOpen={(_id, item) => setLocation(trendingChatterDestination(item))}

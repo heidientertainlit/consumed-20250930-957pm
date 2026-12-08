@@ -3793,6 +3793,21 @@ export default function UserProfile() {
           <div ref={dnaRef} className="px-4 py-4 space-y-4">
             {dnaProfileStatus === 'has_profile' && dnaProfile ? (
               <>
+                {dnaProfile.profile_text && (
+                  <div className="rounded-2xl bg-white px-5 py-5" data-testid="dna-full-description-card">
+                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#55217f]">
+                      Your Entertainment DNA
+                    </p>
+                    {dnaProfile.core_archetype && DNA_ARCHETYPE_MAP[dnaProfile.core_archetype]?.displayName && (
+                      <h4 className="mt-1.5 text-[20px] font-bold leading-snug tracking-[-0.02em] text-[#171129]">
+                        {DNA_ARCHETYPE_MAP[dnaProfile.core_archetype].displayName}
+                      </h4>
+                    )}
+                    <p className="mt-2.5 text-[14px] leading-[1.6] text-[#3a3347]">
+                      {dnaProfile.profile_text}
+                    </p>
+                  </div>
+                )}
                 <div className="relative min-h-[210px] overflow-hidden rounded-2xl bg-white px-5 py-5">
                     <div className="relative z-10">
                       <div className="max-w-full">
@@ -4202,6 +4217,21 @@ export default function UserProfile() {
 
             {dnaProfileStatus === 'has_profile' && dnaProfile && (
               <>
+                {dnaProfile.profile_text && (
+                  <div className="rounded-2xl bg-white px-5 py-5" data-testid="dna-full-description-card">
+                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#55217f]">
+                      Entertainment DNA
+                    </p>
+                    {dnaProfile.core_archetype && DNA_ARCHETYPE_MAP[dnaProfile.core_archetype]?.displayName && (
+                      <h4 className="mt-1.5 text-[20px] font-bold leading-snug tracking-[-0.02em] text-[#171129]">
+                        {DNA_ARCHETYPE_MAP[dnaProfile.core_archetype].displayName}
+                      </h4>
+                    )}
+                    <p className="mt-2.5 text-[14px] leading-[1.6] text-[#3a3347]">
+                      {dnaProfile.profile_text}
+                    </p>
+                  </div>
+                )}
                 <div className="relative min-h-[210px] overflow-hidden rounded-2xl bg-white px-5 py-5">
                     <div className="relative z-10">
                       <div className="max-w-full">
