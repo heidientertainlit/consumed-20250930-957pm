@@ -1918,35 +1918,28 @@ export default function MediaDetail() {
                   bits.push(<span key="e" className="flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5 text-gray-400" />{mediaItem.totalEpisodes} eps</span>);
                 }
                 if (runtimeLabel && mediaItem.type !== 'tv') bits.push(<span key="r" className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5 text-gray-400" />{runtimeLabel}</span>);
-                if (avgRating) bits.push(
-                  <span key="c" className="flex items-center gap-1.5">
-                    <Star className="w-3.5 h-3.5 text-yellow-400 fill-current" />
-                    <span className="font-semibold text-white">{avgRating}</span>
-                    <span className="text-gray-400">Consumed</span>
-                  </span>
-                );
-                if (mediaItem.tmdb_score) bits.push(
-                  <span key="i" className="flex items-center gap-1.5">
-                    <Star className="w-3.5 h-3.5 text-yellow-400" fill="none" />
-                    <span className="font-semibold text-white">{Number(mediaItem.tmdb_score).toFixed(1)}</span>
-                    <span className="text-gray-400">IMDb</span>
-                  </span>
-                );
-                if (mediaItem.google_books_rating) bits.push(
-                  <span key="b" className="flex items-center gap-1.5">
-                    <Star className="w-3.5 h-3.5 text-yellow-400 fill-current" />
-                    <span className="text-gray-400">Rating</span>
-                    <span className="font-semibold text-white">{formatRating(Number(mediaItem.google_books_rating))}</span>
-                  </span>
-                );
-                const ownHeroRating = Number(userRating?.rating || userReview?.rating) || 0;
-                if (session && ownHeroRating > 0) bits.push(
-                  <span key="u" className="flex items-center gap-1.5" data-testid="media-hero-user-rating">
-                    <span className="text-gray-400">Your rating</span>
-                    <span className="inline-flex items-center gap-1 font-semibold text-violet-200">
-                      <Star className="w-3.5 h-3.5 text-amber-400 fill-current" />
-                      <span>{formatRating(ownHeroRating)}</span>
-                    </span>
+                const ownHeroRating = session ? (Number(userRating?.rating || userReview?.rating) || 0) : 0;
+                const overallRating = avgRating
+                  ? { value: formatRating(Number(avgRating)), suffix: null as string | null }
+                  : mediaItem.google_books_rating
+                    ? { value: formatRating(Number(mediaItem.google_books_rating)), suffix: null as string | null }
+                    : mediaItem.tmdb_score
+                      ? { value: Number(mediaItem.tmdb_score).toFixed(1), suffix: 'IMDb' }
+                      : null;
+                if (overallRating || ownHeroRating > 0) bits.push(
+                  <span key="rating" className="flex items-center gap-1.5" data-testid="media-hero-user-rating">
+                    <Star className="w-3.5 h-3.5 text-yellow-400 fill-current shrink-0" />
+                    {overallRating ? (
+                      <>
+                        <span className="font-semibold text-white">{overallRating.value}</span>
+                        {overallRating.suffix && <span className="text-gray-400">{overallRating.suffix}</span>}
+                        {ownHeroRating > 0 && (
+                          <span className="text-violet-200">(Your rating: {formatRating(ownHeroRating)})</span>
+                        )}
+                      </>
+                    ) : (
+                      <span className="text-violet-200">Your rating: <span className="font-semibold text-white">{formatRating(ownHeroRating)}</span></span>
+                    )}
                   </span>
                 );
                 return bits.length > 0 ? (
