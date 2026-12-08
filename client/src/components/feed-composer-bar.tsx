@@ -1,7 +1,8 @@
 import FollowCreatorsCard from "@/components/follow-creators-card";
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { Plus, Star, X, Search, Loader2, ArrowLeft, ArrowRight, MessageSquarePlus, ChevronRight, Upload } from "lucide-react";
+import { Plus, Star, X, Search, Loader2, ArrowLeft, ArrowRight, MessageSquarePlus, ChevronRight, Upload, ListOrdered } from "lucide-react";
+import CreateRankDialog from "@/components/create-rank-dialog";
 import MediaSearchPanel from "@/components/media-search-panel";
 import { BookArtworkImage, isBookArtworkType } from "@/components/book-artwork-image";
 import { supabase } from "@/lib/supabase";
@@ -269,6 +270,7 @@ export default function FeedComposerBar({
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [searchSlideIn, setSearchSlideIn] = useState(pageMode);
   const [inlineSearchOpen, setInlineSearchOpen] = useState(false);
+  const [createRankOpen, setCreateRankOpen] = useState(false);
   const [ratingValue, setRatingValue] = useState(0);
   const [hoverRating, setHoverRating] = useState(0);
   const [selectedMedia, setSelectedMedia] = useState<any>(() => initialAttachedMedia ? {
@@ -943,7 +945,7 @@ export default function FeedComposerBar({
         </button>
       )}
 
-      {isOpen && createPortal(
+      {isOpen && !createRankOpen && createPortal(
         <div className={`fixed inset-0 z-[99999] ${pageMode ? "flex flex-col" : ""}`}>
           {pageMode && (
             <div className="relative z-10 shrink-0">
@@ -1029,17 +1031,33 @@ export default function FeedComposerBar({
                 return (
                   <>
                     {postAddFollowUp && mediaAndScopeControls}
-                    {/* ── Add media (inline search, inside the composer) ── */}
+                    {/* ── Add media + Create a Rank (inside the composer) ── */}
                     {!selectedMedia && !postAddFollowUp && (
                       <div className="mt-3">
                         {!inlineSearchOpen ? (
-                          <button
-                            type="button"
-                            onClick={() => setInlineSearchOpen(true)}
-                            className="inline-flex items-center gap-1.5 py-1.5 text-[13px] font-semibold text-purple-600 hover:text-purple-700"
-                          >
-                            <Plus size={15} /> Add media
-                          </button>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setInlineSearchOpen(true)}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3.5 py-2 text-[13px] font-medium text-gray-900 hover:bg-gray-50 active:scale-[0.98] transition-all"
+                            >
+                              <Plus size={15} className="text-purple-600" /> Add Media
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!session?.access_token) {
+                                  setLocation("/login");
+                                  return;
+                                }
+                                setCreateRankOpen(true);
+                              }}
+                              data-testid="button-open-create-rank"
+                              className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3.5 py-2 text-[13px] font-medium text-gray-900 hover:bg-gray-50 active:scale-[0.98] transition-all"
+                            >
+                              <ListOrdered size={15} className="text-purple-600" /> Create a Rank
+                            </button>
+                          </div>
                         ) : (
                           <div className="rounded-xl border border-gray-200 overflow-hidden bg-white">
                             <div className="flex items-center justify-end px-2 pt-1.5">
@@ -1466,6 +1484,15 @@ export default function FeedComposerBar({
           onClose={() => { setIsImportOpen(false); onReturnToNow?.(); }}
         />
       )}
+      <CreateRankDialog
+        open={createRankOpen}
+        onOpenChange={(open) => {
+          setCreateRankOpen(open);
+          if (!open) {
+            resetForm();
+          }
+        }}
+      />
     </>
   );
 }
