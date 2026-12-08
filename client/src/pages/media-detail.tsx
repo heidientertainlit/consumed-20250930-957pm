@@ -5,7 +5,7 @@ import { StarRater } from "@/components/star-rater";
 import { StarRatingControl } from "@/components/star-rating-control";
 import { RatingStar, RatingStars } from "@/components/rating-stars";
 import { formatRating } from "@/lib/rating";
-import { ArrowLeft, ArrowUp, ArrowDown, Share, Star, Bookmark, Calendar, Clock, ExternalLink, Plus, Trash2, ChevronDown, List, Target, MessageCircle, Send, Film, Tv, BookOpen, Music, Mic, Clapperboard, Youtube, Gamepad2, Loader2, TrendingUp, ListPlus, Flame, Lightbulb, Users, Dna, ThumbsUp, ThumbsDown, Check, Heart, Pencil } from "lucide-react";
+import { ArrowLeft, ArrowUp, ArrowDown, Share, Star, Bookmark, Calendar, Clock, ExternalLink, Plus, Trash2, ChevronDown, List, Target, MessageCircle, Send, Film, Tv, BookOpen, Music, Mic, Clapperboard, Youtube, Gamepad2, Loader2, TrendingUp, ListPlus, Flame, Lightbulb, Users, Dna, ThumbsUp, ThumbsDown, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ProgressSheetContent, ProgressSheetBody, ProgressSheetActions } from "@/components/progress-sheet-layout";
@@ -1935,9 +1935,9 @@ export default function MediaDetail() {
                 );
               })()}
 
-              {/* Where to find it — collapsible provider chips */}
+              {/* Available on — direct provider chips */}
               {mediaItem.platforms && mediaItem.platforms.length > 0 && (
-                <div data-testid="media-providers">
+                <div className="-ml-1.5 flex flex-wrap items-center gap-1.5" data-testid="media-providers">
                   {(() => {
                     const baseName = (n: string) => {
                       let v = (n || '').replace(/\s+(standard\s+)?with ads.*$/i, '').replace(/\s+(premium|basic|standard)$/i, '').trim();
@@ -1955,56 +1955,56 @@ export default function MediaDetail() {
                       return true;
                     });
                     if (unique.length === 0) return null;
+                    const MAX_VISIBLE = 1;
+                    const visible = showAllPlatforms ? unique : unique.slice(0, MAX_VISIBLE);
+                    const hiddenCount = unique.length - MAX_VISIBLE;
                     return (
                       <>
-                        <button
-                          type="button"
-                          onClick={() => setShowAllPlatforms(v => !v)}
-                          className="inline-flex items-center gap-1 text-sm text-violet-200/85 hover:text-white transition-colors"
-                          data-testid="button-where-to-find"
-                        >
-                          <span>Where to find it</span>
-                          <ChevronDown size={14} className={`transition-transform ${showAllPlatforms ? 'rotate-180' : ''}`} />
-                        </button>
-                        {showAllPlatforms && (
-                          <div className="mt-2 -ml-1.5 flex flex-wrap items-center gap-1.5">
-                            {unique.map((platform: any, index: number) => {
-                              const label = baseName(platform.name);
-                              const providerKey = label.toLowerCase();
-                              const fallbackMark = providerKey.includes('google books') ? (
-                                <BookOpen className="w-3 h-3 text-blue-600" strokeWidth={2.5} />
-                              ) : providerKey.includes('amazon') ? (
-                                <span className="text-[12px] font-bold leading-none text-[#ff9900]">a</span>
-                              ) : (
-                                <span className="text-[9px] font-bold leading-none text-gray-700">{label.charAt(0).toUpperCase()}</span>
-                              );
-                              const inner = (
-                                <>
-                                  <span className="relative flex w-4 h-4 shrink-0 items-center justify-center overflow-hidden rounded-[3px] bg-white">
-                                    {fallbackMark}
-                                    {platform.logo && (
-                                      <img
-                                        src={platform.logo}
-                                        alt=""
-                                        className="absolute inset-0 w-full h-full bg-white object-contain"
-                                        onError={(event) => { event.currentTarget.style.display = 'none'; }}
-                                      />
-                                    )}
-                                  </span>
-                                  <span className="text-xs text-white">{label}</span>
-                                </>
-                              );
-                              return platform.url ? (
-                                <a key={index} href={platform.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-2 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] transition-colors">
-                                  {inner}
-                                </a>
-                              ) : (
-                                <div key={index} className="flex items-center gap-1 px-2 py-1 rounded-lg bg-white/[0.06]">
-                                  {inner}
-                                </div>
-                              );
-                            })}
-                          </div>
+                        {visible.map((platform: any, index: number) => {
+                          const label = baseName(platform.name);
+                          const providerKey = label.toLowerCase();
+                          const fallbackMark = providerKey.includes('google books') ? (
+                            <BookOpen className="w-3 h-3 text-blue-600" strokeWidth={2.5} />
+                          ) : providerKey.includes('amazon') ? (
+                            <span className="text-[12px] font-bold leading-none text-[#ff9900]">a</span>
+                          ) : (
+                            <span className="text-[9px] font-bold leading-none text-gray-700">{label.charAt(0).toUpperCase()}</span>
+                          );
+                          const inner = (
+                            <>
+                              <span className="relative flex w-4 h-4 shrink-0 items-center justify-center overflow-hidden rounded-[3px] bg-white">
+                                {fallbackMark}
+                                {platform.logo && (
+                                  <img
+                                    src={platform.logo}
+                                    alt=""
+                                    className="absolute inset-0 w-full h-full bg-white object-contain"
+                                    onError={(event) => { event.currentTarget.style.display = 'none'; }}
+                                  />
+                                )}
+                              </span>
+                              <span className="text-sm text-white">{label}</span>
+                            </>
+                          );
+                          return platform.url ? (
+                            <a key={index} href={platform.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 px-1.5 py-0.5 rounded-md hover:bg-white/10 transition-colors">
+                              {inner}
+                            </a>
+                          ) : (
+                            <div key={index} className="flex items-center gap-1.5 px-1.5 py-0.5 rounded-md">
+                              {inner}
+                            </div>
+                          );
+                        })}
+                        {hiddenCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setShowAllPlatforms(v => !v)}
+                            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-sm text-violet-300 hover:bg-white/10 transition-colors"
+                          >
+                            <span>{showAllPlatforms ? 'less' : `+${hiddenCount} more`}</span>
+                            <ChevronDown size={13} className={`transition-transform ${showAllPlatforms ? 'rotate-180' : ''}`} />
+                          </button>
                         )}
                       </>
                     );
@@ -2016,7 +2016,6 @@ export default function MediaDetail() {
 
           {session && (() => {
             const ownHeroRating = Number(userRating?.rating || userReview?.rating) || 0;
-            const isLoved = systemListTitles.includes("Favorites");
             const openRatingComposer = () => {
               setMediaTab("takes");
               setComposeRating(ownHeroRating);
@@ -2025,74 +2024,48 @@ export default function MediaDetail() {
             };
             return (
               <div
-                className="mt-4 rounded-2xl bg-white/[0.06] border border-white/[0.08] px-4 py-3"
+                className="mt-4 grid grid-cols-2 items-center gap-2.5"
                 data-testid="media-hero-actions"
               >
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-violet-200/65">
-                    YOUR ACTIVITY
-                  </span>
-                  <button
-                    type="button"
-                    onClick={openRatingComposer}
-                    className="p-1 -mr-1 text-violet-200/70 hover:text-white transition-colors rounded-md"
-                    aria-label="Edit your rating or take"
-                  >
-                    <Pencil size={13} />
-                  </button>
-                </div>
-                <div className="mt-2.5 grid grid-cols-3 items-center gap-2 text-sm">
-                  <button
-                    type="button"
-                    onClick={() => setIsListSheetOpen(true)}
-                    className="inline-flex items-center justify-start gap-1.5 text-left font-medium text-white hover:text-violet-200 transition-colors min-w-0"
-                    data-testid="button-hero-add-to-list"
-                  >
-                    {onListStatus ? (
-                      <>
-                        <Check size={15} className="shrink-0 text-white/90" />
-                        <span className="truncate">{onListStatus}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Plus size={15} className="shrink-0 text-violet-200" />
-                        <span className="truncate text-violet-200">Add to list</span>
-                      </>
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={openRatingComposer}
-                    className="inline-flex items-center justify-center gap-1.5 font-medium transition-colors"
-                    data-testid="button-hero-rate"
-                  >
-                    {ownHeroRating > 0 ? (
-                      <>
-                        <Star size={14} className="shrink-0 text-amber-400 fill-current" />
-                        <span className="font-semibold text-amber-300" data-testid="media-hero-user-rating">
-                          {formatRating(ownHeroRating)}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <Star size={14} className="shrink-0 text-violet-200/80" />
-                        <span className="text-violet-200">Rate it</span>
-                      </>
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsListSheetOpen(true)}
-                    className="inline-flex items-center justify-end gap-1.5 font-medium text-violet-200 hover:text-white transition-colors"
-                    data-testid="button-hero-loved"
-                  >
-                    <Heart
-                      size={15}
-                      className={`shrink-0 ${isLoved ? 'text-violet-300 fill-current' : 'text-violet-200/80'}`}
-                    />
-                    <span>{isLoved ? "Loved" : "Favorite"}</span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsListSheetOpen(true)}
+                  className="inline-flex h-10 w-full min-w-0 items-center justify-center gap-1.5 rounded-full border border-violet-300/25 bg-violet-400/20 px-4 text-sm font-medium text-white transition-colors hover:bg-violet-400/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 focus-visible:ring-offset-2 focus-visible:ring-offset-[#171323]"
+                  data-testid="button-hero-add-to-list"
+                >
+                  {onListStatus ? (
+                    <>
+                      <Check size={15} className="shrink-0 text-violet-100" />
+                      <span className="truncate">{onListStatus}</span>
+                      <ChevronDown size={14} className="shrink-0 text-violet-200/80" />
+                    </>
+                  ) : (
+                    <>
+                      <Plus size={15} className="shrink-0" />
+                      <span className="truncate">Add to list</span>
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={openRatingComposer}
+                  className="inline-flex h-10 w-full min-w-0 items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/[0.04] px-4 text-sm font-medium text-violet-100 transition-colors hover:bg-white/[0.1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 focus-visible:ring-offset-2 focus-visible:ring-offset-[#171323]"
+                  data-testid="button-hero-rate"
+                >
+                  {ownHeroRating > 0 ? (
+                    <>
+                      <Star size={14} className="shrink-0 text-amber-400 fill-current" />
+                      <span className="truncate" data-testid="media-hero-user-rating">
+                        You rated <span className="font-semibold text-white">{formatRating(ownHeroRating)}</span>
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <Star size={14} className="shrink-0 text-violet-200/80" />
+                      <span className="truncate">Rate it</span>
+                    </>
+                  )}
+                </button>
               </div>
             );
           })()}
