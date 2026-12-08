@@ -252,7 +252,11 @@ export function TrendingPollCard({ mode = "trending" }: TrendingPollCardProps) {
 
   return (
     <section
-      className="mb-5 rounded-[24px] border border-[#e7dcf6] bg-[#f4eefb] px-5 py-5 shadow-[0_2px_8px_rgba(61,35,105,0.06)] sm:px-7 sm:py-6"
+      className={
+        isFeatured
+          ? "mb-5 rounded-[24px] border border-[#e7dcf6] bg-[#f4eefb] px-5 py-5 shadow-[0_2px_8px_rgba(61,35,105,0.06)] sm:px-7 sm:py-6"
+          : "mb-5 rounded-[24px] border border-[#efe8f5] bg-white px-5 py-5 shadow-[0_2px_6px_rgba(26,18,43,0.05)] sm:px-7 sm:py-6"
+      }
       aria-label={sectionLabel}
       data-testid={isFeatured ? "featured-trending-poll-card" : "trending-poll-card"}
     >
@@ -270,7 +274,9 @@ export function TrendingPollCard({ mode = "trending" }: TrendingPollCardProps) {
               aria-label="Previous poll"
               disabled={safeIdx === 0}
               onClick={() => setActiveIdx((i) => Math.max(0, i - 1))}
-              className="flex h-6 w-6 items-center justify-center rounded-full bg-white/80 text-[#5b3b96] transition hover:bg-white disabled:opacity-35"
+              className={`flex h-6 w-6 items-center justify-center rounded-full text-[#5b3b96] transition disabled:opacity-35 ${
+                isFeatured ? "bg-white/80 hover:bg-white" : "bg-[#f4f1f8] hover:bg-[#eae3f3]"
+              }`}
             >
               <ChevronLeft size={14} />
             </button>
@@ -279,7 +285,9 @@ export function TrendingPollCard({ mode = "trending" }: TrendingPollCardProps) {
               aria-label="Next poll"
               disabled={safeIdx === polls.length - 1}
               onClick={() => setActiveIdx((i) => Math.min(polls.length - 1, i + 1))}
-              className="flex h-6 w-6 items-center justify-center rounded-full bg-white/80 text-[#5b3b96] transition hover:bg-white disabled:opacity-35"
+              className={`flex h-6 w-6 items-center justify-center rounded-full text-[#5b3b96] transition disabled:opacity-35 ${
+                isFeatured ? "bg-white/80 hover:bg-white" : "bg-[#f4f1f8] hover:bg-[#eae3f3]"
+              }`}
             >
               <ChevronRight size={14} />
             </button>
@@ -357,8 +365,10 @@ export function TrendingPollCard({ mode = "trending" }: TrendingPollCardProps) {
                 data-testid={`trending-poll-option-${opt.label}`}
                 className={`relative flex min-h-11 w-full items-center justify-between overflow-hidden rounded-xl border px-3.5 py-2.5 text-left text-[14px] font-medium transition-colors ${
                   isPicked
-                    ? "border-[#7040dc] bg-white text-[#1f1633]"
-                    : "border-[#e7dcf6] bg-white text-[#1f1633] hover:border-[#c9b2ec]"
+                    ? "border-[#7040dc] bg-[#f8f5fd] text-[#1f1633]"
+                    : isFeatured
+                      ? "border-[#e7dcf6] bg-white text-[#1f1633] hover:border-[#c9b2ec]"
+                      : "border-[#ebe5f2] bg-[#f9f7fc] text-[#1f1633] hover:border-[#cbb6ee] hover:bg-white"
                 }`}
               >
                 {voted && (
