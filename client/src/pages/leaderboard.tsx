@@ -188,8 +188,7 @@ export default function Leaderboard() {
   );
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
   const [activeTab, setActiveTab] = useState<string>(
-    tabParam === 'games' || tabParam === 'consumption' || tabParam === 'predictions' ? 
-      (tabParam === 'predictions' ? 'games' : tabParam) : 'engagement'
+    tabParam === 'consumption' ? 'consumption' : 'engagement'
   );
   const [engagerBoard, setEngagerBoard] = useState<string>(boardParam || 'overall');
 
@@ -211,7 +210,7 @@ export default function Leaderboard() {
     if (!verifiedShare) return;
     setScope('global');
     setPeriod(verifiedShare.period);
-    setActiveTab(verifiedShare.tab);
+    setActiveTab(verifiedShare.tab === 'consumption' ? 'consumption' : 'engagement');
     setEngagerBoard(verifiedShare.board || 'overall');
   }, [verifiedShare]);
 
@@ -803,14 +802,6 @@ export default function Leaderboard() {
                 <Star size={16} />
                 Media
               </TabsTrigger>
-              <TabsTrigger 
-                value="games" 
-                className="min-h-11 min-w-0 flex-1 gap-1.5 rounded-[10px] px-2 py-2 text-sm font-semibold text-[#817487] shadow-none hover:bg-white/35 hover:text-[#4d4051] data-[state=active]:bg-[#fffdfb] data-[state=active]:text-[#5b3879] data-[state=active]:shadow-[0_2px_8px_rgba(48,27,62,0.12)]"
-                data-testid="tab-games"
-              >
-                <Target size={16} />
-                Games
-              </TabsTrigger>
             </TabsList>
 
             <TabsContent value="engagement">
@@ -821,6 +812,17 @@ export default function Leaderboard() {
                 'Top Engagers',
                 'Start posting and engaging to appear here!',
                 'bg-[linear-gradient(135deg,#7c3aed_0%,#4f46e5_55%,#2563eb_100%)]'
+              )}
+
+              {renderCategoryCard(
+                'Poll Masters',
+                Target,
+                leaderboardData?.categories?.polls,
+                'Polls',
+                'No poll activity yet. Vote on some polls!',
+                'from-blue-500 to-cyan-500',
+                undefined,
+                true
               )}
 
               {/* ── Conversation Starters / Top Commenters / Room Regulars — hidden for now (same people on every board) ── */}
@@ -913,34 +915,7 @@ export default function Leaderboard() {
               )}
             </TabsContent>
 
-            <TabsContent value="games">
-              {/* Daily Call Streak Leaders - Hidden for now
-              <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden mb-4">
-                ...
-              </div>
-              */}
-
-              {renderCategoryCard(
-                'Trivia Champions',
-                Brain,
-                leaderboardData?.categories?.trivia,
-                'Trivia',
-                'No trivia results yet. Play some trivia!',
-                'bg-[linear-gradient(135deg,#7c3aed_0%,#4f46e5_55%,#2563eb_100%)]',
-                { label: 'Play Trivia', href: '/play/trivia' },
-                true
-              )}
-              
-              {renderCategoryCard(
-                'Poll Masters',
-                Target,
-                leaderboardData?.categories?.polls,
-                'Polls',
-                'No poll activity yet. Vote on some polls!',
-                'from-blue-500 to-cyan-500',
-                { label: 'Do Polls', href: '/play/polls' },
-                true
-              )}
+            {/* Games tab retired (Trivia parked off-nav; Poll Masters moved into Engagers) */}
               
               {/* Prediction Pros Section with Awards inside — hidden for now, will bring back later */}
               {false && (
@@ -1137,8 +1112,6 @@ export default function Leaderboard() {
                 )}
               </div>
               )}
-              
-            </TabsContent>
 
             <TabsContent value="consumption">
               <div className="mb-4">
