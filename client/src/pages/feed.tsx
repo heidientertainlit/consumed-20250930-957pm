@@ -3043,12 +3043,12 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
                 className="flex h-11 items-center justify-center px-1 -ml-1 active:scale-95 transition-transform"
                 aria-label="Like"
               >
-                <Heart size={18} className={isLiked && !localReaction ? 'text-rose-500 fill-rose-500' : 'text-[#89909D]'} strokeWidth={1.75} />
+                <Heart size={16} className={isLiked && !localReaction ? 'text-rose-500 fill-rose-500' : 'text-[#89909D]'} strokeWidth={1.75} />
               </button>
               {(post.likes || 0) > 0 && (
                 <button
                   onClick={(e) => { e.stopPropagation(); setWhoReactedOpen(v => !v); }}
-                  className="flex min-h-11 items-center justify-start pr-1 text-[15px] font-normal tabular-nums"
+                  className="flex min-h-11 items-center justify-start pr-1 text-[13px] font-medium tabular-nums"
                   aria-label="See who liked this"
                 >
                   <span className={whoReactedOpen ? 'text-purple-600 underline underline-offset-2' : 'text-[#89909D]'}>{post.likes}</span>
@@ -3075,8 +3075,8 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
                 aria-expanded={replyOpen}
                 className="flex h-11 items-center justify-start gap-1 px-1 active:scale-95 transition-transform"
               >
-                <MessageCircle size={18} className="text-[#89909D]" strokeWidth={1.75} />
-                <span className="text-[15px] font-normal tabular-nums text-[#89909D]" data-testid="post-comment-count">{conversationCount}</span>
+                <MessageCircle size={16} className="text-[#89909D]" strokeWidth={1.75} />
+                <span className="text-[13px] font-medium tabular-nums text-[#89909D]" data-testid="post-comment-count">{conversationCount}</span>
               </button>
             )}
 
@@ -3087,7 +3087,7 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
                 aria-label="Rate"
                 className="flex h-11 items-center justify-center px-1 active:scale-95 transition-transform"
               >
-                <Star size={18} className={ratingSubmitted ? 'text-yellow-400 fill-yellow-400' : 'text-[#89909D]'} strokeWidth={1.75} />
+                <Star size={16} className={ratingSubmitted ? 'text-yellow-400 fill-yellow-400' : 'text-[#89909D]'} strokeWidth={1.75} />
               </button>
             )}
 

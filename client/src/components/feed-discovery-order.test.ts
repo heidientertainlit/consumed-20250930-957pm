@@ -116,7 +116,7 @@ test("Review action colors and spacing preserve icon sizes and selected states",
   const start = feed.indexOf('data-testid="rating-card-actions"');
   const row = feed.slice(start, feed.indexOf("{/* Counter follow-up", start));
   for (const icon of ["Heart", "MessageCircle", "Star"]) {
-    assert.match(row, new RegExp(`<${icon} size=\\{18\\}[^\\n]+strokeWidth=\\{1\\.75\\}`));
+    assert.match(row, new RegExp(`<${icon} size=\\{16\\}[^\\n]+strokeWidth=\\{1\\.75\\}`));
   }
   assert.doesNotMatch(row, /ThumbsUp|ThumbsDown/);
   assert.equal((row.match(/text-\[#89909D\]/g) || []).length, 5);
