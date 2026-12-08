@@ -176,7 +176,7 @@ function EntryRow({
             />
           )}
           {hasReactionTarget && (
-          <div className="mt-1 flex flex-wrap items-center gap-3" aria-label="Comment actions">
+          <div className="mt-0.5 flex flex-wrap items-center gap-3" aria-label="Comment actions">
             {(() => {
               const selected = entry.currentUserVote === "up";
               const count = entry.upVoteCount ?? 0;
@@ -187,11 +187,11 @@ function EntryRow({
                   onClick={() => onVote(entry, "up")}
                   aria-label={`${selected ? "Remove like" : "Like"} ${isOwn ? "on your" : "on " + entry.name + "'s"} ${contentLabel}`}
                   aria-pressed={selected}
-                  className={`inline-flex min-h-8 min-w-8 items-center justify-start gap-1 rounded-full text-[12px] tabular-nums text-[#89909D] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a979d2] ${
+                  className={`inline-flex min-h-6 items-center justify-start gap-1 rounded-full py-0.5 text-[11px] tabular-nums text-[#89909D] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a979d2] ${
                     canVote ? "hover:text-rose-500" : "cursor-not-allowed opacity-70"
                   }`}
                 >
-                  <Heart size={16} strokeWidth={1.75} className={selected ? "fill-rose-500 text-rose-500" : ""} />
+                  <Heart size={13} strokeWidth={1.75} className={selected ? "fill-rose-500 text-rose-500" : ""} />
                   {count > 0 && <span>{count}</span>}
                 </button>
               );
@@ -201,7 +201,7 @@ function EntryRow({
               onClick={() => onReply(entry)}
               aria-label={`Reply to ${isOwn ? "your" : entry.name + "'s"} ${contentLabel}`}
               title="Reply"
-              className="inline-flex min-h-8 items-center justify-start text-[13px] font-normal text-gray-600 hover:text-[#813be2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a979d2]"
+              className="inline-flex min-h-6 items-center justify-start py-0.5 text-[12px] font-normal text-gray-500 hover:text-[#813be2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a979d2]"
             >
               Reply
             </button>

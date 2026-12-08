@@ -115,14 +115,13 @@ test("Review header uses bare dots and the original share arrow with preserved p
 test("Review action colors and spacing preserve icon sizes and selected states", () => {
   const start = feed.indexOf('data-testid="rating-card-actions"');
   const row = feed.slice(start, feed.indexOf("{/* Counter follow-up", start));
-  for (const icon of ["ThumbsUp", "ThumbsDown", "MessageCircle", "Star"]) {
+  for (const icon of ["Heart", "MessageCircle", "Star"]) {
     assert.match(row, new RegExp(`<${icon} size=\\{18\\}[^\\n]+strokeWidth=\\{1\\.75\\}`));
   }
-  assert.equal((row.match(/text-\[#89909D\]/g) || []).length, 7);
-  assert.equal((row.match(/className="flex min-w-11 items-center min-\[360px\]:min-w-\[52px\]"/g) || []).length, 2);
-  assert.equal((row.match(/min-w-11 items-center justify-start/g) || []).length, 2);
-  assert.doesNotMatch(row, /-ml-1/);
-  assert.match(row, /text-gray-900 fill-gray-900/);
+  assert.doesNotMatch(row, /ThumbsUp|ThumbsDown/);
+  assert.equal((row.match(/text-\[#89909D\]/g) || []).length, 5);
+  assert.match(row, /gap-2 px-4/);
+  assert.match(row, /text-rose-500 fill-rose-500/);
   assert.match(row, /text-yellow-400 fill-yellow-400/);
   assert.match(row, /text-purple-600 underline underline-offset-2/);
   assert.match(row, /active:scale-95/);

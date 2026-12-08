@@ -3035,12 +3035,12 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
           <RatingSaveFeedback {...ratingSave} onRetry={ratingSave.retry} />
 
           {/* Primary review actions stay above the discussion they open. */}
-          <div data-testid="rating-card-actions" className="flex flex-wrap items-center justify-start gap-0 px-4 pb-1 pt-1" onClick={(e) => e.stopPropagation()}>
+          <div data-testid="rating-card-actions" className="flex flex-wrap items-center justify-start gap-2 px-4 pb-1 pt-1" onClick={(e) => e.stopPropagation()}>
             {/* Compact icon-only actions; counts sit just beside their icons. */}
-            <div className="flex min-w-11 items-center min-[360px]:min-w-[52px]">
+            <div className="flex items-center">
               <button
                 onClick={(e) => { e.stopPropagation(); handleReaction('up'); }}
-                className="flex h-11 min-w-9 items-center justify-center active:scale-95 transition-transform min-[360px]:min-w-11"
+                className="flex h-11 items-center justify-center px-1.5 -ml-1.5 active:scale-95 transition-transform"
                 aria-label="Like"
               >
                 <Heart size={18} className={isLiked && !localReaction ? 'text-rose-500 fill-rose-500' : 'text-[#89909D]'} strokeWidth={1.75} />
@@ -3048,7 +3048,7 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
               {(post.likes || 0) > 0 && (
                 <button
                   onClick={(e) => { e.stopPropagation(); setWhoReactedOpen(v => !v); }}
-                  className="-ml-2 min-w-4 min-h-11 flex items-center justify-start text-[15px] font-normal"
+                  className="-ml-0.5 flex min-h-11 items-center justify-start pr-1 text-[15px] font-normal tabular-nums"
                   aria-label="See who liked this"
                 >
                   <span className={whoReactedOpen ? 'text-purple-600 underline underline-offset-2' : 'text-[#89909D]'}>{post.likes}</span>
@@ -3073,10 +3073,10 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
                 }}
                 aria-label="Reply"
                 aria-expanded={replyOpen}
-                className="flex h-11 min-w-11 items-center justify-start gap-1 pl-[9px] active:scale-95 transition-transform min-[360px]:min-w-[52px] min-[360px]:pl-[13px]"
+                className="flex h-11 items-center justify-start gap-1.5 px-1.5 active:scale-95 transition-transform"
               >
                 <MessageCircle size={18} className="text-[#89909D]" strokeWidth={1.75} />
-                <span className="text-[15px] font-normal text-[#89909D]" data-testid="post-comment-count">{conversationCount}</span>
+                <span className="text-[15px] font-normal tabular-nums text-[#89909D]" data-testid="post-comment-count">{conversationCount}</span>
               </button>
             )}
 
@@ -3085,7 +3085,7 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
               <button
                 onClick={(e) => { e.stopPropagation(); setShowInlineRater(v => !v); }}
                 aria-label="Rate"
-                className="flex h-11 min-w-11 items-center justify-start pl-[9px] active:scale-95 transition-transform min-[360px]:min-w-[52px] min-[360px]:pl-[13px]"
+                className="flex h-11 items-center justify-center px-1.5 active:scale-95 transition-transform"
               >
                 <Star size={18} className={ratingSubmitted ? 'text-yellow-400 fill-yellow-400' : 'text-[#89909D]'} strokeWidth={1.75} />
               </button>
