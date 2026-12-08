@@ -295,10 +295,11 @@ export function TrendingPollCard({ mode = "trending" }: TrendingPollCardProps) {
       </h2>
 
       {poll.hasImages ? (
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          {poll.options.slice(0, 2).map((opt) => {
+        <div className={`mt-4 grid ${poll.options.length === 3 ? "grid-cols-3 gap-2.5 sm:gap-3" : "grid-cols-2 gap-3"}`}>
+          {poll.options.slice(0, 3).map((opt) => {
             const isPicked = voted?.vote === opt.label;
             const pct = voted?.stats?.[opt.label] ?? 0;
+            const isThreeUp = poll.options.length === 3;
             return (
               <button
                 key={opt.label}
@@ -309,7 +310,7 @@ export function TrendingPollCard({ mode = "trending" }: TrendingPollCardProps) {
                 className="group flex flex-col gap-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7040dc] rounded-2xl disabled:cursor-default"
               >
                 <div
-                  className={`relative aspect-[4/3.6] w-full overflow-hidden rounded-2xl bg-[#e6dcf3] transition-transform duration-150 ${
+                  className={`relative ${isThreeUp ? "aspect-[3/3.8]" : "aspect-[4/3.6]"} w-full overflow-hidden rounded-2xl bg-[#e6dcf3] transition-transform duration-150 ${
                     !voted ? "group-hover:scale-[1.01] group-active:scale-[0.99]" : ""
                   } ${isPicked ? "ring-2 ring-[#7040dc] ring-offset-2 ring-offset-[#f4eefb]" : ""}`}
                 >
@@ -320,21 +321,23 @@ export function TrendingPollCard({ mode = "trending" }: TrendingPollCardProps) {
                     loading="lazy"
                   />
                   {voted && (
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/35 to-transparent px-3 pb-2.5 pt-6">
-                      <span className="text-lg font-bold text-white tabular-nums">{pct}%</span>
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/35 to-transparent px-2.5 pb-2 pt-5">
+                      <span className={`${isThreeUp ? "text-base" : "text-lg"} font-bold text-white tabular-nums`}>{pct}%</span>
                     </div>
                   )}
                 </div>
 
                 <div
-                  className={`relative flex min-h-10 w-full items-center justify-center gap-1.5 overflow-hidden rounded-xl px-3 py-2 text-center text-[13px] font-semibold shadow-[0_1px_2px_rgba(31,22,51,0.06)] transition-colors sm:text-[14px] ${
+                  className={`relative flex min-h-10 w-full items-center justify-center gap-1 overflow-hidden rounded-xl px-2 py-2 text-center font-semibold shadow-[0_1px_2px_rgba(31,22,51,0.06)] transition-colors ${
+                    isThreeUp ? "text-[11px] leading-tight sm:text-[13px]" : "text-[13px] sm:text-[14px]"
+                  } ${
                     isPicked
                       ? "bg-[#7040dc] text-white"
                       : "bg-white text-[#1f1633] group-hover:bg-[#faf8fd]"
                   }`}
                 >
-                  {isPicked && <Check size={14} strokeWidth={2.6} className="shrink-0" />}
-                  <span className="truncate">{opt.label}</span>
+                  {isPicked && <Check size={13} strokeWidth={2.6} className="shrink-0" />}
+                  <span className="line-clamp-2">{opt.label}</span>
                 </div>
               </button>
             );
