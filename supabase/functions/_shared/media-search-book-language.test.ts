@@ -212,7 +212,38 @@ test("does not merge two English books that differ only by a leading article", a
   assert.equal(results.length, 2);
 });
 
-test("does not swap across different authors who happen to share a title", async () => {
+test("keeps both books when different authors share the same title (Sandra Madden vs Katherine Center)", async () => {
+  const { results } = await runBookSearch("The Bodyguard", [
+    {
+      id: "AvEBjNtdDY8C",
+      volumeInfo: {
+        title: "The Bodyguard",
+        authors: ["Sandra Madden"],
+        language: "en",
+        publishedDate: "1998-07",
+        description: "Older book by Sandra Madden.",
+      },
+    },
+    {
+      id: "f609EAAAQBAJ",
+      volumeInfo: {
+        title: "The Bodyguard",
+        authors: ["Katherine Center"],
+        language: "en",
+        publishedDate: "2022-07-19",
+        description: "Novel by Katherine Center.",
+      },
+    },
+  ]);
+
+  assert.equal(results.length, 2);
+  assert.deepEqual(
+    results.map((r) => r.external_id).sort(),
+    ["AvEBjNtdDY8C", "f609EAAAQBAJ"],
+  );
+});
+
+test("keeps both and does not swap across different authors who happen to share a title", async () => {
   const { results } = await runBookSearch("The Bodyguard", [
     {
       id: "dutch-author-a",
@@ -234,6 +265,9 @@ test("does not swap across different authors who happen to share a title", async
     },
   ]);
 
-  assert.equal(results.length, 1);
-  assert.equal(results[0].external_id, "dutch-author-a");
+  assert.equal(results.length, 2);
+  assert.deepEqual(
+    results.map((r) => r.external_id).sort(),
+    ["dutch-author-a", "english-author-b"],
+  );
 });

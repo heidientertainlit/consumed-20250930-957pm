@@ -818,19 +818,15 @@ serve(async (req) => {
           if (raw === "en" || raw === "eng" || raw === "english" || raw.startsWith("en-")) return "en";
           return "non_en";
         };
-        const normCreator = (value: unknown) =>
-          String(value || "").toLowerCase().replace(/[^a-z0-9\s]/g, "").replace(/\s+/g, " ").trim();
+        const normCreator = (value: unknown) => {
+          const c = String(value || "").toLowerCase().replace(/[^a-z0-9\s]/g, "").replace(/\s+/g, " ").trim();
+          return (!c || c === "unknown author") ? "" : c;
+        };
         const editionBaseTitle = (title: unknown) =>
           normTitle(String(title || "")).replace(/^(the|a|an)\s+/, "");
-        const isEquivalentBookEdition = (existing: any, incoming: any): boolean => {
-          const a = normCreator(existing.creator);
-          const b = normCreator(incoming.creator);
-          if (!a || !b || a === "unknown author" || b === "unknown author") return true;
-          return a === b;
-        };
 
         const seenIds = new Set<string>();
-        const seenTitleIndex = new Map<string, number>();
+        const seenTitleAuthorIndex = new Map<string, number>();
         const nonEnglishEditionIndex = new Map<string, number>();
         const englishEditionIndex = new Map<string, number>();
 
@@ -839,18 +835,19 @@ serve(async (req) => {
           const nt = normTitle(book.title || '');
           if (!id || seenIds.has(id)) return;
           const lang = normalizeBookLang(book);
+          const creator = normCreator(book.creator);
+          const dedupKey = `${nt}|${creator}`;
           const baseTitle = editionBaseTitle(book.title);
-          const existingIdx = seenTitleIndex.get(nt);
+          const baseKey = baseTitle ? `${baseTitle}|${creator}` : "";
+          const existingIdx = seenTitleAuthorIndex.get(dedupKey);
           if (existingIdx !== undefined) {
             const existing = bookResults[existingIdx];
-            if (
-              normalizeBookLang(existing) === "non_en" &&
-              lang === "en" &&
-              isEquivalentBookEdition(existing, book)
-            ) {
+            if (normalizeBookLang(existing) === "non_en" && lang === "en") {
               seenIds.add(id);
-              nonEnglishEditionIndex.delete(baseTitle);
-              if (baseTitle) englishEditionIndex.set(baseTitle, existingIdx);
+              if (baseKey) {
+                nonEnglishEditionIndex.delete(baseKey);
+                englishEditionIndex.set(baseKey, existingIdx);
+              }
               bookResults[existingIdx] = {
                 ...book,
                 ...(existing._title_match ? { _title_match: true } : {}),
@@ -860,14 +857,14 @@ serve(async (req) => {
             }
             return;
           }
-          if (lang === "en") {
-            const nonEnIdx = nonEnglishEditionIndex.get(baseTitle);
-            if (nonEnIdx !== undefined && isEquivalentBookEdition(bookResults[nonEnIdx], book)) {
+          if (lang === "en" && baseKey) {
+            const nonEnIdx = nonEnglishEditionIndex.get(baseKey);
+            if (nonEnIdx !== undefined) {
               const existing = bookResults[nonEnIdx];
               seenIds.add(id);
-              seenTitleIndex.set(nt, nonEnIdx);
-              nonEnglishEditionIndex.delete(baseTitle);
-              if (baseTitle) englishEditionIndex.set(baseTitle, nonEnIdx);
+              seenTitleAuthorIndex.set(dedupKey, nonEnIdx);
+              nonEnglishEditionIndex.delete(baseKey);
+              englishEditionIndex.set(baseKey, nonEnIdx);
               bookResults[nonEnIdx] = {
                 ...book,
                 ...(existing._title_match ? { _title_match: true } : {}),
@@ -876,20 +873,20 @@ serve(async (req) => {
               };
               return;
             }
-          } else if (lang === "non_en") {
-            const enIdx = englishEditionIndex.get(baseTitle);
-            if (enIdx !== undefined && isEquivalentBookEdition(bookResults[enIdx], book)) {
+          } else if (lang === "non_en" && baseKey) {
+            const enIdx = englishEditionIndex.get(baseKey);
+            if (enIdx !== undefined) {
               seenIds.add(id);
               return;
             }
           }
           seenIds.add(id);
           const idx = bookResults.length;
-          seenTitleIndex.set(nt, idx);
-          if (lang === "non_en" && baseTitle && !nonEnglishEditionIndex.has(baseTitle)) {
-            nonEnglishEditionIndex.set(baseTitle, idx);
-          } else if (lang === "en" && baseTitle && !englishEditionIndex.has(baseTitle)) {
-            englishEditionIndex.set(baseTitle, idx);
+          seenTitleAuthorIndex.set(dedupKey, idx);
+          if (lang === "non_en" && baseKey && !nonEnglishEditionIndex.has(baseKey)) {
+            nonEnglishEditionIndex.set(baseKey, idx);
+          } else if (lang === "en" && baseKey && !englishEditionIndex.has(baseKey)) {
+            englishEditionIndex.set(baseKey, idx);
           }
           bookResults.push({
             ...book,
