@@ -490,7 +490,7 @@ export default function Navigation({ onTrackConsumption, hideTopBar, inline, top
         }}
       >
         <div className="flex justify-between items-center h-11 px-4 gap-2 min-w-0">
-          <Link href="/" className="flex items-center gap-2 flex-shrink-0">
+          <Link href="/" className="flex items-center gap-1.5 flex-shrink-0">
             <img
               src="/consumed-logo-new.png"
               alt="consumed"
@@ -501,7 +501,7 @@ export default function Navigation({ onTrackConsumption, hideTopBar, inline, top
               aria-hidden="true"
               focusable="false"
               viewBox="0 0 36 30"
-              className="h-5 w-6 shrink-0"
+              className="h-4 w-[19px] shrink-0"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
             >
