@@ -3445,11 +3445,41 @@ export default function UserProfile() {
                       )}
                     </div>
                   );
+                  const archetypeWords = archetypeName.trim().split(/\s+/);
                   return (
                     <h2
                       className="text-2xl font-bold tracking-tight leading-[1.12] text-white sm:text-[28px]"
                     >
-                      {archetypeName}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveSection('dna');
+                          setDnaActiveTab('dna');
+                          window.setTimeout(() => {
+                            dnaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                          }, 50);
+                        }}
+                        aria-label={`${archetypeName} — Jump to your DNA profile`}
+                        data-testid="profile-dna-title"
+                        className="block max-w-full rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
+                      >
+                        {archetypeWords.map((word, index) => (
+                          <span key={`${word}-${index}`}>
+                            {index > 0 && ' '}
+                            <span className="inline-block" style={{ maxWidth: '100%', overflowWrap: 'break-word' }}>
+                              {word}
+                              {index === archetypeWords.length - 1 && (
+                                <ChevronRight
+                                  size={16}
+                                  strokeWidth={2}
+                                  className="ml-1 inline-block align-baseline text-violet-200/70"
+                                  aria-hidden="true"
+                                />
+                              )}
+                            </span>
+                          </span>
+                        ))}
+                      </button>
                     </h2>
                   );
                 })() : null}
@@ -3460,25 +3490,23 @@ export default function UserProfile() {
               <DnaCompletionPrompt onClick={handleTakeDNASurvey} />
             )}
 
-            {/* Secondary archetypes — subtle "with shades of" subtitle */}
+            {/* Secondary archetypes — clean plain text */}
             {dnaProfile && Array.isArray(dnaProfile.secondary_archetypes) && dnaProfile.secondary_archetypes.length > 0 && (() => {
               const fmtArch = (k: string) => k.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase());
               const names = (dnaProfile.secondary_archetypes as string[]).slice(0, 2).map(fmtArch);
               return (
-                <div className="relative mt-3 min-w-0 [contain:inline-size]" data-testid="dna-secondary-archetypes">
-                  <div className="flex items-center gap-2">
-                    <span className="h-px flex-1 bg-violet-300/40" aria-hidden="true" />
-                    <p className="shrink-0 text-[8px] italic uppercase tracking-[0.16em] text-violet-200/80">with shades of</p>
-                    <span className="h-px flex-1 bg-violet-300/40" aria-hidden="true" />
-                  </div>
-                  <ul className="mt-2 grid grid-cols-2 gap-2" aria-label="Secondary archetypes">
-                    {names.map((name) => (
-                      <li key={name} className="flex min-h-8 min-w-0 items-center justify-center rounded-full bg-[#65458a] px-2 py-1.5 text-[11px] font-medium leading-snug text-violet-50">
-                        <span className="min-w-0 text-center">{name}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                <p
+                  className="relative mt-2 text-sm font-medium leading-snug text-violet-200/85"
+                  data-testid="dna-secondary-archetypes"
+                  aria-label="Secondary archetypes"
+                >
+                  {names.map((name, idx) => (
+                    <span key={name}>
+                      {idx > 0 && <span className="mx-1.5 text-violet-400/70" aria-hidden="true">•</span>}
+                      {name}
+                    </span>
+                  ))}
+                </p>
               );
             })()}
             </div>
@@ -3762,7 +3790,7 @@ export default function UserProfile() {
 
         {/* Full DNA Section for Own Profile */}
         {isOwnProfile && activeSection === 'dna' && (
-          <div className="px-4 py-4 space-y-4">
+          <div ref={dnaRef} className="px-4 py-4 space-y-4">
             {dnaProfileStatus === 'has_profile' && dnaProfile ? (
               <>
                 <div className="relative min-h-[210px] overflow-hidden rounded-2xl bg-white px-5 py-5">
@@ -4170,7 +4198,7 @@ export default function UserProfile() {
 
         {/* Full DNA Section for Friend Profiles */}
         {!isOwnProfile && activeSection === 'dna' && (
-          <div className="px-4 py-4 space-y-4">
+          <div ref={dnaRef} className="px-4 py-4 space-y-4">
 
             {dnaProfileStatus === 'has_profile' && dnaProfile && (
               <>

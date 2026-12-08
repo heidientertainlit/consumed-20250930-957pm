@@ -134,7 +134,7 @@ export function trendingChatterDestination(item: TrendingChatterItem) {
   if (item.mediaType && item.externalSource && item.externalId) {
     const normalizedType = item.mediaType.toLowerCase() === "book_series" ? "book" : item.mediaType.toLowerCase();
     const normalizedSource = item.externalSource === "openai" ? "openlibrary" : item.externalSource;
-    return `/media/${encodeURIComponent(normalizedType)}/${encodeURIComponent(normalizedSource)}/${encodeURIComponent(item.externalId)}`;
+    return `/media/${encodeURIComponent(normalizedType)}/${encodeURIComponent(normalizedSource)}/${encodeURIComponent(item.externalId)}?post=${encodeURIComponent(item.id)}`;
   }
   return trendingChatterPath(item.id);
 }

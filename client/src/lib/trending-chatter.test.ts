@@ -102,7 +102,7 @@ test("conversation links route to media detail when media identity exists and fa
   assert.equal(new URL(trendingChatterPath("a&comment=other"), "https://example.test").searchParams.get("post"), "a&comment=other");
   assert.equal(
     trendingChatterDestination({ id: "p1", title: "Dune", excerpt: "Great", replies: 2, mediaType: "movie", externalSource: "tmdb", externalId: "438631" }),
-    "/media/movie/tmdb/438631",
+    "/media/movie/tmdb/438631?post=p1",
   );
   assert.equal(
     trendingChatterDestination({ id: "p1", title: "Dune", excerpt: "Great", replies: 2 }),
