@@ -115,8 +115,8 @@ test("media detail places the shared rating/list row after artwork metadata and 
   const description = source.indexOf('data-testid="media-detail-description"');
   const info = source.indexOf('data-testid="media-detail-info"');
   const recommendations = source.indexOf("<MoreLikeThis");
-  const tabs = source.indexOf("<MediaDetailTabs");
-  assert.ok(hero >= 0 && hero < info && info < providers && providers < actions && actions < description && description < recommendations && recommendations < tabs);
+  const takesPanel = source.indexOf('id="media-panel-takes"');
+  assert.ok(hero >= 0 && hero < info && info < providers && providers < actions && actions < description && description < recommendations && recommendations < takesPanel);
   assert.ok(title > hero && typeBadge > title && byline > typeBadge, "Media type should be prominent beneath the title");
   const typeMark = source.slice(typeBadge, byline);
   assert.match(typeMark, /<DetailTypeIcon size=\{14\}/);
@@ -129,7 +129,7 @@ test("media detail places the shared rating/list row after artwork metadata and 
   assert.match(source, /grid-cols-\[1\.2fr_1fr\]/);
   assert.match(source.slice(actions, description), /min-h-10/);
   assert.doesNotMatch(source.slice(info, actions), /data-testid="media-hero-actions"/);
-  assert.match(source.slice(hero, tabs), /appearance="inverse"/);
+  assert.match(source.slice(hero, takesPanel), /appearance="inverse"/);
 });
 
 test("starter prompts are actionable prompt chips, and replies expose both thumb actions", () => {

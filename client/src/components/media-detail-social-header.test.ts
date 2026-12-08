@@ -163,13 +163,13 @@ test("in-flight duplicate submissions are rejected and existing rating-only post
   assert.equal(rated.ratings[0].rating, 4.5);
 });
 
-test("the real media page wires the compact composer, real counts, and both tab panels", () => {
+test("the real media page wires the compact composer, real counts, and interleaved polls without separate tabs", () => {
   const source = readFileSync("client/src/pages/media-detail.tsx", "utf8");
-  assert.match(source, /<MediaDetailTabs value=\{mediaTab\} onChange=\{setMediaTab\}/);
+  assert.doesNotMatch(source, /<MediaDetailTabs\b/);
   assert.match(source, /<MediaTakesHeading count=\{mergedTakes\.length\}/);
   assert.match(source, /onSubmit=\{\(\) => handleComposePost\(\{ title: "", body: commentPrompt, tag: "rate" \}\)\}/);
-  assert.match(source, /id="media-panel-play"/);
   assert.match(source, /id="media-panel-takes"/);
+  assert.match(source, /<PollsCarousel[\s\S]*mediaFilter=\{mediaPollFilter\}/);
   assert.match(source, /onBodyChange=\{setCommentPrompt\}/);
   assert.doesNotMatch(source, /Start a conversation<\/h2>/);
 });

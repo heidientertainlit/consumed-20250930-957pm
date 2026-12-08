@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { ProgressSheetContent, ProgressSheetBody, ProgressSheetActions } from "@/components/progress-sheet-layout";
 import Navigation from "@/components/navigation";
 import RoomComposer, { DISCUSSION_TAGS, dbTagToDisplay } from "@/components/room-composer";
-import { useRoute, useLocation } from "wouter";
+import { useRoute, useLocation, useSearch } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
 import { GuestGate } from "@/components/guest-signup-gate";
@@ -44,7 +44,7 @@ import { isTerminalListConversationPilot } from "@/lib/media-conversation-pilot"
 
 import { supabase, SUPABASE_URL } from "@/lib/supabase";
 import { prepareBookArtwork } from "@/lib/book-artwork";
-import MediaPlayTab from "@/components/media-play-tab";
+import { PollsCarousel } from "@/components/polls-carousel";
 import MoreLikeThis, { type SimilarMediaItem } from "@/components/more-like-this";
 import CommunityMediaPilot from "@/components/community-media-pilot";
 import { useSimilarMedia } from "@/hooks/use-similar-media";
@@ -104,12 +104,13 @@ export default function MediaDetail() {
   const [mediaTab, setMediaTab] = useState<'takes' | 'play'>('takes');
   const didScrollToTakesRef = useRef(false);
   const scrolledTargetPostRef = useRef<string | null>(null);
-  const targetPostId = typeof window !== 'undefined'
-    ? new URLSearchParams(window.location.search).get('post')
-    : null;
+  const searchString = useSearch();
+  const targetPostId = new URLSearchParams(searchString).get('post');
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const tabParam = new URLSearchParams(window.location.search).get('tab');
+    scrolledTargetPostRef.current = null;
+  }, [targetPostId, params?.type, params?.source, params?.id]);
+  useEffect(() => {
+    const tabParam = new URLSearchParams(searchString).get('tab');
     if (tabParam === 'takes' && !targetPostId) {
       setMediaTab('takes');
       if (!didScrollToTakesRef.current) {
@@ -120,7 +121,7 @@ export default function MediaDetail() {
         return () => window.clearTimeout(timer);
       }
     }
-  }, [params?.type, params?.source, params?.id, targetPostId]);
+  }, [params?.type, params?.source, params?.id, searchString, targetPostId]);
   const [showConversations, setShowConversations] = useState(false);
   const [isTrackModalOpen, setIsTrackModalOpen] = useState(false);
   const [likedPosts, setLikedPosts] = useState<Set<string>>(new Set());
@@ -228,11 +229,11 @@ export default function MediaDetail() {
     setLoadingComments(new Set());
   }, [commentVisibilityKey]);
 
-  // Scroll to top when page loads
+  // Scroll to top when page loads (unless deep-linking to a specific conversation)
   useEffect(() => {
-    window.scrollTo(0, 0);
+    if (!targetPostId) window.scrollTo(0, 0);
     setExpandedComments({});
-  }, [params?.id, params?.type, params?.source]);
+  }, [params?.id, params?.type, params?.source, targetPostId]);
 
   // Fetch comments for a post
   const fetchComments = async (postId: string, force = false) => {
@@ -1028,24 +1029,34 @@ export default function MediaDetail() {
     return result;
   })();
 
-  // When arriving from Trending Conversations (?post=<id>), open Takes, expand
-  // that exact thread, and scroll straight to it once loaded.
+  // When arriving from Trending Chatter (?post=<id>), wait until the page is no
+  // longer showing its loading skeleton, open Takes, expand that exact thread,
+  // and scroll straight down to it (or to the Takes section if not yet matched).
   useEffect(() => {
-    if (!targetPostId || scrolledTargetPostRef.current === targetPostId) return;
-    const matched = (mergedTakes as any[]).find((t: any) => String(t.id) === targetPostId);
-    if (!matched) return;
-    scrolledTargetPostRef.current = targetPostId;
+    if (!targetPostId || isLoading || scrolledTargetPostRef.current === targetPostId) return;
     setMediaTab('takes');
-    if (!matched._ratingOnly) {
+    const matched = (mergedTakes as any[]).find((t: any) => String(t.id) === targetPostId);
+    if (matched && !matched._ratingOnly) {
       setExpandedTake(`trending:${matched.id}`);
       void fetchComments(String(matched.id));
     }
     const timer = window.setTimeout(() => {
-      const el = document.querySelector(`[data-testid="take-card-${CSS.escape(targetPostId)}"]`);
-      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 180);
+      const cardEl = document.querySelector(`[data-testid="take-card-${CSS.escape(targetPostId)}"]`);
+      if (cardEl) {
+        scrolledTargetPostRef.current = targetPostId;
+        cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+      if (mergedTakes.length > 0) {
+        const panelEl = document.getElementById('media-panel-takes');
+        if (panelEl) {
+          scrolledTargetPostRef.current = targetPostId;
+          panelEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+    }, 220);
     return () => window.clearTimeout(timer);
-  }, [targetPostId, mergedTakes]);
+  }, [targetPostId, isLoading, mergedTakes]);
   const distinctFanIds = Array.from(new Set((socialActivity as any[]).map((p: any) => p.user_id).filter(Boolean)));
   const fansCount = distinctFanIds.length;
   // Theories feature has no backend yet — real count is 0 until built.
@@ -2374,28 +2385,11 @@ export default function MediaDetail() {
             );
           })()}
 
-          {/* Recommendations remain above the Takes / Play views. */}
-          <div className="mb-5">
-            <MediaDetailTabs value={mediaTab} onChange={setMediaTab} />
-          </div>
-
-          {mediaTab === 'play' && (
-            <div role="tabpanel" id="media-panel-play" aria-labelledby="media-tab-play">
-            <MediaPlayTab
-              externalId={params?.id}
-              externalSource={params?.source}
-              mediaTitle={mediaItem?.title || mediaData?.title}
-            />
-            </div>
-          )}
-
           <div
-            role="tabpanel"
             id="media-panel-takes"
-            aria-labelledby="media-tab-takes"
-            className={mediaTab !== 'takes' ? 'hidden' : 'rounded-[24px] border border-[#efe8f5] bg-white px-4 pt-4 pb-2 shadow-[0_2px_12px_rgba(31,18,54,0.06)]'}
+            className="rounded-[24px] border border-[#efe8f5] bg-white px-4 pt-5 pb-3 shadow-[0_2px_12px_rgba(31,18,54,0.06)]"
           >
-          <section ref={composeSectionRef} className="mb-3 space-y-3" aria-labelledby="media-takes-heading">
+          <section ref={composeSectionRef} className="mb-4 space-y-5" aria-labelledby="media-takes-heading">
             <MediaTakesHeading count={mergedTakes.length} />
             {!composerOpen && (
               <MediaTakeInput
@@ -2464,10 +2458,15 @@ export default function MediaDetail() {
                 if (bText !== aText) return bText - aText;
                 return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
               });
+            const mediaPollFilter = {
+              externalId: params?.id,
+              externalSource: params?.source,
+              mediaTitle: mediaItem?.title || mediaData?.title,
+            };
             if (communityTakes.length === 0) {
               return (
-                <div className="mb-4">
-                  <div className="py-8 text-center">
+                <div className="mb-4 space-y-4">
+                  <div className="py-6 text-center">
                     <p className="text-sm text-gray-500 mb-2">Quiet in here so far. Someone has to go first —</p>
                     <button
                       onClick={() => { setComposerOpen(true); setTimeout(() => composeSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); }}
@@ -2477,14 +2476,32 @@ export default function MediaDetail() {
                       Share the first take
                     </button>
                   </div>
+                  <PollsCarousel mediaFilter={mediaPollFilter} />
                 </div>
               );
             }
             return (
               <div className="mb-1">
                 <div className={isThreadPilot || isUniversalPilot ? "" : "divide-y divide-[#efeaf2]"}>
-                  {communityTakes.map((post: any) => renderTakeCard(post, 'trending'))}
+                  {communityTakes.map((post: any, idx: number) => (
+                    <div key={`take-slot-${post.id}`}>
+                      {renderTakeCard(post, 'trending')}
+                      {(idx + 1) % 2 === 0 && (
+                        <div className="my-3">
+                          <PollsCarousel
+                            mediaFilter={mediaPollFilter}
+                            pollIndex={Math.floor(idx / 2)}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  ))}
                 </div>
+                {communityTakes.length < 2 && (
+                  <div className="mt-3">
+                    <PollsCarousel mediaFilter={mediaPollFilter} />
+                  </div>
+                )}
               </div>
             );
           })()}

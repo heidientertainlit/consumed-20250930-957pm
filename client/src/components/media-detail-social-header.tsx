@@ -90,7 +90,7 @@ export function MediaTakesHeading({ count }: { count: number }) {
       <h2
         id="media-takes-heading"
         data-testid="media-takes-heading"
-        className="font-sans text-[19px] font-semibold leading-[1.12] tracking-[-0.045em] text-[#201c29]"
+        className="font-sans text-[22px] font-semibold leading-[1.12] tracking-[-0.045em] text-[#201c29] sm:text-[26px]"
         style={{ fontFamily: "Poppins, sans-serif" }}
       >
         What people are saying

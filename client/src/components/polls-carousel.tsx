@@ -50,11 +50,13 @@ interface PollItem {
 interface PollsCarouselProps {
   expanded?: boolean;
   category?: string;
-  /** When set, only show polls tagged to this media item (media detail Play tab) */
+  /** When set, only show polls tagged to this media item (media detail) */
   mediaFilter?: { externalId?: string; externalSource?: string; mediaTitle?: string };
+  /** When set, render only the single poll at this index (for inline interleaving in media chatter) */
+  pollIndex?: number;
 }
 
-export function PollsCarousel({ expanded = false, category, mediaFilter }: PollsCarouselProps) {
+export function PollsCarousel({ expanded = false, category, mediaFilter, pollIndex }: PollsCarouselProps) {
   const { session, user } = useAuth();
   const { toast } = useToast();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -464,6 +466,7 @@ export function PollsCarousel({ expanded = false, category, mediaFilter }: Polls
 
   if (!session) return null;
   if (isLoading || !votedLoaded) {
+    if (typeof pollIndex === 'number') return null;
     return (
       <div className="bg-white border border-gray-100 shadow rounded-2xl p-4 overflow-hidden">
         <div className="flex items-center justify-center py-4">
@@ -476,8 +479,12 @@ export function PollsCarousel({ expanded = false, category, mediaFilter }: Polls
 
   // Use the locked order (computed once at load time) so voting never causes a re-sort
   const filteredData = lockedOrder || [];
+  const isSingleSlot = typeof pollIndex === 'number';
+  const visiblePolls = isSingleSlot
+    ? (filteredData[pollIndex] ? [filteredData[pollIndex]] : [])
+    : filteredData;
 
-  if (filteredData.length === 0) return null;
+  if (visiblePolls.length === 0) return null;
 
   return (
     <div className="bg-white border border-gray-100 shadow rounded-2xl p-4 overflow-hidden relative">
@@ -489,23 +496,25 @@ export function PollsCarousel({ expanded = false, category, mediaFilter }: Polls
           <p className="text-sm font-semibold text-gray-900">Cast Your Vote</p>
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <span className="text-xs text-gray-400 font-medium">{currentIndex + 1}/{filteredData.length}</span>
-          {currentIndex < filteredData.length - 1 && (
-            <button onClick={scrollToNext} className="w-6 h-6 rounded-full bg-gray-100 flex items-center justify-center hover:bg-gray-200">
-              <ChevronRight className="w-4 h-4 text-gray-600" />
-            </button>
-          )}
-        </div>
+        {!isSingleSlot && (
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs text-gray-400 font-medium">{currentIndex + 1}/{visiblePolls.length}</span>
+            {currentIndex < visiblePolls.length - 1 && (
+              <button onClick={scrollToNext} className="w-6 h-6 rounded-full bg-gray-100 flex items-center justify-center hover:bg-gray-200">
+                <ChevronRight className="w-4 h-4 text-gray-600" />
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
-      <div ref={scrollRef} onScroll={handleScroll} style={{ height: containerHeight ? `${containerHeight}px` : undefined }} className="flex gap-3 overflow-x-auto overflow-y-hidden scrollbar-hide snap-x snap-mandatory -mx-1 px-1 transition-[height] duration-300">
-        {filteredData.map((poll) => {
+      <div ref={scrollRef} onScroll={handleScroll} style={{ height: !isSingleSlot && containerHeight ? `${containerHeight}px` : undefined }} className="flex gap-3 overflow-x-auto overflow-y-hidden scrollbar-hide snap-x snap-mandatory -mx-1 px-1 transition-[height] duration-300">
+        {visiblePolls.map((poll) => {
           const voted = votedPolls[poll.id];
           const selected = selectedOption[poll.id];
           
           return (
-            <div key={poll.id} ref={(el) => { slideRefs.current[filteredData.indexOf(poll)] = el; }} className="flex-shrink-0 w-full snap-center h-auto">
+            <div key={poll.id} ref={(el) => { slideRefs.current[visiblePolls.indexOf(poll)] = el; }} className="flex-shrink-0 w-full snap-center h-auto">
               <div className="flex items-start justify-between mb-1">
                 {category && (
                   <p className="text-[11px] font-bold text-blue-600 uppercase tracking-wider">{category}</p>
