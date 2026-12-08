@@ -242,7 +242,14 @@ export default function MoreLikeThis({
       onPointerDownCapture={onInteraction}
       onKeyDownCapture={onInteraction}
     >
-      <h2 className={`mb-3 tracking-tight ${inverse ? "text-sm font-bold text-violet-100" : "text-[20px] font-bold leading-tight text-[#1d1528]"}`}>
+      <h2
+        className={
+          inverse
+            ? "mb-3 text-sm font-bold tracking-tight text-violet-100"
+            : "mb-3 font-sans text-[19px] font-semibold leading-[1.12] tracking-[-0.045em] text-[#201c29]"
+        }
+        style={inverse ? undefined : { fontFamily: "Poppins, sans-serif" }}
+      >
         {heading}
       </h2>
       <div
