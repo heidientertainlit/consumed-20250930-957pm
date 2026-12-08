@@ -40,7 +40,7 @@ import { QuickAddListSheet } from "@/components/quick-add-list-sheet";
 import { ReportButton } from "@/components/report-button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { applyCommentVoteToTree, commentIndentStep, CommentVoteActions, ConversationStarterPrompts, fetchVisibleCommentTree, isCurrentCommentVisibility, isShortSingleSentenceTake, MEDIA_CONVERSATION_PROMPTS, nestedReplyCount, normalizeCommentTree, normalizeCommentVote, previewReplies, remainingReplyCount, requestCommentVote, splitTakeOpeningSentence, visibleReplySlice } from "@/components/media-detail-conversation";
-import { isTerminalListConversationPilot } from "@/lib/media-conversation-pilot";
+import { isTerminalListConversationPilot, isUniversalConversationPilot } from "@/lib/media-conversation-pilot";
 
 import { supabase, SUPABASE_URL } from "@/lib/supabase";
 import { prepareBookArtwork } from "@/lib/book-artwork";
@@ -91,6 +91,11 @@ export default function MediaDetail() {
     source: params?.source,
     id: params?.id,
   });
+  const isUniversalPilot = isUniversalConversationPilot({
+    type: params?.type,
+    source: params?.source,
+    id: params?.id,
+  });
   const { session, user } = useAuth();
   const blockedUsers = useBlockedUsers(user?.id);
   const { archetypeKey } = useDnaArchetype();
@@ -101,6 +106,21 @@ export default function MediaDetail() {
   // false. Kept in place (not removed) so it can be re-enabled with the stat row later.
   const [showReviews, setShowReviews] = useState(false);
   const [mediaTab, setMediaTab] = useState<'takes' | 'play'>('takes');
+  const didScrollToTakesRef = useRef(false);
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const tabParam = new URLSearchParams(window.location.search).get('tab');
+    if (tabParam === 'takes') {
+      setMediaTab('takes');
+      if (!didScrollToTakesRef.current) {
+        didScrollToTakesRef.current = true;
+        const timer = window.setTimeout(() => {
+          composeSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 250);
+        return () => window.clearTimeout(timer);
+      }
+    }
+  }, [params?.type, params?.source, params?.id]);
   const [showConversations, setShowConversations] = useState(false);
   const [isTrackModalOpen, setIsTrackModalOpen] = useState(false);
   const [likedPosts, setLikedPosts] = useState<Set<string>>(new Set());
@@ -1551,69 +1571,99 @@ export default function MediaDetail() {
     };
     if (isCompactRating) {
       return (
-        <div key={cardId} className={`py-3 ${isThreadPilot ? "border-b border-[#e9e3e9]" : ""}`} data-testid={`take-card-${post.id}`} data-thread-pilot={isThreadPilot ? "true" : undefined}>
-          <div className="flex items-center gap-0.5 mb-1">
-            {[1, 2, 3, 4, 5].map((n) => {
-              if (!isThreadPilot) return <RatingStar key={n} value={ratingVal} star={n} size={16} />;
-              const fillPercent = Math.max(0, Math.min(100, (ratingVal - n + 1) * 100));
-              return <span key={n} className="relative inline-flex" style={{ width: 16, height: 16 }}>
-                <Star size={16} className="absolute inset-0 text-slate-200" />
-                {fillPercent > 0 && <span className="absolute inset-0 overflow-hidden" style={{ width: `${fillPercent}%` }}><Star size={16} className="max-w-none fill-amber-400 text-amber-400" /></span>}
-              </span>;
-            })}
-          </div>
-        <div className={`${isThreadPilot ? "flex flex-wrap" : "flex"} items-center gap-2 min-w-0`}>
-            <span className="text-[12px] text-gray-500 truncate">{name}</span>
-            {post.created_at && <span className="text-gray-400 text-[12px] shrink-0">· {takeTimeAgo(post.created_at)}</span>}
-            {!post._ratingOnly && (
-              <div className="ml-auto flex items-center shrink-0">
-                <button
-                  onClick={() => handleAgree(post.id)}
-                  className="flex items-center gap-1.5 pl-3 pr-2 py-1.5 active:scale-95 transition-transform"
-                  aria-label="Like"
-                  data-testid={`take-agree-${post.id}`}
-                >
-                  <ThumbsUp size={15} className={isLiked ? 'text-gray-900 fill-gray-900' : 'text-gray-600'} strokeWidth={1.75} />
-                  {(Number(post.likes_count) || 0) > 0 && (
-                    <span className="text-[12px] font-medium text-gray-600">{Number(post.likes_count)}</span>
-                  )}
-                </button>
-                <div className="w-px h-4 bg-gray-300" />
-                <button
-                  onClick={() => handleDisagree(post.id)}
-                  className="flex items-center pl-2.5 pr-3 py-1.5 active:scale-95 transition-transform"
-                  aria-label="Dislike"
-                  data-testid={`take-disagree-${post.id}`}
-                >
-                  <ThumbsDown size={15} className={`translate-y-[1px] ${isDisagreed ? 'text-gray-900 fill-gray-900' : 'text-gray-600'}`} strokeWidth={1.75} />
-                </button>
+        <div key={cardId} className={`py-3 ${isThreadPilot || isUniversalPilot ? "border-b border-[#e9e3e9]" : ""}`} data-testid={`take-card-${post.id}`} data-thread-pilot={isThreadPilot ? "true" : undefined} data-universal-conversation-pilot={isUniversalPilot ? "true" : undefined}>
+          {isUniversalPilot ? (
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="h-9 w-9 text-xs flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#eee7f5] font-semibold text-[#7950a8] ring-1 ring-[#e7dfed]">
+                {avatarUrl ? <img src={avatarUrl} alt="" className="h-full w-full object-cover" /> : initial}
               </div>
-            )}
-          </div>
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span className="text-[14px] font-bold text-[#1f1c2c] truncate">{name}</span>
+                {post.created_at && <span className="text-[12px] text-[#8a8292] shrink-0">{takeTimeAgo(post.created_at)}</span>}
+                <span className="inline-flex items-center gap-[2px] shrink-0" aria-label={`Rated ${ratingVal} out of 5`}>
+                  {[1, 2, 3, 4, 5].map((n) => {
+                    const fillPercent = Math.max(0, Math.min(100, (ratingVal - n + 1) * 100));
+                    return (
+                      <span key={n} className="relative inline-flex h-[14px] w-[14px]">
+                        <Star size={14} className="absolute inset-0 text-[#d8d6dd]" strokeWidth={1.8} />
+                        {fillPercent > 0 && (
+                          <span className="absolute inset-0 overflow-hidden" style={{ width: `${fillPercent}%` }}>
+                            <Star size={14} className="max-w-none fill-[#eebc38] text-[#eebc38]" strokeWidth={1.8} />
+                          </span>
+                        )}
+                      </span>
+                    );
+                  })}
+                </span>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="flex items-center gap-0.5 mb-1">
+                {[1, 2, 3, 4, 5].map((n) => {
+                  if (!isThreadPilot) return <RatingStar key={n} value={ratingVal} star={n} size={16} />;
+                  const fillPercent = Math.max(0, Math.min(100, (ratingVal - n + 1) * 100));
+                  return <span key={n} className="relative inline-flex" style={{ width: 16, height: 16 }}>
+                    <Star size={16} className="absolute inset-0 text-slate-200" />
+                    {fillPercent > 0 && <span className="absolute inset-0 overflow-hidden" style={{ width: `${fillPercent}%` }}><Star size={16} className="max-w-none fill-amber-400 text-amber-400" /></span>}
+                  </span>;
+                })}
+              </div>
+              <div className={`${isThreadPilot ? "flex flex-wrap" : "flex"} items-center gap-2 min-w-0`}>
+                <span className="text-[12px] text-gray-500 truncate">{name}</span>
+                {post.created_at && <span className="text-gray-400 text-[12px] shrink-0">· {takeTimeAgo(post.created_at)}</span>}
+                {!post._ratingOnly && (
+                  <div className="ml-auto flex items-center shrink-0">
+                    <button
+                      onClick={() => handleAgree(post.id)}
+                      className="flex items-center gap-1.5 pl-3 pr-2 py-1.5 active:scale-95 transition-transform"
+                      aria-label="Like"
+                      data-testid={`take-agree-${post.id}`}
+                    >
+                      <ThumbsUp size={15} className={isLiked ? 'text-gray-900 fill-gray-900' : 'text-gray-600'} strokeWidth={1.75} />
+                      {(Number(post.likes_count) || 0) > 0 && (
+                        <span className="text-[12px] font-medium text-gray-600">{Number(post.likes_count)}</span>
+                      )}
+                    </button>
+                    <div className="w-px h-4 bg-gray-300" />
+                    <button
+                      onClick={() => handleDisagree(post.id)}
+                      className="flex items-center pl-2.5 pr-3 py-1.5 active:scale-95 transition-transform"
+                      aria-label="Dislike"
+                      data-testid={`take-disagree-${post.id}`}
+                    >
+                      <ThumbsDown size={15} className={`translate-y-[1px] ${isDisagreed ? 'text-gray-900 fill-gray-900' : 'text-gray-600'}`} strokeWidth={1.75} />
+                    </button>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
         </div>
       );
     }
     // YouTube-style: byline on top, take as body, actions row underneath.
     return (
-      <article key={cardId} className={`py-4 ${isThreadPilot ? "border-b border-[#e9e3e9] py-5" : ""}`} data-testid={`take-card-${post.id}`} data-thread-pilot={isThreadPilot ? "true" : undefined}>
+      <article key={cardId} className={`py-4 ${isThreadPilot || isUniversalPilot ? "border-b border-[#e9e3e9] py-4" : ""}`} data-testid={`take-card-${post.id}`} data-thread-pilot={isThreadPilot ? "true" : undefined} data-universal-conversation-pilot={isUniversalPilot ? "true" : undefined}>
         <div className="flex items-center gap-2 min-w-0">
-          <div className={`${isThreadPilot ? "h-10 w-10 text-sm" : "h-8 w-8 text-xs"} flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-violet-100 font-semibold text-violet-700 ring-1 ring-violet-100`}>
+          <div className={`${isThreadPilot ? "h-10 w-10 text-sm" : isUniversalPilot ? "h-9 w-9 text-xs bg-[#eee7f5] text-[#7950a8] ring-[#e7dfed]" : "h-8 w-8 text-xs"} flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-violet-100 font-semibold text-violet-700 ring-1 ring-violet-100`}>
             {avatarUrl ? <img src={avatarUrl} alt="" className="h-full w-full object-cover" /> : initial}
           </div>
-          <span className={`${isThreadPilot ? "text-[15px]" : "text-[13px]"} font-semibold text-gray-800 truncate`}>{name}</span>
+          <span className={`${isThreadPilot ? "text-[15px]" : isUniversalPilot ? "text-[14px] font-bold text-[#1f1c2c]" : "text-[13px] font-semibold text-gray-800"} truncate`}>{name}</span>
           {post.created_at && <span className={`${isThreadPilot ? "text-[13px]" : "text-[12px]"} text-gray-400 shrink-0`}>{takeTimeAgo(post.created_at)}</span>}
           {ratingVal > 0 && (
             <span className="flex items-center gap-0.5 shrink-0" aria-label={`Rated ${ratingVal} out of 5`}>
               {[1, 2, 3, 4, 5].map((n) => {
-                if (!isThreadPilot) return <RatingStar key={n} value={ratingVal} star={n} size={14} />;
+                if (!isThreadPilot && !isUniversalPilot) return <RatingStar key={n} value={ratingVal} star={n} size={14} />;
                 const fillPercent = Math.max(0, Math.min(100, (ratingVal - n + 1) * 100));
-                return <span key={n} className="relative inline-flex" style={{ width: 15, height: 15 }}>
-                  <Star size={15} className="absolute inset-0 text-slate-200" />
-                  {fillPercent > 0 && <span className="absolute inset-0 overflow-hidden" style={{ width: `${fillPercent}%` }}><Star size={15} className="max-w-none fill-amber-400 text-amber-400" /></span>}
+                const starSize = isUniversalPilot ? 14 : 15;
+                return <span key={n} className="relative inline-flex" style={{ width: starSize, height: starSize }}>
+                  <Star size={starSize} className="absolute inset-0 text-[#d8d6dd]" strokeWidth={1.8} />
+                  {fillPercent > 0 && <span className="absolute inset-0 overflow-hidden" style={{ width: `${fillPercent}%` }}><Star size={starSize} className="max-w-none fill-[#eebc38] text-[#eebc38]" strokeWidth={1.8} /></span>}
                 </span>;
               })}
               {isThreadPilot && <span className="ml-1 text-[12px] font-semibold text-amber-700">{formatRating(ratingVal)}</span>}
-              {!isThreadPilot && ratingVal % 1 !== 0 && <span className="ml-1 text-[11px] font-medium text-amber-700">{formatRating(ratingVal)}</span>}
+              {!isThreadPilot && !isUniversalPilot && ratingVal % 1 !== 0 && <span className="ml-1 text-[11px] font-medium text-amber-700">{formatRating(ratingVal)}</span>}
             </span>
           )}
           {(() => {
@@ -1630,17 +1680,59 @@ export default function MediaDetail() {
             );
           })()}
         </div>
-        <button onClick={toggleExpand} className={`block w-full text-left ${isThreadPilot ? "mt-3" : "mt-1"}`} data-testid={`take-toggle-${post.id}`}>
+        <button onClick={toggleExpand} className={`block w-full text-left ${isThreadPilot ? "mt-3" : isUniversalPilot ? "mt-2" : "mt-1"}`} data-testid={`take-toggle-${post.id}`}>
           {(() => {
             const split = hasText ? splitTakeOpeningSentence(post.content) : null;
             const shortTake = hasText && !split && isShortSingleSentenceTake(post.content);
             return (
-              <p className={`${isThreadPilot ? "text-[17px]" : "text-[15px]"} leading-relaxed ${hasText ? 'text-gray-900' : 'text-gray-400 italic'} ${isExpanded ? '' : 'line-clamp-4'}`} data-testid={`take-content-${post.id}`}>
-                {isThreadPilot ? (hasText ? post.content : 'Rated it — no take yet') : split ? <><span className="font-semibold text-gray-800">{split.opening}</span><span className="font-normal text-gray-600">{split.remainder}</span></> : shortTake ? <span className="font-semibold text-gray-800">{post.content}</span> : (hasText ? post.content : 'Rated it — no take yet')}
+              <p className={`${isThreadPilot ? "text-[17px]" : "text-[15px]"} leading-relaxed ${hasText ? (isUniversalPilot ? 'text-[#1f1c2c]' : 'text-gray-900') : 'text-gray-400 italic'} ${isExpanded ? '' : 'line-clamp-4'}`} data-testid={`take-content-${post.id}`}>
+                {isThreadPilot || isUniversalPilot ? (hasText ? post.content : 'Rated it — no take yet') : split ? <><span className="font-semibold text-gray-800">{split.opening}</span><span className="font-normal text-gray-600">{split.remainder}</span></> : shortTake ? <span className="font-semibold text-gray-800">{post.content}</span> : (hasText ? post.content : 'Rated it — no take yet')}
               </p>
             );
           })()}
         </button>
+
+        {/* Universal conversation pilot actions row — matches Chatter feed actions before vertical reply thread. */}
+        {!post._ratingOnly && isUniversalPilot && (
+          <div className="mt-2.5 flex items-center gap-4 text-[#89909D]">
+            <button
+              onClick={() => handleAgree(post.id)}
+              className="inline-flex items-center gap-1.5 py-1 text-[13px] active:scale-95 transition-transform hover:text-gray-600"
+              aria-label="Like"
+              data-testid={`take-agree-${post.id}`}
+            >
+              <ThumbsUp size={16} className={isLiked ? 'fill-[#e5e7eb] text-gray-700' : 'text-[#89909D]'} strokeWidth={1.75} />
+              {(Number(post.likes_count) || 0) > 0 && (
+                <span className="font-medium tabular-nums">{Number(post.likes_count)}</span>
+              )}
+            </button>
+            <button
+              onClick={() => handleDisagree(post.id)}
+              className="inline-flex items-center py-1 text-[13px] active:scale-95 transition-transform hover:text-gray-600"
+              aria-label="Dislike"
+              data-testid={`take-disagree-${post.id}`}
+            >
+              <ThumbsDown size={16} className={isDisagreed ? 'fill-[#e5e7eb] text-gray-700' : 'text-[#89909D]'} strokeWidth={1.75} />
+            </button>
+            <button
+              onClick={toggleExpand}
+              className="inline-flex items-center gap-1.5 py-1 text-[13px] hover:text-[#7950a8]"
+              data-testid={`take-reply-${post.id}`}
+            >
+              <MessageCircle size={16} strokeWidth={1.75} />
+              {commentCount > 0 && <span className="font-medium tabular-nums">{commentCount}</span>}
+            </button>
+            <button
+              onClick={handleShare}
+              className="inline-flex items-center py-1 text-[13px] hover:text-[#7950a8]"
+              aria-label="Share"
+              data-testid={`take-share-${post.id}`}
+            >
+              <Share size={15} strokeWidth={1.75} />
+            </button>
+            <ReportButton contentType="post" contentId={String(post.id)} className="ml-auto text-[#b5b5bd] hover:text-red-500 [&_svg]:w-3.5 [&_svg]:h-3.5" />
+          </div>
+        )}
 
         {/* Pilot conversation actions precede the reply preview, as in the reference. */}
         {!post._ratingOnly && isThreadPilot && (
@@ -1700,7 +1792,7 @@ export default function MediaDetail() {
         )}
 
         {/* Actions row — YouTube-style, left aligned */}
-        {!post._ratingOnly && !isThreadPilot && (
+        {!post._ratingOnly && !isThreadPilot && !isUniversalPilot && (
           <div className="flex items-center gap-5 mt-2 text-gray-500">
             <div className="flex items-center">
               <button

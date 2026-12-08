@@ -42,10 +42,11 @@ import { ReportSheet } from "@/components/report-sheet";
 import PostDetailSheet from "@/components/post-detail-sheet";
 import { ShareRatingCard } from "@/components/share-rating-card";
 import { InlineFeedStarRater } from "@/components/inline-feed-star-rater";
-import { FeedConversationSection, type FeedConversationEntry } from "@/components/feed-conversation-section";
+import { FeedConversationSection, type FeedConversationEntry, type MoreChatterFooterConfig } from "@/components/feed-conversation-section";
 import { FeedSpoilerText } from "@/components/feed-spoiler-text";
 import { FeedSpoilerDiscussion } from "@/components/feed-spoiler-discussion";
 import { buildFeedConversation, type RelatedFeedRating } from "@/lib/feed-conversation";
+import { isUniversalConversationPilotPost } from "@/lib/media-conversation-pilot";
 import { readReviewVotes, voteFeedConversation } from "@/lib/feed-conversation-votes";
 import { conversationReplyTarget, postConversationReply } from "@/lib/feed-conversation-replies";
 import { RatingSaveFeedback } from "@/components/rating-save-feedback";
@@ -2776,6 +2777,30 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
         setConversationVotePending(false);
       }
     };
+    const isUniversalPilot = isUniversalConversationPilotPost(post);
+    const moreChatter: MoreChatterFooterConfig | undefined = (() => {
+      if (!isUniversalPilot || !post.mediaTitle) return undefined;
+      const seenPeople = new Map<string, { name: string; avatar?: string }>();
+      const primaryId = post.user?.id ? String(post.user.id) : "";
+      for (const entry of discussionEntries) {
+        const uid = entry.userId ? String(entry.userId) : "";
+        if (!uid || uid === primaryId || seenPeople.has(uid)) continue;
+        seenPeople.set(uid, { name: entry.name, avatar: entry.avatar });
+      }
+      if (seenPeople.size === 0) return undefined;
+      const mt = String(post.mediaType || "movie").toLowerCase();
+      const src = String(post.externalSource || "tmdb").toLowerCase();
+      const eid = String(post.externalId || "1765072");
+      return {
+        title: post.mediaTitle,
+        count: seenPeople.size,
+        avatars: Array.from(seenPeople.values()).slice(0, 3),
+        onOpen: () => setLocation(`/media/${mt}/${src}/${eid}?tab=takes`),
+      };
+    })();
+
+    const discussionEntriesListVisible = discussionEntries.length > 0 || Boolean(moreChatter && moreChatter.count > 0);
+
     const hasMoreReviews = !!swipeProps?.navigate
       && (stackIndex ?? 0) < (swipeProps?.totalPosts ?? 0) - 1;
 
@@ -3103,7 +3128,7 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
         )}
 
           {/* Additional ratings and comments share one section, with your rating first. */}
-          {discussionEntries.length > 0 && (
+          {discussionEntriesListVisible && (
             <div className="mt-1 mb-2" onClick={(e) => e.stopPropagation()} data-testid="feed-conversation">
               <FeedConversationSection
                 scopeKey={discussionScopeKey}
@@ -3114,6 +3139,8 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
                 votePending={conversationVotePending}
                 canInteract={!!session?.access_token}
                 currentUserId={session?.user?.id}
+                pilotUniversal={isUniversalPilot}
+                moreChatter={moreChatter}
                 onReply={(entry) => {
                   if (!session?.access_token || discussionReplyPosting.current) return;
                   activeDiscussionReplyId.current = entry.id;

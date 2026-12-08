@@ -24,6 +24,13 @@ export type FeedConversationEntry = {
   isOwnRating?: boolean;
 };
 
+export interface MoreChatterFooterConfig {
+  title: string;
+  count: number;
+  avatars?: Array<{ name: string; avatar?: string }>;
+  onOpen: () => void;
+}
+
 export interface FeedConversationSectionProps {
   entries: FeedConversationEntry[];
   expanded: boolean;
@@ -40,6 +47,8 @@ export interface FeedConversationSectionProps {
   scopeKey?: string | number;
   ratingsExpanded?: boolean;
   onRatingsExpandedChange?: (expanded: boolean) => void;
+  pilotUniversal?: boolean;
+  moreChatter?: MoreChatterFooterConfig;
 }
 
 function RatingStars({ rating }: { rating: number }) {
@@ -389,6 +398,8 @@ export function FeedConversationSection({
   scopeKey,
   ratingsExpanded,
   onRatingsExpandedChange,
+  pilotUniversal = false,
+  moreChatter,
 }: FeedConversationSectionProps) {
   const orderedEntries = useMemo(() => {
     const isOwnRating = (entry: FeedConversationEntry) =>
@@ -400,18 +411,23 @@ export function FeedConversationSection({
 
   const ratingEntries = orderedEntries.filter((entry) => entry.kind === "rating");
   const commentEntries = orderedEntries.filter((entry) => entry.kind === "comment");
-  const ownCount = commentEntries.filter((entry) => Boolean(entry.isOwnRating)).length;
-  const visibleEntries = expanded ? commentEntries : commentEntries.slice(0, ownCount + 3);
+  const streamEntries = pilotUniversal ? orderedEntries : commentEntries;
+  const ownCount = streamEntries.filter((entry) => Boolean(entry.isOwnRating)).length;
+  const visibleEntries = expanded ? streamEntries : streamEntries.slice(0, ownCount + 3);
   const visibleOtherCount = Math.max(0, visibleEntries.length - ownCount);
-  const remainingCount = Math.max(0, commentEntries.length - ownCount - visibleOtherCount);
+  const remainingCount = Math.max(0, streamEntries.length - ownCount - visibleOtherCount);
   const hiddenChildCount = expanded
     ? 0
-    : commentEntries.reduce((total, entry) => total + countDescendants(entry), 0);
+    : streamEntries.reduce((total, entry) => total + countDescendants(entry), 0);
   const totalRemaining = remainingCount + hiddenChildCount;
   const moreLabel = "replies";
 
   return (
-    <section className="mx-3 border-t border-[#e9e5eb] px-1 sm:mx-4 sm:px-1" aria-label="Conversation">
+    <section
+      className="mx-3 border-t border-[#e9e5eb] px-1 sm:mx-4 sm:px-1"
+      aria-label="Conversation"
+      data-universal-conversation-pilot={pilotUniversal ? "true" : undefined}
+    >
       {loading ? (
         <div className="space-y-3 py-3" aria-label="Loading conversation" aria-busy="true">
           {[0, 1].map((item) => (
@@ -424,7 +440,7 @@ export function FeedConversationSection({
         </div>
       ) : (
         <>
-          {ratingEntries.length > 0 && (
+          {!pilotUniversal && ratingEntries.length > 0 && (
             <RelatedRatingsDisclosure
               key={scopeKey}
               entries={ratingEntries}
@@ -440,12 +456,12 @@ export function FeedConversationSection({
               onExpandedChange={onRatingsExpandedChange}
             />
           )}
-          {commentEntries.length > 0 && ratingEntries.length > 0 && (
+          {!pilotUniversal && commentEntries.length > 0 && ratingEntries.length > 0 && (
             <div data-testid="conversation-comments-label" className="pb-1 pt-1 text-[12px] font-medium text-[#827987]">
               Comments
             </div>
           )}
-          <div>
+          <div className={pilotUniversal && visibleEntries.length > 0 ? "mt-1.5 border-l-2 border-violet-200/80 pl-3" : ""}>
             {visibleEntries.map((entry) => (
               <EntryRow
                 key={entry.id}
@@ -472,6 +488,43 @@ export function FeedConversationSection({
             >
               View {totalRemaining} more {totalRemaining === 1 ? "reply" : moreLabel}
               <ChevronRight size={20} strokeWidth={2.5} className="ml-1" />
+            </button>
+          )}
+          {pilotUniversal && moreChatter && moreChatter.count > 0 && (
+            <button
+              type="button"
+              data-guest-allowed
+              data-testid="more-chatter-footer"
+              onClick={moreChatter.onOpen}
+              className="mt-1 flex w-full items-center justify-between gap-3 border-t border-[#e9e5eb] py-3 text-left transition-colors hover:bg-[#faf8fc] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a979d2]"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[14px] font-semibold leading-5 text-[#7950a8]">
+                  More Chatter about {moreChatter.title}
+                </span>
+                <span className="mt-1 flex items-center gap-2 text-[13px] leading-4 text-[#5e5669]">
+                  {moreChatter.avatars && moreChatter.avatars.length > 0 && (
+                    <span className="flex items-center -space-x-1.5" aria-hidden="true">
+                      {moreChatter.avatars.slice(0, 3).map((person, index) => (
+                        <span
+                          key={`${person.name}-${index}`}
+                          className="flex h-5 w-5 items-center justify-center overflow-hidden rounded-full border border-white bg-[#eee7f5] text-[9px] font-semibold text-[#7950a8]"
+                        >
+                          {person.avatar ? (
+                            <img src={person.avatar} alt="" className="h-full w-full object-cover" />
+                          ) : (
+                            person.name.trim().charAt(0).toUpperCase() || "?"
+                          )}
+                        </span>
+                      ))}
+                    </span>
+                  )}
+                  <span>
+                    {moreChatter.count} {moreChatter.count === 1 ? "person" : "people"} talking about this
+                  </span>
+                </span>
+              </span>
+              <ChevronRight size={18} strokeWidth={2} className="shrink-0 text-[#8a8292]" aria-hidden="true" />
             </button>
           )}
         </>

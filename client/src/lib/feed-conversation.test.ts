@@ -392,3 +392,39 @@ test("feed mounts one shared discussion after the main actions, not separate rat
   assert.match(feed, /discussionReadsAllowed = !blockedViewerId \|\| blockedUsers\.isSuccess/);
   assert.match(rated, /lastCommentsViewerId\.current === blockedViewerId/);
 });
+
+test("universal conversation pilot renders ratings and comments in one stream with More Chatter footer", () => {
+  const entries = buildFeedConversation({
+    ratings: [
+      rating("rater-1", { displayName: "J", rating: 4, content: "Could have been a tad shorter", postId: "r-1" }),
+      rating("rater-2", { displayName: "N", rating: 5 }),
+    ],
+    comments: [comment(1, "heidi", "So curious why people went to see this!")],
+  });
+  const html = renderToStaticMarkup(React.createElement(FeedConversationSection, {
+    entries,
+    expanded: false,
+    canInteract: true,
+    pilotUniversal: true,
+    moreChatter: {
+      title: "You Can See Everything",
+      count: 4,
+      avatars: [{ name: "J" }, { name: "N" }],
+      onOpen() {},
+    },
+    onExpand() {},
+    onVote() {},
+    onReply() {},
+    onDelete() {},
+    onReport() {},
+  }));
+  assert.match(html, /data-universal-conversation-pilot="true"/);
+  assert.doesNotMatch(html, /related-ratings-toggle/);
+  assert.doesNotMatch(html, /conversation-comments-label/);
+  assert.match(html, /4 out of 5 stars/);
+  assert.match(html, /5 out of 5 stars/);
+  assert.match(html, /So curious why people went to see this!/);
+  assert.match(html, /more-chatter-footer/);
+  assert.match(html, /More Chatter about You Can See Everything/);
+  assert.match(html, /4 people talking about this/);
+});

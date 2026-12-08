@@ -46,6 +46,9 @@ function fixture(pilot = true, overrides: Record<string, any> = {}) {
   const context: Record<string, any> = {
     React, ...icons, ...helpers, ...presentation,
     isThreadPilot: pilot,
+    isUniversalPilot: false,
+    formatRating: (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1)),
+    RatingStar: ({ size = 14 }: any) => React.createElement(icons.Star, { size }),
     user: { id: "viewer" }, session: null,
     expandedTake: null, expandedComments: {},
     previewComments: { "post-one": tree },
@@ -176,4 +179,19 @@ test("synthetic rating-only cards never gain fake text or social actions", () =>
   assert.doesNotMatch(html, /take-agree|take-reply|take-share|take-input/);
   const unrated = renderToStaticMarkup(fixture().take({ ...post, rating: 0 }));
   assert.doesNotMatch(unrated, /Rated 0 out of 5/);
+});
+
+test("universal conversation pilot renders unified Chatter-aligned take layout on You Can See Everything", () => {
+  const universalHtml = renderToStaticMarkup(
+    fixture(false, { isUniversalPilot: true }).take(post)
+  );
+  assert.match(universalHtml, /data-universal-conversation-pilot="true"/);
+  assert.doesNotMatch(universalHtml, /data-thread-pilot="true"/);
+  assert.match(universalHtml, /Alex M\./);
+  assert.match(universalHtml, /Rated 4\.5 out of 5/);
+  assert.match(universalHtml, /take-agree-post-one/);
+  assert.match(universalHtml, /take-disagree-post-one/);
+  assert.match(universalHtml, /take-reply-post-one/);
+  assert.match(universalHtml, /take-share-post-one/);
+  assert.match(universalHtml, /take-previews-post-one/);
 });
