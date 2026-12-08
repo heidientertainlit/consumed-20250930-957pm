@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { selectTrendingChatter, splitChatterOpening, trendingChatterCandidates, trendingChatterPath, type ChatterReply } from "./trending-chatter";
+import { selectTrendingChatter, splitChatterOpening, trendingChatterCandidates, trendingChatterDestination, trendingChatterPath, type ChatterReply } from "./trending-chatter";
 
 const now = Date.parse("2026-11-30T20:00:00Z");
 const options = { now, visibilityReady: true };
@@ -97,11 +97,20 @@ test("no fabricated media, counters, gameplay, duplicate IDs or unbounded thread
   assert.deepEqual(trendingChatterCandidates([...sample, post("outside")], options), []);
 });
 
-test("conversation links use exact post identity and existing expanded replies; guests remain gated", () => {
+test("conversation links route to media detail when media identity exists and fall back to exact post identity", () => {
   assert.equal(trendingChatterPath("post-id"), "/activity?post=post-id&source=chatter");
   assert.equal(new URL(trendingChatterPath("a&comment=other"), "https://example.test").searchParams.get("post"), "a&comment=other");
+  assert.equal(
+    trendingChatterDestination({ id: "p1", title: "Dune", excerpt: "Great", replies: 2, mediaType: "movie", externalSource: "tmdb", externalId: "438631" }),
+    "/media/movie/tmdb/438631",
+  );
+  assert.equal(
+    trendingChatterDestination({ id: "p1", title: "Dune", excerpt: "Great", replies: 2 }),
+    "/activity?post=p1&source=chatter",
+  );
+  const trending = readFileSync("client/src/pages/trending.tsx", "utf8");
+  assert.match(trending, /onOpen=\{\(_id, item\) => setLocation\(trendingChatterDestination\(item\)\)\}/);
   const feed = readFileSync("client/src/pages/feed.tsx", "utf8");
-  assert.match(feed, /onOpen=\{\(id\) => setLocation\(trendingChatterPath\(id\)\)\}/);
   assert.match(feed, /setHighlightPostId\(postId\)/);
   assert.match(feed, /setExpandedComments\(prev => new Set\(prev\)\.add\(highlightPostId\)\)/);
   assert.match(feed, /<CommentsSection\s+postId=\{highlightedPost\.id\}/);

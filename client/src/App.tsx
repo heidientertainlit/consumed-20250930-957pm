@@ -58,6 +58,7 @@ import Conversations from "@/pages/conversations";
 import Leaderboard from "@/pages/leaderboard";
 
 import PlayPage from "@/pages/play";
+import TrendingPage from "@/pages/trending";
 import PlayBingeBattle from "@/pages/play-binge-battle";
 import PlayBingeBattleAccept from "@/pages/play-binge-battle-accept";
 import PlayPools from "@/pages/play-pools";
@@ -486,6 +487,12 @@ function Router() {
           <Route path="/room/join/:code"><RedirectTo to="/activity" /></Route>
           <Route path="/room/:id">
             <RedirectTo to="/activity" />
+          </Route>
+
+          <Route path="/trending">
+            <IdentityAwareRoute>
+              <TrendingPage />
+            </IdentityAwareRoute>
           </Route>
 
           <Route path="/play">

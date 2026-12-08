@@ -134,7 +134,7 @@ In-progress cosmetic-only feed redesign steps (no functional changes allowed) �
 
 ### UI/UX Decisions
 - Mobile-first design with a dark gradient theme using shadcn/ui (Radix UI, Tailwind CSS).
-- Persistent bottom navigation: Now (Activity), Play, Add (+), Rooms, Me (Profile) — five items. Library removed from nav; Library content (Lists, All My Media) lives in Profile (Me tab). Profile avatar removed from top app bar.
+- Persistent bottom navigation: Chatter (`/activity`), Trending (`/trending`), Add (+), People (`/people`), DNA (`/profile`) — five items. **Play (`/play` and all `/play/*` sub-routes) is intentionally parked off-nav as a hidden back page** (and archived on GitHub branch `archive/play-version`) so Trivia, Seen It, Daily Call, and Challenge Pools stay intact for future return without cluttering the nav; Polls and Ranks now live inline in the Chatter feed. Library content (Lists, All My Media) lives in Profile (DNA/Me tab). Profile avatar removed from top app bar.
 - Top navigation: Search, Notifications.
 - Profile section navigation: Pills for Friends, DNA, Lists, All My Media (own profile); Overview, DNA (friend profiles). DNA tab includes "My DNA" and "Compare" sub-tabs.
 - Default button theme: Purple background with white text; outline buttons have a purple border and white background.

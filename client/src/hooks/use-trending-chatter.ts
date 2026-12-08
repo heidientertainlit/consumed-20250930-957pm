@@ -6,7 +6,7 @@ import {
   type ChatterPost, type ChatterReply,
 } from "@/lib/trending-chatter";
 
-export function useTrendingChatter(posts: readonly ChatterPost[], dismissedPostIds: ReadonlySet<string>, enabled: boolean) {
+export function useTrendingChatter(posts: readonly ChatterPost[], dismissedPostIds: ReadonlySet<string>, enabled: boolean, limit = 2) {
   const { user, session, loading } = useAuth();
   const blocks = useBlockedUsers(user?.id);
   const options = {
@@ -45,5 +45,5 @@ export function useTrendingChatter(posts: readonly ChatterPost[], dismissedPostI
       return result;
     },
   });
-  return selectTrendingChatter(candidates, { ...options, threads: threads.isError ? {} : threads.data || {} });
+  return selectTrendingChatter(candidates, { ...options, threads: threads.isError ? {} : threads.data || {}, limit });
 }

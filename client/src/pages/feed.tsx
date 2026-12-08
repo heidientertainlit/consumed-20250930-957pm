@@ -9469,21 +9469,6 @@ export default function Feed() {
 
               {/* === FEED SEQUENCE === */}
 
-              {isUnfilteredNowFeed && (
-                <>
-                  <TopTrendingCarousel
-                    onAdd={(media) => {
-                      setQuickAddMedia(media);
-                      setIsQuickAddOpen(true);
-                    }}
-                  />
-                  <TrendingChatter
-                    items={trendingChatter}
-                    onOpen={(id) => setLocation(trendingChatterPath(id))}
-                  />
-                </>
-              )}
-
               {isLoading ? <SocialFeedLoading /> : (
                 <>
               {isUnfilteredNowFeed && topRatingDeck?.posts?.some((post: any) => !dismissedPostIds.has(post.id)) && (

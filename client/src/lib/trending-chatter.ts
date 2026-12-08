@@ -4,6 +4,9 @@ export type TrendingChatterItem = {
   excerpt: string;
   imageUrl?: string;
   replies: number;
+  mediaType?: string;
+  externalSource?: string;
+  externalId?: string;
 };
 
 export type ChatterPost = {
@@ -14,7 +17,16 @@ export type ChatterPost = {
   comments: number;
   containsSpoilers?: boolean;
   user?: { id: string };
-  mediaItems?: Array<{ title: string; imageUrl?: string }>;
+  mediaItems?: Array<{
+    title: string;
+    imageUrl?: string;
+    mediaType?: string;
+    media_type?: string;
+    externalSource?: string;
+    external_source?: string;
+    externalId?: string;
+    external_id?: string;
+  }>;
 };
 
 export type ChatterReply = {
@@ -67,9 +79,10 @@ export function trendingChatterCandidates(posts: readonly ChatterPost[], options
  */
 export function selectTrendingChatter(
   posts: readonly ChatterPost[],
-  options: ChatterOptions & { threads: Record<string, ChatterReply[]> },
+  options: ChatterOptions & { threads: Record<string, ChatterReply[]>; limit?: number },
 ): TrendingChatterItem[] {
   const blocked = new Set(options.blockedUserIds || []);
+  const limit = options.limit ?? 2;
   const candidates: Array<TrendingChatterItem & { score: number; timestamp: number }> = [];
   for (const post of trendingChatterCandidates(posts, options)) {
     const visible: ChatterReply[] = [];
@@ -92,17 +105,36 @@ export function selectTrendingChatter(
     if (!recent.length || !excerpt) continue;
     const timestamp = Date.parse(recent[0].created_at);
     const age = options.now - timestamp;
+    const primaryMedia = post.mediaItems![0];
+    const mediaType = primaryMedia.mediaType || primaryMedia.media_type;
+    const externalSource = primaryMedia.externalSource || primaryMedia.external_source;
+    const externalId = primaryMedia.externalId || primaryMedia.external_id;
     candidates.push({
-      id: post.id, title: post.mediaItems![0].title.trim(),
+      id: post.id,
+      title: primaryMedia.title.trim(),
       excerpt,
-      imageUrl: post.mediaItems![0].imageUrl, replies: visible.length, timestamp,
+      imageUrl: primaryMedia.imageUrl,
+      replies: visible.length,
+      ...(mediaType ? { mediaType } : {}),
+      ...(externalSource ? { externalSource } : {}),
+      ...(externalId ? { externalId } : {}),
+      timestamp,
       score: recent.length / Math.pow(12 + age / 3_600_000, 0.7),
     });
   }
   return candidates.sort((a, b) => b.score - a.score || b.timestamp - a.timestamp || a.id.localeCompare(b.id))
-    .slice(0, 2).map(({ score, timestamp, ...item }) => item);
+    .slice(0, limit).map(({ score, timestamp, ...item }) => item);
 }
 
 export function trendingChatterPath(id: string) {
   return `/activity?post=${encodeURIComponent(id)}&source=chatter`;
+}
+
+export function trendingChatterDestination(item: TrendingChatterItem) {
+  if (item.mediaType && item.externalSource && item.externalId) {
+    const normalizedType = item.mediaType.toLowerCase() === "book_series" ? "book" : item.mediaType.toLowerCase();
+    const normalizedSource = item.externalSource === "openai" ? "openlibrary" : item.externalSource;
+    return `/media/${encodeURIComponent(normalizedType)}/${encodeURIComponent(normalizedSource)}/${encodeURIComponent(item.externalId)}`;
+  }
+  return trendingChatterPath(item.id);
 }

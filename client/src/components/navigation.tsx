@@ -808,7 +808,7 @@ export default function Navigation({ onTrackConsumption, hideTopBar, inline, top
                 | { type: "add" };
               const items: NavItem[] = [
                 { type: "link", href: "/activity", label: "Chatter", icon: MessagesSquare, fillWhenActive: false, testid: "nav-activity", active: location === "/activity" },
-                { type: "link", href: "/play", label: "Play", icon: Brain, fillWhenActive: false, testid: "nav-play", active: location.startsWith("/play") },
+                { type: "link", href: "/trending", label: "Trending", icon: Flame, fillWhenActive: false, testid: "nav-trending", active: location === "/trending" },
                 { type: "add" },
                 { type: "link", href: "/people", label: "People", icon: Users, fillWhenActive: false, testid: "nav-people", active: location === "/people" || location.startsWith("/friends") },
                 { type: "link", href: "/profile", label: "DNA", icon: Dna, fillWhenActive: false, testid: "nav-me", active: location === "/profile" },
