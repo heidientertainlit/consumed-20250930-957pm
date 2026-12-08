@@ -2099,7 +2099,7 @@ export default function MediaDetail() {
 
           {/* Description — starts open, clamped, with Read more */}
           {mediaItem.description && (
-            <div className="mt-2 mb-3" data-testid="media-detail-description">
+            <div className="mt-2 mb-1" data-testid="media-detail-description">
               <p className={`text-sm text-gray-300 leading-relaxed ${showAbout ? '' : 'line-clamp-1'}`}>
                 {mediaItem.genres?.length > 0 && (
                   <span className="italic text-gray-400" data-testid="text-genres">{mediaItem.genres.slice(0, 2).join(', ')} — </span>
@@ -2115,24 +2115,6 @@ export default function MediaDetail() {
               </button>
             </div>
           )}
-
-          {session?.access_token && (supportsMediaPairings({
-            source: params?.source || "",
-            externalId: params?.id || "",
-            type: params?.type || "",
-          }) ? (
-            <CommunityMediaPilot key={`${params?.type}:${params?.source}:${params?.id}`}
-              source={pairingTarget({ source: params?.source || "", externalId: params?.id || "", type: params?.type || "" })}
-              {...similarMediaState} onAdd={(item) => {
-              setRecommendationToAdd(item);
-              setIsListSheetOpen(true);
-            }} />
-          ) : (
-            <MoreLikeThis {...similarMediaState} appearance="inverse" onAdd={(item) => {
-              setRecommendationToAdd(item);
-              setIsListSheetOpen(true);
-            }} />
-          ))}
 
           {/* Stat row — hidden for now until there's more engagement (flip false → true to restore) */}
           {false && (
@@ -2163,6 +2145,36 @@ export default function MediaDetail() {
       </div>
 
       <div className="max-w-6xl mx-auto px-4 pt-5 pb-8">
+          {session?.access_token && (
+            <div className="mb-5">
+              {supportsMediaPairings({
+                source: params?.source || "",
+                externalId: params?.id || "",
+                type: params?.type || "",
+              }) ? (
+                <CommunityMediaPilot
+                  key={`${params?.type}:${params?.source}:${params?.id}`}
+                  source={pairingTarget({ source: params?.source || "", externalId: params?.id || "", type: params?.type || "" })}
+                  appearance="default"
+                  {...similarMediaState}
+                  onAdd={(item) => {
+                    setRecommendationToAdd(item);
+                    setIsListSheetOpen(true);
+                  }}
+                />
+              ) : (
+                <MoreLikeThis
+                  {...similarMediaState}
+                  appearance="default"
+                  onAdd={(item) => {
+                    setRecommendationToAdd(item);
+                    setIsListSheetOpen(true);
+                  }}
+                />
+              )}
+            </div>
+          )}
+
           {/* Match card + tap-to-rate + add to list — only for titles you haven't rated */}
           {false && session && (() => {
             const ownRating = Number(userRating?.rating || userReview?.rating) || 0;
