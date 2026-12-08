@@ -812,15 +812,48 @@ serve(async (req) => {
         // Deduplicate by normalised title (prefer GB over OL for same title).
         // Base (no-number) results come last — they fill in series entries the
         // numbered query missed (e.g. "Vol. 8" catalogued differently than "volume 8").
+        const normalizeBookLang = (book: any): "en" | "non_en" | "unknown" => {
+          const raw = artworkEditions.get(`${book.external_source}:${book.external_id}`)?.language?.trim().toLowerCase() || "";
+          if (!raw || raw === "und" || raw === "un") return "unknown";
+          if (raw === "en" || raw === "eng" || raw === "english" || raw.startsWith("en-")) return "en";
+          return "non_en";
+        };
+        const normCreator = (value: unknown) =>
+          String(value || "").toLowerCase().replace(/[^a-z0-9\s]/g, "").replace(/\s+/g, " ").trim();
+        const isEquivalentBookEdition = (existing: any, incoming: any): boolean => {
+          const a = normCreator(existing.creator);
+          const b = normCreator(incoming.creator);
+          if (!a || !b || a === "unknown author" || b === "unknown author") return true;
+          return a === b;
+        };
+
         const seenIds = new Set<string>();
-        const seenTitles = new Set<string>();
+        const seenTitleIndex = new Map<string, number>();
 
         const addBook = (book: any) => {
           const id = book.external_id;
           const nt = normTitle(book.title || '');
-          if (!id || seenIds.has(id) || seenTitles.has(nt)) return;
+          if (!id || seenIds.has(id)) return;
+          const existingIdx = seenTitleIndex.get(nt);
+          if (existingIdx !== undefined) {
+            const existing = bookResults[existingIdx];
+            if (
+              normalizeBookLang(existing) === "non_en" &&
+              normalizeBookLang(book) === "en" &&
+              isEquivalentBookEdition(existing, book)
+            ) {
+              seenIds.add(id);
+              bookResults[existingIdx] = {
+                ...book,
+                ...(existing._title_match ? { _title_match: true } : {}),
+                volume_number: extractBookVolumeNumber(book.title, book.subtitle, book.series),
+                _series_key: bookSeriesKey(book.title),
+              };
+            }
+            return;
+          }
           seenIds.add(id);
-          seenTitles.add(nt);
+          seenTitleIndex.set(nt, bookResults.length);
           bookResults.push({
             ...book,
             volume_number: extractBookVolumeNumber(book.title, book.subtitle, book.series),

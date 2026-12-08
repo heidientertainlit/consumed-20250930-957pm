@@ -1,0 +1,185 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { transformSync } from "esbuild";
+import { googleBookEdition, sameBookEdition } from "./book-cover-candidates";
+import { isAllowedCatalogVideo } from "./catalog-content-safety";
+import { createCatalogVideoGate } from "./catalog-video-classification";
+import { mediaPopularityBonus, mediaRecencyBonus, orderMediaSearchResults } from "./media-search-ranking";
+
+const source = readFileSync(new URL("../media-search/index.ts", import.meta.url), "utf8")
+  .replace(/^import .*;\r?$/gm, "");
+const code = transformSync(source, { loader: "ts", format: "cjs" }).code;
+
+async function runBookSearch(query: string, gbItems: any[], olDocs: any[] = []) {
+  let handler!: (request: Request) => Promise<Response>;
+  const requestUrls: string[] = [];
+  const fetcher: typeof fetch = async (input) => {
+    const url = new URL(String(input));
+    requestUrls.push(url.toString());
+    if (url.hostname === "www.googleapis.com" && url.pathname === "/books/v1/volumes") {
+      return Response.json({ items: gbItems });
+    }
+    if (url.hostname === "openlibrary.org" && url.pathname === "/search.json") {
+      return Response.json({ docs: olDocs });
+    }
+    throw Error(`Unexpected fetch: ${url.toString()}`);
+  };
+
+  const bindings = {
+    serve: (fn: typeof handler) => { handler = fn; },
+    createClient: () => { throw Error("Unexpected database access"); },
+    resolveCanonicalMedia: () => { throw Error("Unexpected identity write"); },
+    Deno: { env: { get: (key: string) => key === "GOOGLE_BOOKS_API_KEY" ? "fixture" : undefined } },
+    fetch: fetcher,
+    EdgeRuntime: { waitUntil() {} },
+    console: { log() {}, warn() {}, error() {} },
+    googleBookEdition,
+    sameBookEdition,
+    isAllowedCatalogVideo,
+    createCatalogVideoGate: (config: Parameters<typeof createCatalogVideoGate>[0]) =>
+      createCatalogVideoGate({ ...config, fetcher }),
+    mediaPopularityBonus,
+    mediaRecencyBonus,
+    orderMediaSearchResults,
+  };
+
+  new Function(...Object.keys(bindings), code)(...Object.values(bindings));
+  const response = await handler(new Request("https://fixture.invalid/functions/v1/media-search", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ query, type: "book", include_book_series: false }),
+  }));
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  return { results: body.results as any[], requestUrls };
+}
+
+test("prefers English edition over an earlier explicitly non-English equivalent edition of the same book", async () => {
+  const { results, requestUrls } = await runBookSearch("The Bodyguard", [
+    {
+      id: "dutch-bodyguard",
+      volumeInfo: {
+        title: "The Bodyguard",
+        authors: ["Katherine Center"],
+        language: "nl",
+        description: "Hannah Brooks ziet eruit als een onschuldige kleuterjuf.",
+        imageLinks: { thumbnail: "https://books.google.com/books/content?id=dutch-bodyguard" },
+      },
+    },
+    {
+      id: "english-bodyguard",
+      volumeInfo: {
+        title: "The Bodyguard",
+        authors: ["Katherine Center"],
+        language: "en",
+        description: "Hannah Brooks looks more like a kindergarten teacher than somebody who could kill you.",
+        imageLinks: { thumbnail: "https://books.google.com/books/content?id=english-bodyguard" },
+      },
+    },
+  ]);
+
+  assert.equal(results.length, 1);
+  assert.equal(results[0].external_id, "english-bodyguard");
+  assert.equal(results[0].title, "The Bodyguard");
+  assert.ok(requestUrls.every((u) => !u.includes("langRestrict")), "API request URLs remain unchanged");
+});
+
+test("keeps unknown/missing language edition without penalty when it appears first", async () => {
+  const { results } = await runBookSearch("The Bodyguard", [
+    {
+      id: "untagged-bodyguard",
+      volumeInfo: {
+        title: "The Bodyguard",
+        authors: ["Katherine Center"],
+        description: "Untagged primary edition.",
+        imageLinks: { thumbnail: "https://books.google.com/books/content?id=untagged-bodyguard" },
+      },
+    },
+    {
+      id: "english-bodyguard",
+      volumeInfo: {
+        title: "The Bodyguard",
+        authors: ["Katherine Center"],
+        language: "en",
+        description: "English edition.",
+        imageLinks: { thumbnail: "https://books.google.com/books/content?id=english-bodyguard" },
+      },
+    },
+  ]);
+
+  assert.equal(results.length, 1);
+  assert.equal(results[0].external_id, "untagged-bodyguard");
+});
+
+test("does not exclude an explicitly non-English book when no equivalent English edition exists", async () => {
+  const { results } = await runBookSearch("Der Vorleser", [
+    {
+      id: "german-only",
+      volumeInfo: {
+        title: "Der Vorleser",
+        authors: ["Bernhard Schlink"],
+        language: "de",
+        description: "Roman.",
+        imageLinks: { thumbnail: "https://books.google.com/books/content?id=german-only" },
+      },
+    },
+  ]);
+
+  assert.equal(results.length, 1);
+  assert.equal(results[0].external_id, "german-only");
+});
+
+test("does not let a less relevant English book outrank a more relevant exact-title non-English book", async () => {
+  const { results } = await runBookSearch("Der Vorleser", [
+    {
+      id: "german-exact",
+      volumeInfo: {
+        title: "Der Vorleser",
+        authors: ["Bernhard Schlink"],
+        language: "de",
+        ratingsCount: 120,
+        description: "Exact-title German novel.",
+      },
+    },
+    {
+      id: "english-partial",
+      volumeInfo: {
+        title: "Der Vorleser Study Notes and Essays",
+        authors: ["Random Author"],
+        language: "en",
+        ratingsCount: 500,
+        description: "Partial-title English companion.",
+      },
+    },
+  ]);
+
+  assert.equal(results[0].external_id, "german-exact");
+  assert.equal(results[1].external_id, "english-partial");
+});
+
+test("does not swap across different authors who happen to share a title", async () => {
+  const { results } = await runBookSearch("The Bodyguard", [
+    {
+      id: "dutch-author-a",
+      volumeInfo: {
+        title: "The Bodyguard",
+        authors: ["Author A"],
+        language: "nl",
+        description: "Book by Author A.",
+      },
+    },
+    {
+      id: "english-author-b",
+      volumeInfo: {
+        title: "The Bodyguard",
+        authors: ["Author B"],
+        language: "en",
+        description: "Different book by Author B.",
+      },
+    },
+  ]);
+
+  assert.equal(results.length, 1);
+  assert.equal(results[0].external_id, "dutch-author-a");
+});
