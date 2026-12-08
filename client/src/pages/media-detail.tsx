@@ -5,7 +5,7 @@ import { StarRater } from "@/components/star-rater";
 import { StarRatingControl } from "@/components/star-rating-control";
 import { RatingStar, RatingStars } from "@/components/rating-stars";
 import { formatRating } from "@/lib/rating";
-import { ArrowLeft, ArrowUp, ArrowDown, Share, Star, Bookmark, Calendar, Clock, ExternalLink, Plus, Trash2, ChevronDown, List, Target, MessageCircle, Send, Film, Tv, BookOpen, Music, Mic, Clapperboard, Youtube, Gamepad2, Loader2, TrendingUp, ListPlus, Flame, Lightbulb, Users, Dna, ThumbsUp, ThumbsDown, Check } from "lucide-react";
+import { ArrowLeft, ArrowUp, ArrowDown, Share, Star, Bookmark, Calendar, Clock, ExternalLink, Plus, Trash2, ChevronDown, List, Target, MessageCircle, Send, Film, Tv, BookOpen, Music, Mic, Clapperboard, Youtube, Gamepad2, Loader2, TrendingUp, ListPlus, Flame, Lightbulb, Users, Dna, ThumbsUp, ThumbsDown, Check, Heart, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ProgressSheetContent, ProgressSheetBody, ProgressSheetActions } from "@/components/progress-sheet-layout";
@@ -1877,81 +1877,67 @@ export default function MediaDetail() {
                 <h1 className="min-w-0 flex-1 break-words text-lg md:text-2xl font-semibold text-white leading-tight mb-1">{mediaData.title}</h1>
                 <button
                   onClick={handleShare}
-                  className="flex-shrink-0 p-2 text-gray-400 hover:text-white hover:bg-white/10 rounded-full transition-colors"
+                  className="flex-shrink-0 p-1.5 -mr-1 text-gray-400 hover:text-white hover:bg-white/10 rounded-full transition-colors"
                   data-testid="button-share"
+                  aria-label="Share"
                 >
                   <Share size={18} />
                 </button>
               </div>
-              <div className="mb-2">
-                <span
-                  data-testid="media-type-badge"
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[#c9a6f4]"
-                >
-                  <DetailTypeIcon size={14} strokeWidth={2} aria-hidden="true" />
-                  {mediaTypeLabel(detailMediaType)}
-                </span>
-              </div>
-              <p className="text-sm text-gray-400 mb-2 truncate">
-                by {mediaData.creator}
-                {mediaItem.releaseDate && <span> · {new Date(mediaItem.releaseDate).getFullYear()}</span>}
-              </p>
-              <div className="border-t border-white/[0.05] my-2.5 mr-4" />
-          {/* Runtime / seasons — small line under the byline */}
               {(() => {
-                const bits: JSX.Element[] = [];
                 const runtimeLabel = (() => {
                   const raw = String(mediaItem.averageLength || '').trim();
                   if (!raw) return null;
-                  // Already in "1h 30m" style — keep as-is
                   const hm = raw.match(/(\d+)\s*h(?:\s*(\d+)\s*m)?/i);
                   if (hm) return `${hm[1]}h${hm[2] ? ` ${hm[2]}m` : ''}`;
-                  // Minute-only forms like "173 min" / "~173 min"
                   const minMatch = raw.match(/(\d+)/);
                   const m = minMatch ? parseInt(minMatch[1], 10) : NaN;
                   if (!m || isNaN(m)) return null;
                   return m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}` : `${m} min`;
                 })();
+                const metaParts: string[] = [mediaTypeLabel(detailMediaType)];
+                if (mediaData.creator) metaParts.push(mediaData.creator);
                 if (mediaItem.type === 'tv' && mediaItem.totalSeasons > 0) {
-                  bits.push(<span key="s" className="flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5 text-gray-400" />{mediaItem.totalSeasons} {mediaItem.totalSeasons === 1 ? 'season' : 'seasons'}</span>);
+                  metaParts.push(`${mediaItem.totalSeasons} ${mediaItem.totalSeasons === 1 ? 'season' : 'seasons'}`);
                 } else if ((mediaItem.type === 'tv' || mediaItem.type === 'Podcast') && mediaItem.totalEpisodes > 1) {
-                  bits.push(<span key="e" className="flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5 text-gray-400" />{mediaItem.totalEpisodes} eps</span>);
+                  metaParts.push(`${mediaItem.totalEpisodes} eps`);
+                } else if (runtimeLabel && mediaItem.type !== 'tv') {
+                  metaParts.push(runtimeLabel);
+                } else if (mediaItem.releaseDate) {
+                  const yr = new Date(mediaItem.releaseDate).getFullYear();
+                  if (!isNaN(yr)) metaParts.push(String(yr));
                 }
-                if (runtimeLabel && mediaItem.type !== 'tv') bits.push(<span key="r" className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5 text-gray-400" />{runtimeLabel}</span>);
-                const ownHeroRating = session ? (Number(userRating?.rating || userReview?.rating) || 0) : 0;
-                const overallRating = avgRating
-                  ? { value: formatRating(Number(avgRating)), suffix: null as string | null }
+
+                const communityScore = avgRating
+                  ? { value: formatRating(Number(avgRating)), label: 'Community rating' }
                   : mediaItem.google_books_rating
-                    ? { value: formatRating(Number(mediaItem.google_books_rating)), suffix: null as string | null }
+                    ? { value: formatRating(Number(mediaItem.google_books_rating)), label: 'Community rating' }
                     : mediaItem.tmdb_score
-                      ? { value: Number(mediaItem.tmdb_score).toFixed(1), suffix: 'IMDb' }
+                      ? { value: Number(mediaItem.tmdb_score).toFixed(1), label: 'IMDb rating' }
                       : null;
-                if (overallRating || ownHeroRating > 0) bits.push(
-                  <span key="rating" className="flex items-center gap-1.5" data-testid="media-hero-user-rating">
-                    <Star className="w-3.5 h-3.5 text-yellow-400 fill-current shrink-0" />
-                    {overallRating ? (
-                      <>
-                        <span className="font-semibold text-white">{overallRating.value}</span>
-                        {overallRating.suffix && <span className="text-gray-400">{overallRating.suffix}</span>}
-                        {ownHeroRating > 0 && (
-                          <span className="text-violet-200">(Your rating: {formatRating(ownHeroRating)})</span>
-                        )}
-                      </>
-                    ) : (
-                      <span className="text-violet-200">Your rating: <span className="font-semibold text-white">{formatRating(ownHeroRating)}</span></span>
+
+                return (
+                  <>
+                    <p
+                      data-testid="media-type-badge"
+                      className="text-sm text-gray-300/90 leading-snug mb-2.5 truncate"
+                    >
+                      {metaParts.join(' · ')}
+                    </p>
+                    {communityScore && (
+                      <div className="mb-2.5 flex items-center gap-1.5 text-sm" data-testid="media-hero-community-rating">
+                        <Star className="w-4 h-4 text-amber-400 fill-current shrink-0" />
+                        <span className="font-semibold text-amber-300">{communityScore.value}</span>
+                        <span className="text-gray-300/80">{communityScore.label}</span>
+                      </div>
                     )}
-                  </span>
+                  </>
                 );
-                return bits.length > 0 ? (
-                  <div className="mb-0 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-300">
-                    {bits}
-                  </div>
-                ) : null;
               })()}
 
-            {/* Available on — minimal, deduped provider chips */}
+              {/* Where to find it — collapsible provider chips */}
               {mediaItem.platforms && mediaItem.platforms.length > 0 && (
-                <><div className="border-t border-white/[0.05] my-2.5 mr-4" /><div className="-ml-1.5 flex flex-wrap items-center gap-1.5" data-testid="media-providers">
+                <div data-testid="media-providers">
                   {(() => {
                     const baseName = (n: string) => {
                       let v = (n || '').replace(/\s+(standard\s+)?with ads.*$/i, '').replace(/\s+(premium|basic|standard)$/i, '').trim();
@@ -1968,94 +1954,148 @@ export default function MediaDetail() {
                       seen.add(b);
                       return true;
                     });
-                    const MAX_VISIBLE = 1;
-                    const visible = showAllPlatforms ? unique : unique.slice(0, MAX_VISIBLE);
-                    const hiddenCount = unique.length - MAX_VISIBLE;
-                    const chips = visible.map((platform: any, index: number) => {
-                      const label = baseName(platform.name);
-                      const providerKey = label.toLowerCase();
-                      const fallbackMark = providerKey.includes('google books') ? (
-                        <BookOpen className="w-3 h-3 text-blue-600" strokeWidth={2.5} />
-                      ) : providerKey.includes('amazon') ? (
-                        <span className="text-[12px] font-bold leading-none text-[#ff9900]">a</span>
-                      ) : (
-                        <span className="text-[9px] font-bold leading-none text-gray-700">{label.charAt(0).toUpperCase()}</span>
-                      );
-                      const inner = (
-                        <>
-                          <span className="relative flex w-4 h-4 shrink-0 items-center justify-center overflow-hidden rounded-[3px] bg-white">
-                            {fallbackMark}
-                            {platform.logo && (
-                              <img
-                                src={platform.logo}
-                                alt=""
-                                className="absolute inset-0 w-full h-full bg-white object-contain"
-                                onError={(event) => { event.currentTarget.style.display = 'none'; }}
-                              />
-                            )}
-                          </span>
-                          <span className="text-sm text-white">{label}</span>
-                        </>
-                      );
-                      return platform.url ? (
-                        <a key={index} href={platform.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-1.5 py-0.5 rounded-md hover:bg-white/10 transition-colors">
-                          {inner}
-                        </a>
-                      ) : (
-                        <div key={index} className="flex items-center gap-1 px-1.5 py-0.5 rounded-md">
-                          {inner}
-                        </div>
-                      );
-                    });
+                    if (unique.length === 0) return null;
                     return (
                       <>
-                        {chips}
-                        {hiddenCount > 0 && (
-                          <button
-                            onClick={() => setShowAllPlatforms(v => !v)}
-                            className="flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-sm text-purple-300 hover:bg-white/10 transition-colors"
-                          >
-                            {showAllPlatforms ? 'less' : `+${hiddenCount} more`}
-                            <ChevronDown size={13} className={`transition-transform ${showAllPlatforms ? 'rotate-180' : ''}`} />
-                          </button>
+                        <button
+                          type="button"
+                          onClick={() => setShowAllPlatforms(v => !v)}
+                          className="inline-flex items-center gap-1 text-sm text-violet-200/85 hover:text-white transition-colors"
+                          data-testid="button-where-to-find"
+                        >
+                          <span>Where to find it</span>
+                          <ChevronDown size={14} className={`transition-transform ${showAllPlatforms ? 'rotate-180' : ''}`} />
+                        </button>
+                        {showAllPlatforms && (
+                          <div className="mt-2 -ml-1.5 flex flex-wrap items-center gap-1.5">
+                            {unique.map((platform: any, index: number) => {
+                              const label = baseName(platform.name);
+                              const providerKey = label.toLowerCase();
+                              const fallbackMark = providerKey.includes('google books') ? (
+                                <BookOpen className="w-3 h-3 text-blue-600" strokeWidth={2.5} />
+                              ) : providerKey.includes('amazon') ? (
+                                <span className="text-[12px] font-bold leading-none text-[#ff9900]">a</span>
+                              ) : (
+                                <span className="text-[9px] font-bold leading-none text-gray-700">{label.charAt(0).toUpperCase()}</span>
+                              );
+                              const inner = (
+                                <>
+                                  <span className="relative flex w-4 h-4 shrink-0 items-center justify-center overflow-hidden rounded-[3px] bg-white">
+                                    {fallbackMark}
+                                    {platform.logo && (
+                                      <img
+                                        src={platform.logo}
+                                        alt=""
+                                        className="absolute inset-0 w-full h-full bg-white object-contain"
+                                        onError={(event) => { event.currentTarget.style.display = 'none'; }}
+                                      />
+                                    )}
+                                  </span>
+                                  <span className="text-xs text-white">{label}</span>
+                                </>
+                              );
+                              return platform.url ? (
+                                <a key={index} href={platform.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-2 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] transition-colors">
+                                  {inner}
+                                </a>
+                              ) : (
+                                <div key={index} className="flex items-center gap-1 px-2 py-1 rounded-lg bg-white/[0.06]">
+                                  {inner}
+                                </div>
+                              );
+                            })}
+                          </div>
                         )}
                       </>
                     );
                   })()}
-                </div></>
+                </div>
               )}
-
             </div>
           </div>
 
-          {session && (
-            <div className="mt-2 grid w-full min-w-0 grid-cols-[1.2fr_1fr] items-center gap-1" data-testid="media-hero-actions">
+          {session && (() => {
+            const ownHeroRating = Number(userRating?.rating || userReview?.rating) || 0;
+            const isLoved = systemListTitles.includes("Favorites");
+            const openRatingComposer = () => {
+              setMediaTab("takes");
+              setComposeRating(ownHeroRating);
+              setComposerOpen(true);
+              setTimeout(() => composeSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
+            };
+            return (
+              <div
+                className="mt-4 rounded-2xl bg-white/[0.06] border border-white/[0.08] px-4 py-3"
+                data-testid="media-hero-actions"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-violet-200/65">
+                    YOUR ACTIVITY
+                  </span>
                   <button
                     type="button"
-                    onClick={() => {
-                      setMediaTab("takes");
-                      setComposeRating(Number(userRating?.rating || userReview?.rating) || 0);
-                      setComposerOpen(true);
-                      setTimeout(() => composeSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
-                    }}
-                    className="inline-flex min-h-10 w-full min-w-0 flex-nowrap items-center gap-1 whitespace-nowrap rounded-md px-1 text-left text-[13px] font-medium text-violet-200/90 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 focus-visible:ring-offset-2 focus-visible:ring-offset-[#171323]"
+                    onClick={openRatingComposer}
+                    className="p-1 -mr-1 text-violet-200/70 hover:text-white transition-colors rounded-md"
+                    aria-label="Edit your rating or take"
+                  >
+                    <Pencil size={13} />
+                  </button>
+                </div>
+                <div className="mt-2.5 grid grid-cols-3 items-center gap-2 text-sm">
+                  <button
+                    type="button"
+                    onClick={() => setIsListSheetOpen(true)}
+                    className="inline-flex items-center justify-start gap-1.5 text-left font-medium text-white hover:text-violet-200 transition-colors min-w-0"
+                    data-testid="button-hero-add-to-list"
+                  >
+                    {onListStatus ? (
+                      <>
+                        <Check size={15} className="shrink-0 text-white/90" />
+                        <span className="truncate">{onListStatus}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Plus size={15} className="shrink-0 text-violet-200" />
+                        <span className="truncate text-violet-200">Add to list</span>
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={openRatingComposer}
+                    className="inline-flex items-center justify-center gap-1.5 font-medium transition-colors"
                     data-testid="button-hero-rate"
                   >
-                    <Star size={14} className="shrink-0 text-violet-200/80" />
-                    {Number(userRating?.rating || userReview?.rating) > 0
-                      ? "Edit rating"
-                      : "Rate this title"}
+                    {ownHeroRating > 0 ? (
+                      <>
+                        <Star size={14} className="shrink-0 text-amber-400 fill-current" />
+                        <span className="font-semibold text-amber-300" data-testid="media-hero-user-rating">
+                          {formatRating(ownHeroRating)}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <Star size={14} className="shrink-0 text-violet-200/80" />
+                        <span className="text-violet-200">Rate it</span>
+                      </>
+                    )}
                   </button>
                   <button
                     type="button"
                     onClick={() => setIsListSheetOpen(true)}
-                    className="inline-flex min-h-10 w-full min-w-0 flex-nowrap items-center gap-1 whitespace-nowrap rounded-md px-1 text-left text-[13px] font-medium text-violet-200/90 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 focus-visible:ring-offset-2 focus-visible:ring-offset-[#171323]"
-                    data-testid="button-hero-add-to-list"
+                    className="inline-flex items-center justify-end gap-1.5 font-medium text-violet-200 hover:text-white transition-colors"
+                    data-testid="button-hero-loved"
                   >
-                    {onListStatus ? <><Check size={15} className="shrink-0" /> <span className="min-w-0 break-words">{onListStatus === "Want To" ? "Want To" : onListStatus}</span><ChevronDown size={14} className="shrink-0 text-violet-200" /></> : <><Plus size={15} className="shrink-0" /> <span>Add to my list</span></>}
+                    <Heart
+                      size={15}
+                      className={`shrink-0 ${isLoved ? 'text-violet-300 fill-current' : 'text-violet-200/80'}`}
+                    />
+                    <span>{isLoved ? "Loved" : "Favorite"}</span>
                   </button>
-            </div>
-          )}
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Description — starts open, clamped, with Read more */}
           {mediaItem.description && (
