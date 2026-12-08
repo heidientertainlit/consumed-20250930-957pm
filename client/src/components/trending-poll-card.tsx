@@ -265,7 +265,7 @@ export function TrendingPollCard({ mode = "trending" }: TrendingPollCardProps) {
           aria-hidden="true"
           viewBox="0 0 220 180"
           fill="none"
-          className="pointer-events-none absolute -right-4 -top-3 h-44 w-56 select-none text-[#7040dc]/[0.09] sm:h-52 sm:w-64"
+          className="pointer-events-none absolute -right-4 -top-3 h-44 w-56 select-none text-[#2563eb]/[0.08] sm:h-52 sm:w-64"
         >
           <path
             d="M18 156L84 92L122 124L194 40M194 40H136M194 40V98"
@@ -277,12 +277,12 @@ export function TrendingPollCard({ mode = "trending" }: TrendingPollCardProps) {
         </svg>
       )}
       <div className="relative z-10 flex items-center justify-between gap-3">
-        <p className={`text-[11px] font-semibold uppercase tracking-[0.08em] ${isFeatured ? "text-purple-300" : "text-[#7040dc]"}`}>
+        <p className={`text-[11px] font-semibold uppercase tracking-[0.08em] ${isFeatured ? "text-purple-300" : "text-[#2563eb]"}`}>
           {sectionLabel}
         </p>
         {polls.length > 1 && (
           <div className="flex items-center gap-1.5">
-            <span className={`text-[11px] font-medium tabular-nums ${isFeatured ? "text-white/60" : "text-[#7b679d]"}`}>
+            <span className={`text-[11px] font-medium tabular-nums ${isFeatured ? "text-white/60" : "text-gray-500"}`}>
               {safeIdx + 1}/{polls.length}
             </span>
             <button
@@ -293,7 +293,7 @@ export function TrendingPollCard({ mode = "trending" }: TrendingPollCardProps) {
               className={`flex h-6 w-6 items-center justify-center rounded-full transition disabled:opacity-35 ${
                 isFeatured
                   ? "bg-white/10 text-white hover:bg-white/20"
-                  : "bg-[#f4f1f8] text-[#5b3b96] hover:bg-[#eae3f3]"
+                  : "bg-gray-100 text-gray-600 hover:bg-gray-200"
               }`}
             >
               <ChevronLeft size={14} />
@@ -306,7 +306,7 @@ export function TrendingPollCard({ mode = "trending" }: TrendingPollCardProps) {
               className={`flex h-6 w-6 items-center justify-center rounded-full transition disabled:opacity-35 ${
                 isFeatured
                   ? "bg-white/10 text-white hover:bg-white/20"
-                  : "bg-[#f4f1f8] text-[#5b3b96] hover:bg-[#eae3f3]"
+                  : "bg-gray-100 text-gray-600 hover:bg-gray-200"
               }`}
             >
               <ChevronRight size={14} />
@@ -384,7 +384,7 @@ export function TrendingPollCard({ mode = "trending" }: TrendingPollCardProps) {
               onClick={() => handleOptionClick(opt.label)}
               disabled={isSubmitting}
               data-testid={`trending-poll-option-${opt.label}`}
-              className="flex min-h-11 w-full items-center justify-between rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-left text-[14px] font-medium text-[#1f1633] transition-colors hover:border-[#6d28d9] active:scale-[0.995] disabled:opacity-60"
+              className="flex min-h-11 w-full items-center justify-between rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-left text-[14px] font-medium text-[#1f1633] transition-colors hover:border-[#2563eb] active:scale-[0.995] disabled:opacity-60"
             >
               <span>{opt.label}</span>
             </button>
@@ -401,7 +401,7 @@ export function TrendingPollCard({ mode = "trending" }: TrendingPollCardProps) {
                 data-testid={`trending-poll-result-${opt.label}`}
                 className={`relative flex min-h-11 w-full items-center justify-between overflow-hidden rounded-xl border px-3.5 py-2.5 text-left text-[14px] font-medium ${
                   isUserVote
-                    ? "border-[#5b21b6] bg-gradient-to-r from-[#2e1065] via-[#4c1d95] to-[#6d28d9] text-white"
+                    ? "border-[#1d4ed8] bg-gradient-to-r from-[#0f172a] via-[#1e3a8a] to-[#2563eb] text-white"
                     : "border-gray-200 bg-white text-[#1f1633]"
                 }`}
               >
@@ -415,7 +415,7 @@ export function TrendingPollCard({ mode = "trending" }: TrendingPollCardProps) {
                   {isUserVote && <Check size={15} className="shrink-0 text-white" strokeWidth={2.6} />}
                   <span>{opt.label}</span>
                 </span>
-                <span className={`relative z-10 text-[13px] font-semibold tabular-nums ${isUserVote ? "text-white" : "text-[#5b21b6]"}`}>
+                <span className={`relative z-10 text-[13px] font-semibold tabular-nums ${isUserVote ? "text-white" : "text-[#1d4ed8]"}`}>
                   {pct}%
                 </span>
               </div>
@@ -425,7 +425,7 @@ export function TrendingPollCard({ mode = "trending" }: TrendingPollCardProps) {
             <button
               type="button"
               onClick={() => setActiveIdx((i) => Math.min(polls.length - 1, i + 1))}
-              className="mt-1.5 w-full rounded-full bg-gradient-to-r from-[#5b21b6] to-[#7c3aed] py-2.5 text-sm font-semibold text-white transition hover:brightness-105 active:scale-[0.99]"
+              className="mt-1.5 w-full rounded-full bg-gradient-to-r from-[#1d4ed8] to-[#2563eb] py-2.5 text-sm font-semibold text-white transition hover:brightness-105 active:scale-[0.99]"
               data-testid="trending-poll-next-question"
             >
               Next question
@@ -446,7 +446,7 @@ export function TrendingPollCard({ mode = "trending" }: TrendingPollCardProps) {
             <button
               type="button"
               onClick={() => setActiveIdx((i) => Math.min(polls.length - 1, i + 1))}
-              className="text-xs font-medium text-[#6d28d9] transition-colors hover:text-[#4c1d95]"
+              className="text-xs font-medium text-[#2563eb] transition-colors hover:text-[#1d4ed8]"
             >
               Skip &gt;
             </button>
