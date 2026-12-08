@@ -375,54 +375,91 @@ export function TrendingPollCard({ mode = "trending" }: TrendingPollCardProps) {
             );
           })}
         </div>
+      ) : !voted ? (
+        <div className="relative z-10 mt-4 space-y-2.5">
+          {poll.options.slice(0, 4).map((opt, idx) => (
+            <button
+              key={opt.label}
+              type="button"
+              onClick={() => handleOptionClick(opt.label)}
+              disabled={isSubmitting}
+              data-testid={`trending-poll-option-${opt.label}`}
+              className="flex w-full items-center gap-3 rounded-2xl border border-gray-200 bg-white px-3.5 py-3.5 text-left text-[15px] font-medium leading-tight text-gray-800 shadow-sm transition-all hover:bg-gray-50 disabled:opacity-60"
+            >
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-[12px] font-bold text-blue-600">
+                {String.fromCharCode(65 + idx)}
+              </span>
+              <span className="flex-1">{opt.label}</span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-gray-300" />
+            </button>
+          ))}
+        </div>
       ) : (
-        <div className="relative z-10 mt-4 space-y-2">
-          {poll.options.map((opt) => {
-            const isPicked = voted?.vote === opt.label;
-            const pct = voted?.stats?.[opt.label] ?? 0;
-            return (
-              <button
-                key={opt.label}
-                type="button"
-                onClick={() => handleOptionClick(opt.label)}
-                disabled={Boolean(voted) || isSubmitting}
-                data-testid={`trending-poll-option-${opt.label}`}
-                className={`relative flex min-h-11 w-full items-center justify-between overflow-hidden rounded-xl border px-3.5 py-2.5 text-left text-[14px] font-medium transition-colors ${
-                  isPicked
-                    ? "border-[#7040dc] bg-[#f8f5fd] text-[#1f1633]"
-                    : isFeatured
-                      ? "border-[#e7dcf6] bg-white text-[#1f1633] hover:border-[#c9b2ec]"
-                      : "border-[#ebe5f2] bg-[#f9f7fc] text-[#1f1633] hover:border-[#cbb6ee] hover:bg-white"
-                }`}
-              >
-                {voted && (
-                  <div
-                    className={`pointer-events-none absolute inset-y-0 left-0 transition-all duration-300 ${
-                      isPicked ? "bg-[#7040dc]/15" : "bg-[#7040dc]/8"
-                    }`}
-                    style={{ width: `${pct}%` }}
-                  />
-                )}
-                <span className="relative z-10 flex items-center gap-2">
-                  {isPicked && <Check size={15} className="shrink-0 text-[#7040dc]" strokeWidth={2.5} />}
-                  <span>{opt.label}</span>
-                </span>
-                {voted && (
-                  <span className="relative z-10 text-[13px] font-semibold tabular-nums text-[#5b3b96]">
+        <div className="relative z-10 mt-4 space-y-2.5">
+          <div className="grid grid-cols-2 gap-2">
+            {poll.options.slice(0, 4).map((opt) => {
+              const isUserVote = voted.vote === opt.label;
+              const pct = voted.stats?.[opt.label] ?? 0;
+              return (
+                <div
+                  key={opt.label}
+                  data-testid={`trending-poll-result-${opt.label}`}
+                  className={`relative flex min-h-[72px] flex-col items-center justify-center rounded-2xl border px-3 py-2 text-center leading-tight ${
+                    isUserVote
+                      ? "border-blue-500 bg-gradient-to-br from-slate-800 to-blue-900"
+                      : "border-gray-200/80 bg-gray-50"
+                  }`}
+                >
+                  {isUserVote && (
+                    <Check className="absolute right-1.5 top-1.5 h-3 w-3 text-white" />
+                  )}
+                  <span className={`text-[12px] ${isUserVote ? "font-medium text-white" : "text-gray-700"}`}>
+                    {opt.label}
+                  </span>
+                  <span className={`mt-1 text-[11px] font-bold tabular-nums ${isUserVote ? "text-white" : "text-gray-400"}`}>
                     {pct}%
                   </span>
-                )}
-              </button>
-            );
-          })}
+                </div>
+              );
+            })}
+          </div>
+          {safeIdx < polls.length - 1 && (
+            <button
+              type="button"
+              onClick={() => setActiveIdx((i) => Math.min(polls.length - 1, i + 1))}
+              className="mt-1 w-full rounded-full bg-gradient-to-r from-blue-600 to-blue-700 py-3 text-sm font-semibold text-white transition hover:brightness-105 active:scale-[0.99]"
+              data-testid="trending-poll-next-question"
+            >
+              Next question
+            </button>
+          )}
         </div>
       )}
 
-      <p className={`relative z-10 mt-3.5 text-[12px] font-medium ${isFeatured ? "text-purple-300" : "text-[#7040dc]"}`}>
-        {voted
-          ? `Voted · +${poll.pointsReward} pts${voted.total > 1 ? ` · ${voted.total} votes` : ""}`
-          : `Cast your vote · +${poll.pointsReward} pts`}
-      </p>
+      {isFeatured ? (
+        <p className="relative z-10 mt-3.5 text-[12px] font-medium text-purple-300">
+          {voted
+            ? `Voted · +${poll.pointsReward} pts${voted.total > 1 ? ` · ${voted.total} votes` : ""}`
+            : `Cast your vote · +${poll.pointsReward} pts`}
+        </p>
+      ) : (
+        <div className="relative z-10 mt-4 flex items-center justify-between">
+          {!voted && safeIdx < polls.length - 1 ? (
+            <button
+              type="button"
+              onClick={() => setActiveIdx((i) => Math.min(polls.length - 1, i + 1))}
+              className="ml-1 text-xs font-medium text-blue-500 transition-colors hover:text-blue-600"
+            >
+              Skip &gt;
+            </button>
+          ) : (
+            <div />
+          )}
+          <div className="inline-flex items-center rounded-full bg-green-50 px-2.5 py-0.5 text-[11px] font-bold text-green-600">
+            +{poll.pointsReward} pts
+          </div>
+        </div>
+      )}
     </section>
   );
 }
