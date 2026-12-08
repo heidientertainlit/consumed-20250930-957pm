@@ -2024,24 +2024,24 @@ export default function MediaDetail() {
             };
             return (
               <div
-                className="mt-4 grid grid-cols-2 items-center gap-2.5"
+                className="mt-6 mb-4 grid grid-cols-2 items-center gap-2.5"
                 data-testid="media-hero-actions"
               >
                 <button
                   type="button"
                   onClick={() => setIsListSheetOpen(true)}
-                  className="inline-flex h-10 w-full min-w-0 items-center justify-center gap-1.5 rounded-full border border-violet-300/25 bg-violet-400/20 px-4 text-sm font-medium text-white transition-colors hover:bg-violet-400/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 focus-visible:ring-offset-2 focus-visible:ring-offset-[#171323]"
+                  className="inline-flex h-8 w-full min-w-0 items-center justify-center gap-1.5 rounded-full border border-violet-300/25 bg-violet-400/20 px-3 text-xs font-medium text-white transition-colors hover:bg-violet-400/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 focus-visible:ring-offset-2 focus-visible:ring-offset-[#171323]"
                   data-testid="button-hero-add-to-list"
                 >
                   {onListStatus ? (
                     <>
-                      <Check size={15} className="shrink-0 text-violet-100" />
+                      <Check size={13} className="shrink-0 text-violet-100" />
                       <span className="truncate">{onListStatus}</span>
-                      <ChevronDown size={14} className="shrink-0 text-violet-200/80" />
+                      <ChevronDown size={12} className="shrink-0 text-violet-200/80" />
                     </>
                   ) : (
                     <>
-                      <Plus size={15} className="shrink-0" />
+                      <Plus size={13} className="shrink-0" />
                       <span className="truncate">Add to list</span>
                     </>
                   )}
@@ -2049,19 +2049,19 @@ export default function MediaDetail() {
                 <button
                   type="button"
                   onClick={openRatingComposer}
-                  className="inline-flex h-10 w-full min-w-0 items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/[0.04] px-4 text-sm font-medium text-violet-100 transition-colors hover:bg-white/[0.1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 focus-visible:ring-offset-2 focus-visible:ring-offset-[#171323]"
+                  className="inline-flex h-8 w-full min-w-0 items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/[0.04] px-3 text-xs font-medium text-violet-100 transition-colors hover:bg-white/[0.1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 focus-visible:ring-offset-2 focus-visible:ring-offset-[#171323]"
                   data-testid="button-hero-rate"
                 >
                   {ownHeroRating > 0 ? (
                     <>
-                      <Star size={14} className="shrink-0 text-amber-400 fill-current" />
+                      <Star size={12} className="shrink-0 text-amber-400 fill-current" />
                       <span className="truncate" data-testid="media-hero-user-rating">
                         You rated <span className="font-semibold text-white">{formatRating(ownHeroRating)}</span>
                       </span>
                     </>
                   ) : (
                     <>
-                      <Star size={14} className="shrink-0 text-violet-200/80" />
+                      <Star size={12} className="shrink-0 text-violet-200/80" />
                       <span className="truncate">Rate it</span>
                     </>
                   )}

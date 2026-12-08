@@ -134,30 +134,33 @@ function SuggestionCard({ onClick, inverse = false }: { onClick: () => void; inv
       onClick={onClick}
       data-testid="community-suggest-title"
       aria-label="Suggest a similar title"
-      className={`group w-[5.25rem] shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
+      className={`group w-[5.75rem] shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
         inverse
           ? "focus-visible:ring-violet-200 focus-visible:ring-offset-[#21183a]"
           : "focus-visible:ring-purple-500 focus-visible:ring-offset-white"
       }`}
     >
       <span
-        className={`mb-1.5 flex aspect-[2/3] flex-col items-center justify-center gap-2 rounded-lg border border-dashed transition-colors ${
+        className={`mb-2 flex aspect-[2/3] flex-col items-center justify-center gap-2 rounded-xl border border-dashed transition-colors ${
           inverse
             ? "border-violet-300/55 bg-violet-300/[0.08] text-violet-200 group-hover:bg-violet-300/[0.15]"
-            : "border-purple-300 bg-purple-50/70 text-purple-700 group-hover:bg-purple-100/70"
+            : "border-[#d8c8eb] bg-[#faf7fd] text-[#6d489c] group-hover:bg-[#f3ecfa]"
         }`}
       >
         <span
           className={`flex h-8 w-8 items-center justify-center rounded-full border ${
-            inverse ? "border-violet-200/50" : "border-purple-300"
+            inverse ? "border-violet-200/50" : "border-[#cbb6e6] bg-white/80"
           }`}
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
         </span>
-        <span className="px-1 text-center text-[9px] font-medium uppercase tracking-[0.12em]">Your pick</span>
+        <span className="px-1 text-center text-[9px] font-semibold uppercase tracking-[0.12em]">Your pick</span>
       </span>
-      <span className={`block text-center text-xs font-medium leading-4 ${inverse ? "text-white" : "text-gray-900"}`}>
-        Suggest a similar title
+      <span className={`block truncate text-xs font-semibold leading-snug ${inverse ? "text-white" : "text-[#1d1528]"}`}>
+        Suggest a title
+      </span>
+      <span className={`mt-0.5 block truncate text-[11px] font-medium leading-4 ${inverse ? "text-violet-300" : "text-[#7b5ea7]"}`}>
+        Add yours
       </span>
     </button>
   );

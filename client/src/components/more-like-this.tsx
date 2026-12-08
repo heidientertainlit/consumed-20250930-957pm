@@ -100,7 +100,7 @@ function PosterCard({
   const mediaType = getMediaType(item.type);
   const TypeIcon = mediaType.icon;
   const poster = (
-    <div className="relative mb-1.5 aspect-[2/3] overflow-hidden rounded-lg bg-gradient-to-br from-purple-100 to-blue-100 shadow-sm transition-shadow group-hover:shadow-md">
+    <div className="relative mb-2 aspect-[2/3] overflow-hidden rounded-xl bg-gradient-to-br from-purple-100 to-blue-100 shadow-sm transition-shadow group-hover:shadow-md">
       <PosterFallback type={item.type} />
       {item.poster_url || isBookArtworkType(item.type) ? (
         <BookArtworkImage
@@ -118,7 +118,7 @@ function PosterCard({
         />
       ) : null}
       <span
-        className="absolute left-1.5 top-1.5 inline-flex items-center justify-center rounded-full bg-black/65 p-1.5 text-white shadow-sm backdrop-blur-sm"
+        className="absolute left-1.5 top-1.5 inline-flex items-center justify-center rounded-lg bg-black/55 p-1.5 text-white shadow-sm backdrop-blur-sm"
         aria-label={`Media type: ${mediaType.label}`}
       >
         <TypeIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
@@ -126,15 +126,21 @@ function PosterCard({
     </div>
   );
   const title = (
-    <p className={`line-clamp-2 text-xs font-medium leading-4 transition-colors ${inverse ? "text-white group-hover:text-violet-200" : "text-gray-900 group-hover:text-purple-700"}`}>
-      {item.title}
-    </p>
+    <>
+      <p className={`truncate text-xs font-semibold leading-snug transition-colors ${inverse ? "text-white group-hover:text-violet-200" : "text-[#1d1528] group-hover:text-purple-700"}`}>
+        {item.title}
+      </p>
+      <span className={`mt-0.5 flex items-center gap-1 text-[11px] font-medium leading-4 ${inverse ? "text-violet-300" : "text-[#7b5ea7]"}`}>
+        <TypeIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
+        <span className="truncate">{mediaType.label}</span>
+      </span>
+    </>
   );
 
   if (!isVerified) {
     return (
       <div
-        className="w-[5.25rem] flex-shrink-0 text-left"
+        className="w-[5.75rem] flex-shrink-0 text-left"
         data-testid={`similar-media-${slotIndex}`}
       >
         {poster}
@@ -145,7 +151,7 @@ function PosterCard({
 
   return (
     <div
-      className="group relative w-[5.25rem] flex-shrink-0"
+      className="group relative w-[5.75rem] flex-shrink-0"
       data-testid={`similar-media-${slotIndex}`}
     >
       <div className="relative">
@@ -186,13 +192,13 @@ function PosterCard({
 function PendingPoster({ slotIndex }: { slotIndex: number }) {
   return (
     <div
-      className="w-[5.25rem] flex-shrink-0 animate-pulse"
+      className="w-[5.75rem] flex-shrink-0 animate-pulse"
       aria-label="Recommendation loading"
       data-testid={`similar-media-pending-${slotIndex}`}
     >
-      <div className="mb-1.5 aspect-[2/3] rounded-lg bg-purple-100/80" />
+      <div className="mb-2 aspect-[2/3] rounded-xl bg-purple-100/80" />
       <div className="h-2.5 w-4/5 rounded bg-purple-100/80" />
-      <div className="mt-1 h-2.5 w-3/5 rounded bg-purple-100/60" />
+      <div className="mt-1.5 h-2.5 w-3/5 rounded bg-purple-100/60" />
     </div>
   );
 }
@@ -225,11 +231,22 @@ export default function MoreLikeThis({
     !showInitialSkeletons;
 
   return (
-    <section className="min-w-0 mb-5" aria-label={heading} data-testid="more-like-this"
-      onPointerDownCapture={onInteraction} onKeyDownCapture={onInteraction}>
-      <h2 className={`mb-3 text-sm font-bold ${inverse ? "text-violet-100" : "text-violet-950"}`}>{heading}</h2>
+    <section
+      className={
+        inverse
+          ? "min-w-0 mb-5"
+          : "min-w-0 rounded-[24px] border border-[#efe8f5] bg-white px-4 pt-4 pb-3.5 shadow-[0_2px_12px_rgba(31,18,54,0.06)]"
+      }
+      aria-label={heading}
+      data-testid="more-like-this"
+      onPointerDownCapture={onInteraction}
+      onKeyDownCapture={onInteraction}
+    >
+      <h2 className={`mb-3 tracking-tight ${inverse ? "text-sm font-bold text-violet-100" : "text-[15px] font-bold text-[#1d1528]"}`}>
+        {heading}
+      </h2>
       <div
-        className="-mx-4 overflow-x-auto overscroll-x-contain px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="-mx-4 overflow-x-auto overscroll-x-contain px-4 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         data-testid="more-like-this-scroll"
         onScroll={onInteraction}
         style={{ touchAction: "pan-x pan-y" }}
