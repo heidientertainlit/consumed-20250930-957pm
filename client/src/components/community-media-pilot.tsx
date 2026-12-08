@@ -456,7 +456,7 @@ export function CommunityMediaPilot({
         onAdd={onAdd}
         onInteraction={onInteraction}
         appearance={appearance}
-        heading="Community Picks"
+        heading="Fans Also Picked"
         slotLimit={2}
         appendedItems={communityCards}
         trailingCard={<SuggestionCard onClick={() => changeOpen(true)} inverse={appearance === "inverse"} />}
