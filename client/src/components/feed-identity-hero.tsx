@@ -197,15 +197,15 @@ export function FeedIdentityHero() {
           <div className={`relative ${dna?.label ? "my-3" : "my-5"} h-px`} style={{ background: "rgba(255,255,255,0.08)" }} />
 
           {/* Stats row */}
-          <div className={`relative grid ${dna?.label && stats.length === 3 ? "grid-cols-4" : "grid-cols-3"}`} data-testid="feed-dna-stats">
+          <div className={`relative grid items-end ${dna?.label && stats.length === 3 ? "grid-cols-4" : "grid-cols-3"}`} data-testid="feed-dna-stats">
             {stats.map((s, idx) => {
               const inner = (
                 <div className="flex min-w-0 max-w-full flex-col items-center px-1 text-center">
-                  <div className="flex max-w-full flex-wrap items-center justify-center gap-1">
-                    <s.Icon size={18} className="shrink-0" color={s.color} />
-                    <p className="max-w-full break-all font-serif text-[20px] sm:text-[22px] font-medium leading-none tracking-[-.04em] text-white">{s.value}</p>
+                  <div className="flex h-6 max-w-full flex-nowrap items-center justify-center gap-1">
+                    <s.Icon size={15} className="shrink-0" color={s.color} />
+                    <p className="whitespace-nowrap font-serif text-[16px] sm:text-[20px] font-medium leading-none tracking-[-.04em] text-white">{s.value}</p>
                   </div>
-                  <p className="mt-1.5 max-w-full break-words text-[7px] font-bold uppercase tracking-[.06em] sm:text-[8px]" style={{ color: "rgba(255,255,255,0.68)" }}>{s.label}</p>
+                  <p className="mt-1.5 whitespace-nowrap text-[7px] font-bold uppercase tracking-[.06em] sm:text-[8px]" style={{ color: "rgba(255,255,255,0.68)" }}>{s.label}</p>
                 </div>
               );
               const borderStyle = idx > 0 ? { borderLeft: "1px solid rgba(255,255,255,0.08)" } : {};
@@ -229,10 +229,12 @@ export function FeedIdentityHero() {
                 type="button"
                 onClick={() => setShareOpen(true)}
                 aria-label="Share DNA"
-                className="flex min-h-11 min-w-0 flex-col items-center justify-start gap-1.5 border-l border-white/[0.08] px-1 text-violet-200/80 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
+                className="flex min-w-0 flex-col items-center justify-end border-l border-white/[0.08] px-1 text-violet-200/80 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
               >
-                <CornerUpRight size={22} strokeWidth={1.7} aria-hidden="true" />
-                <span className="text-[7px] font-bold uppercase tracking-[.06em] sm:text-[8px]">Share DNA</span>
+                <span className="flex h-6 items-center justify-center">
+                  <CornerUpRight size={18} strokeWidth={1.75} aria-hidden="true" />
+                </span>
+                <span className="mt-1.5 whitespace-nowrap text-[7px] font-bold uppercase tracking-[.06em] sm:text-[8px]">Share DNA</span>
               </button>
             )}
           </div>
