@@ -99,7 +99,7 @@ export default function TrendingPage() {
         className="px-4 pt-5 pb-5 text-white"
         style={{ background: "linear-gradient(to right, #0a0a0f 0%, #12121f 50%, #2d1f4e 100%)" }}
       >
-        <div className="mx-auto max-w-3xl">
+        <div className="mx-auto max-w-3xl text-center">
           <h1
             className="text-[28px] leading-[1.12] tracking-[-.02em] text-white"
             style={{ fontFamily: "Poppins, sans-serif", fontWeight: 600 }}
