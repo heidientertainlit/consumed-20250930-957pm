@@ -40,7 +40,7 @@ import { QuickAddListSheet } from "@/components/quick-add-list-sheet";
 import { ReportButton } from "@/components/report-button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { applyCommentVoteToTree, commentIndentStep, CommentVoteActions, ConversationStarterPrompts, fetchVisibleCommentTree, isCurrentCommentVisibility, isShortSingleSentenceTake, MEDIA_CONVERSATION_PROMPTS, nestedReplyCount, normalizeCommentTree, normalizeCommentVote, previewReplies, remainingReplyCount, requestCommentVote, splitTakeOpeningSentence, visibleReplySlice } from "@/components/media-detail-conversation";
-import { isTerminalListConversationPilot, isUniversalConversationPilot } from "@/lib/media-conversation-pilot";
+import { isTerminalListConversationPilot } from "@/lib/media-conversation-pilot";
 
 import { supabase, SUPABASE_URL } from "@/lib/supabase";
 import { prepareBookArtwork } from "@/lib/book-artwork";
@@ -91,11 +91,7 @@ export default function MediaDetail() {
     source: params?.source,
     id: params?.id,
   });
-  const isUniversalPilot = isUniversalConversationPilot({
-    type: params?.type,
-    source: params?.source,
-    id: params?.id,
-  });
+  const isUniversalPilot = !isThreadPilot;
   const { session, user } = useAuth();
   const blockedUsers = useBlockedUsers(user?.id);
   const { archetypeKey } = useDnaArchetype();

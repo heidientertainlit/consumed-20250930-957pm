@@ -46,7 +46,6 @@ import { FeedConversationSection, type FeedConversationEntry, type MoreChatterFo
 import { FeedSpoilerText } from "@/components/feed-spoiler-text";
 import { FeedSpoilerDiscussion } from "@/components/feed-spoiler-discussion";
 import { buildFeedConversation, type RelatedFeedRating } from "@/lib/feed-conversation";
-import { isUniversalConversationPilotPost } from "@/lib/media-conversation-pilot";
 import { readReviewVotes, voteFeedConversation } from "@/lib/feed-conversation-votes";
 import { conversationReplyTarget, postConversationReply } from "@/lib/feed-conversation-replies";
 import { RatingSaveFeedback } from "@/components/rating-save-feedback";
@@ -2777,20 +2776,27 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
         setConversationVotePending(false);
       }
     };
-    const isUniversalPilot = isUniversalConversationPilotPost(post);
+    const isUniversalPilot = true;
     const moreChatter: MoreChatterFooterConfig | undefined = (() => {
-      if (!isUniversalPilot || !post.mediaTitle) return undefined;
+      if (!post.mediaTitle) return undefined;
+      const firstMedia = post.mediaItems?.[0] as any;
+      const mt = String(post.mediaType || firstMedia?.mediaType || firstMedia?.media_type || "").trim().toLowerCase();
+      const src = String(post.externalSource || (post as any).mediaExternalSource || firstMedia?.externalSource || firstMedia?.external_source || "").trim().toLowerCase();
+      const eid = String(post.externalId || (post as any).mediaExternalId || firstMedia?.externalId || firstMedia?.external_id || "").trim();
+      if (!mt || !src || !eid) return undefined;
       const seenPeople = new Map<string, { name: string; avatar?: string }>();
       const primaryId = post.user?.id ? String(post.user.id) : "";
-      for (const entry of discussionEntries) {
-        const uid = entry.userId ? String(entry.userId) : "";
-        if (!uid || uid === primaryId || seenPeople.has(uid)) continue;
-        seenPeople.set(uid, { name: entry.name, avatar: entry.avatar });
-      }
+      const collectPeople = (items: FeedConversationEntry[]) => {
+        for (const entry of items) {
+          const uid = entry.userId ? String(entry.userId) : "";
+          if (uid && uid !== primaryId && !seenPeople.has(uid)) {
+            seenPeople.set(uid, { name: entry.name, avatar: entry.avatar });
+          }
+          if (entry.children?.length) collectPeople(entry.children);
+        }
+      };
+      collectPeople(discussionEntries);
       if (seenPeople.size === 0) return undefined;
-      const mt = String(post.mediaType || "movie").toLowerCase();
-      const src = String(post.externalSource || "tmdb").toLowerCase();
-      const eid = String(post.externalId || "1765072");
       return {
         title: post.mediaTitle,
         count: seenPeople.size,
