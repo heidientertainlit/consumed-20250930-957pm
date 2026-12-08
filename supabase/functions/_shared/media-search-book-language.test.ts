@@ -158,6 +158,60 @@ test("does not let a less relevant English book outrank a more relevant exact-ti
   assert.equal(results[1].external_id, "english-partial");
 });
 
+test("prefers English edition when non-English equivalent omits leading article (Bodyguard nl vs The Bodyguard en)", async () => {
+  const { results } = await runBookSearch("The Bodyguard Katherine Center", [
+    {
+      id: "vGM1EQAAQBAJ",
+      volumeInfo: {
+        title: "Bodyguard",
+        authors: ["Katherine Center"],
+        language: "nl",
+        description: "Binnenkort verfilmd op Netflix als Guarding Stars.",
+        imageLinks: { thumbnail: "https://books.google.com/books/content?id=vGM1EQAAQBAJ" },
+      },
+    },
+    {
+      id: "f609EAAAQBAJ",
+      volumeInfo: {
+        title: "The Bodyguard",
+        authors: ["Katherine Center"],
+        language: "en",
+        description: "Now streaming on Netflix: Guarding Stars, the Netflix adaptation of The Bodyguard.",
+        imageLinks: { thumbnail: "https://books.google.com/books/content?id=f609EAAAQBAJ" },
+      },
+    },
+  ]);
+
+  assert.equal(results.length, 1);
+  assert.equal(results[0].external_id, "f609EAAAQBAJ");
+  assert.equal(results[0].title, "The Bodyguard");
+});
+
+test("does not merge two English books that differ only by a leading article", async () => {
+  const { results } = await runBookSearch("The Bodyguard", [
+    {
+      id: "en-no-article",
+      volumeInfo: {
+        title: "Bodyguard",
+        authors: ["Katherine Center"],
+        language: "en",
+        description: "English book without article.",
+      },
+    },
+    {
+      id: "en-with-article",
+      volumeInfo: {
+        title: "The Bodyguard",
+        authors: ["Katherine Center"],
+        language: "en",
+        description: "English book with article.",
+      },
+    },
+  ]);
+
+  assert.equal(results.length, 2);
+});
+
 test("does not swap across different authors who happen to share a title", async () => {
   const { results } = await runBookSearch("The Bodyguard", [
     {
