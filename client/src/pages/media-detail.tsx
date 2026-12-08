@@ -1722,7 +1722,7 @@ export default function MediaDetail() {
             </button>
             <button
               onClick={handleShare}
-              className="inline-flex items-center py-1 text-[13px] hover:text-[#7950a8]"
+              className="ml-auto inline-flex items-center py-1 text-[13px] hover:text-[#7950a8]"
               aria-label="Share"
               data-testid={`take-share-${post.id}`}
             >
