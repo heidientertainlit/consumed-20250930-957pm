@@ -426,7 +426,7 @@ export function FeedConversationSection({
 
   return (
     <section
-      className="mx-3 border-t border-[#e9e5eb] px-1 sm:mx-4 sm:px-1"
+      className={`mx-3 px-1 sm:mx-4 sm:px-1 ${pilotUniversal ? "" : "border-t border-[#e9e5eb]"}`}
       aria-label="Conversation"
       data-universal-conversation-pilot={pilotUniversal ? "true" : undefined}
     >
@@ -498,8 +498,8 @@ export function FeedConversationSection({
               data-guest-allowed
               data-testid="more-chatter-footer"
               onClick={moreChatter.onOpen}
-              className={`flex w-full items-center justify-between gap-3 py-3 text-left transition-colors hover:bg-[#faf8fc] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a979d2] ${
-                visibleEntries.length > 0 ? "mt-1 border-t border-[#e9e5eb]" : ""
+              className={`flex w-full items-center justify-between gap-3 border-t border-[#e9e5eb] py-3 text-left transition-colors hover:bg-[#faf8fc] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a979d2] ${
+                visibleEntries.length > 0 ? "mt-1" : ""
               }`}
             >
               <span className="min-w-0 flex-1">
