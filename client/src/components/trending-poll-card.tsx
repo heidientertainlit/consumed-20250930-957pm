@@ -376,58 +376,56 @@ export function TrendingPollCard({ mode = "trending" }: TrendingPollCardProps) {
           })}
         </div>
       ) : !voted ? (
-        <div className="relative z-10 mt-4 space-y-2.5">
-          {poll.options.slice(0, 4).map((opt, idx) => (
+        <div className="relative z-10 mt-3.5 space-y-2">
+          {poll.options.slice(0, 4).map((opt) => (
             <button
               key={opt.label}
               type="button"
               onClick={() => handleOptionClick(opt.label)}
               disabled={isSubmitting}
               data-testid={`trending-poll-option-${opt.label}`}
-              className="flex w-full items-center gap-3 rounded-2xl border border-gray-200 bg-white px-3.5 py-3.5 text-left text-[15px] font-medium leading-tight text-gray-800 shadow-sm transition-all hover:bg-gray-50 disabled:opacity-60"
+              className="flex min-h-11 w-full items-center justify-between rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-left text-[14px] font-medium text-[#1f1633] transition-colors hover:border-[#6d28d9] active:scale-[0.995] disabled:opacity-60"
             >
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-[12px] font-bold text-blue-600">
-                {String.fromCharCode(65 + idx)}
-              </span>
-              <span className="flex-1">{opt.label}</span>
-              <ChevronRight className="h-4 w-4 shrink-0 text-gray-300" />
+              <span>{opt.label}</span>
             </button>
           ))}
         </div>
       ) : (
-        <div className="relative z-10 mt-4 space-y-2.5">
-          <div className="grid grid-cols-2 gap-2">
-            {poll.options.slice(0, 4).map((opt) => {
-              const isUserVote = voted.vote === opt.label;
-              const pct = voted.stats?.[opt.label] ?? 0;
-              return (
-                <div
-                  key={opt.label}
-                  data-testid={`trending-poll-result-${opt.label}`}
-                  className={`relative flex min-h-[72px] flex-col items-center justify-center rounded-2xl border px-3 py-2 text-center leading-tight ${
-                    isUserVote
-                      ? "border-blue-500 bg-gradient-to-br from-slate-800 to-blue-900"
-                      : "border-gray-200/80 bg-gray-50"
-                  }`}
-                >
-                  {isUserVote && (
-                    <Check className="absolute right-1.5 top-1.5 h-3 w-3 text-white" />
-                  )}
-                  <span className={`text-[12px] ${isUserVote ? "font-medium text-white" : "text-gray-700"}`}>
-                    {opt.label}
-                  </span>
-                  <span className={`mt-1 text-[11px] font-bold tabular-nums ${isUserVote ? "text-white" : "text-gray-400"}`}>
-                    {pct}%
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+        <div className="relative z-10 mt-3.5 space-y-2">
+          {poll.options.slice(0, 4).map((opt) => {
+            const isUserVote = voted.vote === opt.label;
+            const pct = voted.stats?.[opt.label] ?? 0;
+            return (
+              <div
+                key={opt.label}
+                data-testid={`trending-poll-result-${opt.label}`}
+                className={`relative flex min-h-11 w-full items-center justify-between overflow-hidden rounded-xl border px-3.5 py-2.5 text-left text-[14px] font-medium ${
+                  isUserVote
+                    ? "border-[#5b21b6] bg-gradient-to-r from-[#2e1065] via-[#4c1d95] to-[#6d28d9] text-white"
+                    : "border-gray-200 bg-white text-[#1f1633]"
+                }`}
+              >
+                {!isUserVote && (
+                  <div
+                    className="pointer-events-none absolute inset-y-0 left-0 bg-gray-100/90 transition-all duration-300"
+                    style={{ width: `${pct}%` }}
+                  />
+                )}
+                <span className="relative z-10 flex items-center gap-2">
+                  {isUserVote && <Check size={15} className="shrink-0 text-white" strokeWidth={2.6} />}
+                  <span>{opt.label}</span>
+                </span>
+                <span className={`relative z-10 text-[13px] font-semibold tabular-nums ${isUserVote ? "text-white" : "text-[#5b21b6]"}`}>
+                  {pct}%
+                </span>
+              </div>
+            );
+          })}
           {safeIdx < polls.length - 1 && (
             <button
               type="button"
               onClick={() => setActiveIdx((i) => Math.min(polls.length - 1, i + 1))}
-              className="mt-1 w-full rounded-full bg-gradient-to-r from-blue-600 to-blue-700 py-3 text-sm font-semibold text-white transition hover:brightness-105 active:scale-[0.99]"
+              className="mt-1.5 w-full rounded-full bg-gradient-to-r from-[#5b21b6] to-[#7c3aed] py-2.5 text-sm font-semibold text-white transition hover:brightness-105 active:scale-[0.99]"
               data-testid="trending-poll-next-question"
             >
               Next question
@@ -443,12 +441,12 @@ export function TrendingPollCard({ mode = "trending" }: TrendingPollCardProps) {
             : `Cast your vote · +${poll.pointsReward} pts`}
         </p>
       ) : (
-        <div className="relative z-10 mt-4 flex items-center justify-between">
+        <div className="relative z-10 mt-3.5 flex items-center justify-between">
           {!voted && safeIdx < polls.length - 1 ? (
             <button
               type="button"
               onClick={() => setActiveIdx((i) => Math.min(polls.length - 1, i + 1))}
-              className="ml-1 text-xs font-medium text-blue-500 transition-colors hover:text-blue-600"
+              className="text-xs font-medium text-[#6d28d9] transition-colors hover:text-[#4c1d95]"
             >
               Skip &gt;
             </button>

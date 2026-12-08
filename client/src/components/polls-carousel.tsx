@@ -487,28 +487,44 @@ export function PollsCarousel({ expanded = false, category, mediaFilter, pollInd
   if (visiblePolls.length === 0) return null;
 
   return (
-    <div className="bg-white border border-gray-100 shadow rounded-2xl p-4 overflow-hidden relative">
-      <div className="flex items-center justify-between mb-3">
+    <div className="relative overflow-hidden rounded-[22px] border border-gray-100 bg-white px-4 py-4 shadow sm:px-5">
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 220 180"
+        fill="none"
+        className="pointer-events-none absolute -right-5 -top-4 h-40 w-48 select-none text-[#6d28d9]/[0.065] sm:h-44 sm:w-52"
+      >
+        <circle cx="128" cy="86" r="64" stroke="currentColor" strokeWidth="18" />
+        <path
+          d="M98 88L119 109L160 66"
+          stroke="currentColor"
+          strokeWidth="18"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+
+      <div className="relative z-10 mb-2.5 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-full bg-blue-600 flex items-center justify-center">
-            <Vote className="w-4 h-4 text-white" />
+          <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[#6d28d9]">
+            <Vote className="h-3.5 w-3.5 text-white" />
           </div>
-          <p className="text-sm font-semibold text-gray-900">Cast Your Vote</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6d28d9]">Cast Your Vote</p>
         </div>
 
         {!isSingleSlot && (
           <div className="flex items-center gap-1.5">
-            <span className="text-xs text-gray-400 font-medium">{currentIndex + 1}/{visiblePolls.length}</span>
+            <span className="text-[11px] font-medium tabular-nums text-gray-500">{currentIndex + 1}/{visiblePolls.length}</span>
             {currentIndex < visiblePolls.length - 1 && (
-              <button onClick={scrollToNext} className="w-6 h-6 rounded-full bg-gray-100 flex items-center justify-center hover:bg-gray-200">
-                <ChevronRight className="w-4 h-4 text-gray-600" />
+              <button onClick={scrollToNext} className="flex h-6 w-6 items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200">
+                <ChevronRight className="h-3.5 w-3.5 text-gray-600" />
               </button>
             )}
           </div>
         )}
       </div>
 
-      <div ref={scrollRef} onScroll={handleScroll} style={{ height: !isSingleSlot && containerHeight ? `${containerHeight}px` : undefined }} className="flex gap-3 overflow-x-auto overflow-y-hidden scrollbar-hide snap-x snap-mandatory -mx-1 px-1 transition-[height] duration-300">
+      <div ref={scrollRef} onScroll={handleScroll} style={{ height: !isSingleSlot && containerHeight ? `${containerHeight}px` : undefined }} className="relative z-10 flex gap-3 overflow-x-auto overflow-y-hidden scrollbar-hide snap-x snap-mandatory -mx-1 px-1 transition-[height] duration-300">
         {visiblePolls.map((poll) => {
           const voted = votedPolls[poll.id];
           const selected = selectedOption[poll.id];
@@ -517,95 +533,97 @@ export function PollsCarousel({ expanded = false, category, mediaFilter, pollInd
             <div key={poll.id} ref={(el) => { slideRefs.current[visiblePolls.indexOf(poll)] = el; }} className="flex-shrink-0 w-full snap-center h-auto">
               <div className="flex items-start justify-between mb-1">
                 {category && (
-                  <p className="text-[11px] font-bold text-blue-600 uppercase tracking-wider">{category}</p>
+                  <p className="text-[10px] font-bold text-[#6d28d9] uppercase tracking-wider">{category}</p>
                 )}
                 {voted && (
-                  <Check size={16} className="text-green-500 ml-auto flex-shrink-0" aria-label="Voted" />
+                  <Check size={15} className="text-green-600 ml-auto flex-shrink-0" aria-label="Voted" />
                 )}
               </div>
-              <h3 className="text-gray-900 font-semibold text-[18px] leading-snug mb-3">{poll.title}</h3>
+              <h3 className="text-[#1f1633] font-semibold text-[18px] leading-snug mb-3">{poll.title}</h3>
               
               {!voted ? (
-                <div className="space-y-2.5">
+                <div className="space-y-2">
                   {poll.options.slice(0, 4).map((option, idx) => (
                     <button
                       key={idx}
-                      className={`w-full py-3.5 px-3.5 rounded-2xl border text-[15px] font-medium transition-all flex items-center gap-3 text-left leading-tight ${
+                      className={`flex min-h-11 w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-[14px] font-medium leading-tight transition-colors ${
                         selected === option
-                          ? 'bg-blue-50 border-blue-400 text-blue-900'
-                          : 'bg-white border-gray-200 text-gray-800 hover:bg-gray-50 shadow-sm'
+                          ? 'border-[#6d28d9] bg-white text-[#1f1633]'
+                          : 'border-gray-200 bg-white text-[#1f1633] hover:border-[#6d28d9]'
                       }`}
                       onClick={() => handleSelectAndVote(poll, option)}
                       disabled={voteMutation.isPending}
                     >
-                      <span className={`w-7 h-7 rounded-full flex items-center justify-center text-[12px] font-bold shrink-0 ${selected === option ? 'bg-blue-200 text-blue-700' : 'bg-blue-50 text-blue-600'}`}>
-                        {String.fromCharCode(65 + idx)}
-                      </span>
-                      <span className="flex-1">{option}</span>
-                      <ChevronRight className="w-4 h-4 text-gray-300 shrink-0" />
+                      <span>{option}</span>
                     </button>
                   ))}
                 </div>
               ) : (
                 <div className="space-y-2">
-                  <div className="grid grid-cols-2 gap-2">
-                    {poll.options.slice(0, 4).map((option, idx) => {
-                      const isUserVote = voted.vote === option;
-                      const percentage = voted.stats[option] || 0;
+                  {poll.options.slice(0, 4).map((option, idx) => {
+                    const isUserVote = voted.vote === option;
+                    const percentage = voted.stats[option] || 0;
 
-                      return (
-                        <div
-                          key={idx}
-                          className={`relative min-h-[72px] py-2 px-3 rounded-2xl border flex flex-col items-center justify-center text-center leading-tight ${
-                            isUserVote
-                              ? 'border-blue-500 bg-gradient-to-br from-slate-800 to-blue-900'
-                              : 'border-gray-200/80 bg-gray-50'
-                          }`}
-                        >
-                          {isUserVote && (
-                            <Check className="w-3 h-3 text-white absolute top-1.5 right-1.5" />
-                          )}
-                          <span className={`text-[12px] ${isUserVote ? 'text-white font-medium' : 'text-gray-700'}`}>{option}</span>
-                          <span className={`text-[11px] font-bold mt-1 ${isUserVote ? 'text-white' : 'text-gray-400'}`}>{percentage}%</span>
-                        </div>
-                      );
-                    })}
-                  </div>
+                    return (
+                      <div
+                        key={idx}
+                        className={`relative flex min-h-11 w-full items-center justify-between overflow-hidden rounded-xl border px-3.5 py-2.5 text-left text-[14px] font-medium leading-tight ${
+                          isUserVote
+                            ? 'border-[#5b21b6] bg-gradient-to-r from-[#2e1065] via-[#4c1d95] to-[#6d28d9] text-white'
+                            : 'border-gray-200 bg-white text-[#1f1633]'
+                        }`}
+                      >
+                        {!isUserVote && (
+                          <div
+                            className="pointer-events-none absolute inset-y-0 left-0 bg-gray-100/90 transition-all duration-300"
+                            style={{ width: `${percentage}%` }}
+                          />
+                        )}
+                        <span className="relative z-10 flex items-center gap-2">
+                          {isUserVote && <Check className="h-4 w-4 shrink-0 text-white" strokeWidth={2.5} />}
+                          <span>{option}</span>
+                        </span>
+                        <span className={`relative z-10 text-[13px] font-semibold tabular-nums ${isUserVote ? 'text-white' : 'text-[#5b21b6]'}`}>
+                          {percentage}%
+                        </span>
+                      </div>
+                    );
+                  })}
                   {(voted.stats['Other'] > 0 || voted.vote === 'Other') && (
                     <div
-                      className={`relative py-2.5 px-4 rounded-full border flex justify-between items-center ${
+                      className={`relative flex min-h-11 items-center justify-between overflow-hidden rounded-xl border px-3.5 py-2.5 text-[14px] font-medium ${
                         voted.vote === 'Other'
-                          ? 'border-blue-500 bg-gradient-to-r from-slate-800 to-blue-900'
-                          : 'border-gray-200 bg-gray-50'
+                          ? 'border-[#5b21b6] bg-gradient-to-r from-[#2e1065] via-[#4c1d95] to-[#6d28d9] text-white'
+                          : 'border-gray-200 bg-white text-[#1f1633]'
                       }`}
                     >
                       <div className="flex items-center gap-2">
-                        {voted.vote === 'Other' && <Check className="w-4 h-4 text-white" />}
-                        <span className={`text-sm ${voted.vote === 'Other' ? 'text-white font-medium' : 'text-gray-700'}`}>Other</span>
+                        {voted.vote === 'Other' && <Check className="h-4 w-4 text-white" />}
+                        <span>Other</span>
                       </div>
-                      <span className={`text-sm font-bold ${voted.vote === 'Other' ? 'text-white' : 'text-gray-400'}`}>{voted.stats['Other'] || 0}%</span>
+                      <span className={`text-[13px] font-semibold tabular-nums ${voted.vote === 'Other' ? 'text-white' : 'text-[#5b21b6]'}`}>{voted.stats['Other'] || 0}%</span>
                     </div>
                   )}
-                  {currentIndex < filteredData.length - 1 && (
+                  {!isSingleSlot && currentIndex < filteredData.length - 1 && (
                     <button
                       onClick={scrollToNext}
-                      className="w-full mt-1 py-3 rounded-full bg-gradient-to-r from-blue-600 to-blue-700 text-white text-sm font-semibold"
+                      className="mt-1.5 w-full rounded-full bg-gradient-to-r from-[#5b21b6] to-[#7c3aed] py-2.5 text-sm font-semibold text-white transition hover:brightness-105 active:scale-[0.99]"
                     >
                       Next question
                     </button>
                   )}
                 </div>
               )}
-              <div className="flex items-center justify-between mt-4">
-                {!voted ? (
+              <div className="mt-3.5 flex items-center justify-between">
+                {!voted && !isSingleSlot ? (
                   <button
                     onClick={scrollToNext}
-                    className="text-xs text-blue-500 hover:text-blue-600 transition-colors font-medium ml-2"
+                    className="text-xs font-medium text-[#6d28d9] transition-colors hover:text-[#4c1d95]"
                   >
                     Skip &gt;
                   </button>
                 ) : <div />}
-                <div className="inline-flex items-center px-2 py-0.5 rounded-full bg-green-50 text-green-600 text-[10px] font-bold">
+                <div className="inline-flex items-center rounded-full bg-green-50 px-2.5 py-0.5 text-[11px] font-bold text-green-600">
                   +{poll.pointsReward} pts
                 </div>
               </div>
