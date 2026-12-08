@@ -2786,16 +2786,26 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
       if (!mt || !src || !eid) return undefined;
       const seenPeople = new Map<string, { name: string; avatar?: string }>();
       const primaryId = post.user?.id ? String(post.user.id) : "";
+      const viewerId = session?.user?.id ? String(session.user.id) : "";
       const collectPeople = (items: FeedConversationEntry[]) => {
         for (const entry of items) {
           const uid = entry.userId ? String(entry.userId) : "";
-          if (uid && uid !== primaryId && !seenPeople.has(uid)) {
+          const isViewerOnlyStar = uid === viewerId && !entry.content?.trim();
+          if (uid && uid !== primaryId && !isViewerOnlyStar && !seenPeople.has(uid)) {
             seenPeople.set(uid, { name: entry.name, avatar: entry.avatar });
           }
           if (entry.children?.length) collectPeople(entry.children);
         }
       };
       collectPeople(discussionEntries);
+      if (Array.isArray(stackPosts)) {
+        for (const other of stackPosts) {
+          const uid = other?.user?.id ? String(other.user.id) : "";
+          if (!uid || uid === primaryId || uid === viewerId || seenPeople.has(uid)) continue;
+          const otherName = formatFeedName(other?.user?.displayName, other?.user?.username);
+          seenPeople.set(uid, { name: otherName, avatar: other?.user?.avatar });
+        }
+      }
       if (seenPeople.size === 0) return undefined;
       return {
         title: post.mediaTitle,
