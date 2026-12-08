@@ -3036,14 +3036,14 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
 
           {/* Primary review actions stay above the discussion they open. */}
           <div data-testid="rating-card-actions" className="flex flex-wrap items-center justify-start gap-0 px-4 pb-1 pt-1" onClick={(e) => e.stopPropagation()}>
-            {/* Compact icon-only actions; counts sit just beside their thumbs. */}
+            {/* Compact icon-only actions; counts sit just beside their icons. */}
             <div className="flex min-w-11 items-center min-[360px]:min-w-[52px]">
               <button
                 onClick={(e) => { e.stopPropagation(); handleReaction('up'); }}
                 className="flex h-11 min-w-9 items-center justify-center active:scale-95 transition-transform min-[360px]:min-w-11"
                 aria-label="Like"
               >
-                <ThumbsUp size={18} className={isLiked && !localReaction ? 'text-gray-900 fill-gray-900' : 'text-[#89909D]'} strokeWidth={1.75} />
+                <Heart size={18} className={isLiked && !localReaction ? 'text-rose-500 fill-rose-500' : 'text-[#89909D]'} strokeWidth={1.75} />
               </button>
               {(post.likes || 0) > 0 && (
                 <button
@@ -3052,29 +3052,6 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
                   aria-label="See who liked this"
                 >
                   <span className={whoReactedOpen ? 'text-purple-600 underline underline-offset-2' : 'text-[#89909D]'}>{post.likes}</span>
-                </button>
-              )}
-            </div>
-            <div className="flex min-w-11 items-center min-[360px]:min-w-[52px]">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  const wasCountered = localReaction === 'down';
-                  handleReaction('down');
-                  setShowCounterPrompt(!wasCountered);
-                }}
-                className="flex h-11 min-w-9 items-center justify-center active:scale-95 transition-transform min-[360px]:min-w-11"
-                aria-label="Dislike"
-              >
-                <ThumbsDown size={18} className={`translate-y-[1px] ${localReaction === 'down' ? 'text-gray-900 fill-gray-900' : 'text-[#89909D]'}`} strokeWidth={1.75} />
-              </button>
-              {dislikeCount > 0 && (
-                <button
-                  onClick={(e) => { e.stopPropagation(); setWhoReactedOpen(v => !v); }}
-                  className="-ml-2 min-w-4 min-h-11 flex items-center justify-start text-[15px] font-normal"
-                  aria-label="See who disliked this"
-                >
-                  <span className={whoReactedOpen ? 'text-purple-600 underline underline-offset-2' : 'text-[#89909D]'}>{dislikeCount}</span>
                 </button>
               )}
             </div>

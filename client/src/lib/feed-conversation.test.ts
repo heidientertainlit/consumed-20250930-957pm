@@ -116,7 +116,7 @@ test("viewer rating joins their existing comment instead of creating a separate 
   const html = render(entries, true);
   assert.match(html, /4.5 out of 5 stars/);
   assert.match(html, /Obsessssssed\. Love love love/);
-  assert.match(html, /Remove thumbs up on your comment/);
+  assert.match(html, /Remove like on your comment/);
   assert.match(html, /Agreed/);
   assert.match(html, /aria-label="Options for your comment"/);
 });
@@ -180,7 +180,7 @@ test("identical review/comment merges once with real comment reactions, and rema
   assert.equal(entries[0].id, "comment:1");
   assert.equal(entries[0].rating, 5);
   assert.equal(entries[0].isLiked, true);
-  assert.match(render(entries), /Remove thumbs up on your comment/);
+  assert.match(render(entries), /Remove like on your comment/);
 });
 
 test("unrelated comments from the same reviewer are not swallowed by their rating", () => {
@@ -220,7 +220,8 @@ test("a marked primary discussion blurs unflagged comments and every nested repl
   assert.match(hidden, /Alex T\./);
   assert.match(hidden, /aria-label="Options for your comment"/);
   assert.match(hidden, /aria-label="Reply to your comment"/);
-  assert.match(hidden, /thumbs down/);
+  assert.match(hidden, /lucide-heart/);
+  assert.doesNotMatch(hidden, /lucide-thumbs-down/);
   assert.doesNotMatch(render(entries, true, true, false), /aria-label="Show Spoiler"/);
 });
 
@@ -327,35 +328,32 @@ test("text-only review companions remain accessible without fabricating a summar
   assert.match(render(entries), /My distinct review text/);
 });
 
-test("comments without ratings show their avatar, short name, content and real thumb votes", () => {
+test("comments without ratings show their avatar, short name, content and real heart likes", () => {
   const entries = buildFeedConversation({ ratings: [], comments: [comment(1, "friend")] });
   const html = render(entries);
   assert.match(html, /Alex T\./);
   assert.match(html, /A real comment/);
-  assert.match(html, /Remove thumbs up on Alex T\.&#x27;s comment/);
-  assert.match(html, /thumbs down on Alex T\.&#x27;s comment/);
+  assert.match(html, /Remove like on Alex T\.&#x27;s comment/);
   assert.equal(entries[0].upVoteCount, 2);
-  assert.equal(entries[0].downVoteCount, 1);
-  assert.doesNotMatch(html, /lucide-heart/);
+  assert.match(html, /lucide-heart/);
+  assert.doesNotMatch(html, /lucide-thumbs-up|lucide-thumbs-down/);
   assert.match(html, /aria-pressed="true"/);
-  assert.match(html, /fill-\[#e5e7eb\]/);
-  assert.doesNotMatch(html, /fill-\[#ede2fc\]/);
+  assert.match(html, /fill-rose-500/);
   assert.doesNotMatch(html, /out of 5 stars/);
 });
 
-test("comment controls use text Reply and show only positive thumb counts", () => {
+test("comment controls use text Reply and show only positive heart counts", () => {
   const base: FeedConversationEntry = {
     id: "comment:1", userId: "friend", name: "Alex T.", content: "A real comment",
     kind: "comment", likes: 0, isLiked: false,
   };
   for (const [up, down] of [[undefined, undefined], [0, 0], [2, 0], [0, 3], [2, 3]]) {
     const html = render([{ ...base, upVoteCount: up, downVoteCount: down }]);
-    assert.match(html, /lucide-thumbs-up/);
-    assert.match(html, /lucide-thumbs-down/);
+    assert.match(html, /lucide-heart/);
+    assert.doesNotMatch(html, /lucide-thumbs-up|lucide-thumbs-down/);
     assert.match(html, />Reply<\/button>/);
     assert.doesNotMatch(html, /lucide-corner-up-left|<span>0<\/span>/);
     if (up && up > 0) assert.match(html, new RegExp(`<span>${up}</span>`));
-    if (down && down > 0) assert.match(html, new RegExp(`<span>${down}</span>`));
   }
   const nested = render([{ ...base, children: [{ ...base, id: "comment:2", upVoteCount: 0, downVoteCount: 0 }] }], true);
   assert.equal((nested.match(/>Reply<\/button>/g) || []).length, 2);

@@ -5,7 +5,7 @@ import { StarRater } from "@/components/star-rater";
 import { StarRatingControl } from "@/components/star-rating-control";
 import { RatingStar, RatingStars } from "@/components/rating-stars";
 import { formatRating } from "@/lib/rating";
-import { ArrowLeft, ArrowUp, ArrowDown, Share, Star, Bookmark, Calendar, Clock, ExternalLink, Plus, Trash2, ChevronDown, List, Target, MessageCircle, Send, Film, Tv, BookOpen, Music, Mic, Clapperboard, Youtube, Gamepad2, Loader2, TrendingUp, ListPlus, Flame, Lightbulb, Users, Dna, ThumbsUp, ThumbsDown, Check } from "lucide-react";
+import { ArrowLeft, ArrowUp, ArrowDown, Share, Star, Bookmark, Calendar, Clock, ExternalLink, Plus, Trash2, ChevronDown, List, Target, MessageCircle, Send, Film, Tv, BookOpen, Music, Mic, Clapperboard, Youtube, Gamepad2, Loader2, TrendingUp, ListPlus, Flame, Lightbulb, Users, Dna, Heart, ThumbsUp, ThumbsDown, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ProgressSheetContent, ProgressSheetBody, ProgressSheetActions } from "@/components/progress-sheet-layout";
@@ -1693,22 +1693,14 @@ export default function MediaDetail() {
           <div className="mt-2.5 flex items-center gap-4 text-[#89909D]">
             <button
               onClick={() => handleAgree(post.id)}
-              className="inline-flex items-center gap-1.5 py-1 text-[13px] active:scale-95 transition-transform hover:text-gray-600"
+              className="inline-flex items-center gap-1.5 py-1 text-[13px] active:scale-95 transition-transform hover:text-rose-500"
               aria-label="Like"
               data-testid={`take-agree-${post.id}`}
             >
-              <ThumbsUp size={16} className={isLiked ? 'fill-[#e5e7eb] text-gray-700' : 'text-[#89909D]'} strokeWidth={1.75} />
+              <Heart size={16} className={isLiked ? 'fill-rose-500 text-rose-500' : 'text-[#89909D]'} strokeWidth={1.75} />
               {(Number(post.likes_count) || 0) > 0 && (
                 <span className="font-medium tabular-nums">{Number(post.likes_count)}</span>
               )}
-            </button>
-            <button
-              onClick={() => handleDisagree(post.id)}
-              className="inline-flex items-center py-1 text-[13px] active:scale-95 transition-transform hover:text-gray-600"
-              aria-label="Dislike"
-              data-testid={`take-disagree-${post.id}`}
-            >
-              <ThumbsDown size={16} className={isDisagreed ? 'fill-[#e5e7eb] text-gray-700' : 'text-[#89909D]'} strokeWidth={1.75} />
             </button>
             <button
               onClick={toggleExpand}

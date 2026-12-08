@@ -1,5 +1,5 @@
 import React, { useId, useMemo, useState } from "react";
-import { ChevronRight, Flag, MoreHorizontal, Star, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
+import { ChevronRight, Flag, Heart, MoreHorizontal, Star, Trash2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { FeedSpoilerText } from "./feed-spoiler-text";
 import { FeedSpoilerDiscussion } from "./feed-spoiler-discussion";
@@ -176,28 +176,26 @@ function EntryRow({
             />
           )}
           {hasReactionTarget && (
-          <div className="mt-1 flex flex-wrap items-center gap-2" aria-label="Comment actions">
-            {(["up", "down"] as const).map(direction => {
-              const selected = entry.currentUserVote === direction;
-              const Icon = direction === "up" ? ThumbsUp : ThumbsDown;
-              const count = (direction === "up" ? entry.upVoteCount : entry.downVoteCount) ?? 0;
+          <div className="mt-1 flex flex-wrap items-center gap-3" aria-label="Comment actions">
+            {(() => {
+              const selected = entry.currentUserVote === "up";
+              const count = entry.upVoteCount ?? 0;
               return (
                 <button
-                  key={direction}
                   type="button"
                   disabled={!canVote}
-                  onClick={() => onVote(entry, direction)}
-                  aria-label={`${selected ? "Remove " : ""}${direction === "up" ? "thumbs up" : "thumbs down"} ${isOwn ? "on your" : "on " + entry.name + "'s"} ${contentLabel}`}
+                  onClick={() => onVote(entry, "up")}
+                  aria-label={`${selected ? "Remove like" : "Like"} ${isOwn ? "on your" : "on " + entry.name + "'s"} ${contentLabel}`}
                   aria-pressed={selected}
-                  className={`inline-flex min-h-8 min-w-10 items-center justify-start gap-1 rounded-full text-[12px] tabular-nums text-[#89909D] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a979d2] ${
-                    canVote ? "hover:text-gray-600" : "cursor-not-allowed opacity-70"
+                  className={`inline-flex min-h-8 min-w-8 items-center justify-start gap-1 rounded-full text-[12px] tabular-nums text-[#89909D] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a979d2] ${
+                    canVote ? "hover:text-rose-500" : "cursor-not-allowed opacity-70"
                   }`}
                 >
-                  <Icon size={17} strokeWidth={1.75} className={selected ? "fill-[#e5e7eb]" : ""} />
+                  <Heart size={16} strokeWidth={1.75} className={selected ? "fill-rose-500 text-rose-500" : ""} />
                   {count > 0 && <span>{count}</span>}
                 </button>
               );
-            })}
+            })()}
             <button
               type="button"
               onClick={() => onReply(entry)}

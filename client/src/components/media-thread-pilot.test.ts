@@ -190,7 +190,8 @@ test("universal conversation pilot renders unified Chatter-aligned take layout o
   assert.match(universalHtml, /Alex M\./);
   assert.match(universalHtml, /Rated 4\.5 out of 5/);
   assert.match(universalHtml, /take-agree-post-one/);
-  assert.match(universalHtml, /take-disagree-post-one/);
+  assert.match(universalHtml, /lucide-heart/);
+  assert.doesNotMatch(universalHtml, /take-disagree-post-one/);
   assert.match(universalHtml, /take-reply-post-one/);
   assert.match(universalHtml, /take-share-post-one/);
   assert.match(universalHtml, /take-previews-post-one/);
