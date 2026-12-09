@@ -219,6 +219,141 @@ serve(async (req) => {
       });
     }
 
+    if (action === "profile_preview") {
+      const targetId = String(body?.target_user_id || "");
+      if (!UUID_RE.test(targetId)) return json({ allowed: false }, 200);
+      if (blockedIds.has(targetId)) return json({ allowed: false }, 200);
+
+      const [userRes, dnaRes, listsRes, pointsRes, followRes] = await Promise.all([
+        db
+          .from("users")
+          .select("id,user_name,display_name,first_name,last_name,avatar,people_discoverable,is_featured_tastemaker,tastemaker_tagline,computed_favorite_genres,computed_favorite_media_types,is_persona")
+          .eq("id", targetId)
+          .maybeSingle(),
+        db
+          .from("dna_profiles")
+          .select("favorite_genres,favorite_media_types,is_private,label,core_archetype")
+          .eq("user_id", targetId)
+          .maybeSingle(),
+        db
+          .from("lists")
+          .select("id,is_private,visibility")
+          .eq("user_id", targetId),
+        db
+          .from("user_points")
+          .select("all_time")
+          .eq("user_id", targetId)
+          .maybeSingle(),
+        myId && myId !== targetId
+          ? db
+              .from("tastemaker_follows")
+              .select("tastemaker_id")
+              .eq("follower_id", myId)
+              .eq("tastemaker_id", targetId)
+              .maybeSingle()
+          : Promise.resolve({ data: null }),
+      ]);
+
+      const targetUser = userRes.data;
+      if (!targetUser || targetUser.is_persona) return json({ allowed: false }, 200);
+
+      const isHeidiTop = String(targetUser.user_name || "").trim().toLowerCase() === "heidiisconsumed";
+      const isEligible = Boolean(
+        targetUser.people_discoverable || targetUser.is_featured_tastemaker || isHeidiTop,
+      );
+      if (!isEligible) return json({ allowed: false }, 200);
+
+      // Respect explicit DNA privacy unless account is an official featured partner
+      if (dnaRes.data?.is_private === true && !targetUser.is_featured_tastemaker) {
+        return json({ allowed: false }, 200);
+      }
+
+      const privateListIds = new Set<string>();
+      for (const l of listsRes.data || []) {
+        if (l.is_private === true || String(l.visibility || "").toLowerCase() === "private") {
+          privateListIds.add(String(l.id));
+        }
+      }
+
+      // Fetch recent list_items and public count (excluding private lists)
+      const { data: rawItems } = await db
+        .from("list_items")
+        .select("id,list_id,title,creator,image_url,media_type,external_id,external_source,created_at")
+        .eq("user_id", targetId)
+        .order("created_at", { ascending: false })
+        .limit(400);
+
+      const publicItems = (rawItems || []).filter(
+        (item: any) => !item.list_id || !privateListIds.has(String(item.list_id)),
+      );
+
+      const seenTitles = new Set<string>();
+      const recentItems: Array<{
+        id: string;
+        title: string;
+        media_type: string;
+        image_url: string | null;
+        external_id: string | null;
+        external_source: string | null;
+        creator: string;
+      }> = [];
+
+      for (const item of publicItems) {
+        const title = String(item.title || "").trim();
+        if (!title) continue;
+        const key = `${String(item.media_type || "").toLowerCase()}:${title.toLowerCase()}`;
+        if (seenTitles.has(key)) continue;
+        seenTitles.add(key);
+        recentItems.push({
+          id: String(item.id),
+          title,
+          media_type: String(item.media_type || "movie").toLowerCase(),
+          image_url: item.image_url || null,
+          external_id: item.external_id || null,
+          external_source: item.external_source || null,
+          creator: String(item.creator || ""),
+        });
+        if (recentItems.length >= 8) break;
+      }
+
+      const rawGenres: string[] = [
+        ...(Array.isArray(dnaRes.data?.favorite_genres) ? dnaRes.data.favorite_genres : []),
+        ...(Array.isArray(targetUser.computed_favorite_genres) ? targetUser.computed_favorite_genres : []),
+      ]
+        .map((g: any) => String(g || "").trim())
+        .filter(Boolean);
+      const favoriteGenres = [...new Set(rawGenres)].slice(0, 6);
+
+      const rawTypes: string[] = [
+        ...(Array.isArray(targetUser.computed_favorite_media_types) ? targetUser.computed_favorite_media_types : []),
+        ...(Array.isArray(dnaRes.data?.favorite_media_types) ? dnaRes.data.favorite_media_types : []),
+      ]
+        .map((t: any) => MEDIA_LABEL[String(t || "").toLowerCase()] || "")
+        .filter(Boolean);
+      const favoriteMediaTypes = [...new Set(rawTypes)].slice(0, 4);
+
+      return json({
+        allowed: true,
+        preview: {
+          id: targetUser.id,
+          user_name: targetUser.user_name,
+          display_name: targetUser.is_featured_tastemaker && targetUser.display_name
+            ? String(targetUser.display_name).trim()
+            : formatDisplayName(targetUser),
+          avatar: targetUser.avatar || null,
+          tagline: buildTagline(targetUser),
+          archetype_label: dnaRes.data?.label || dnaRes.data?.core_archetype || null,
+          is_featured: !!targetUser.is_featured_tastemaker,
+          is_following: Boolean(followRes.data),
+          items_tracked: publicItems.length,
+          total_points: Number(pointsRes.data?.all_time || 0),
+          favorite_genres: favoriteGenres,
+          favorite_media_types: favoriteMediaTypes,
+          recent_items: recentItems,
+        },
+      });
+    }
+
     if (action !== "load") {
       return json({ error: "Unsupported action" }, 400);
     }

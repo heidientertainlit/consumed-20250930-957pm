@@ -6,6 +6,7 @@ import { useLocation, useRoute, Link } from "wouter";
 import Navigation from "@/components/navigation";
 import { DnaCompletionPrompt } from "@/components/dna-completion-prompt";
 import { ProfileTopFive } from "@/components/profile-top-five";
+import { ProfileTastePreview } from "@/components/profile-taste-preview";
 import ConsumptionTracker from "@/components/consumption-tracker";
 import ListShareModal from "@/components/list-share-modal";
 import FriendsManager from "@/components/friends-manager";
@@ -3303,6 +3304,7 @@ export default function UserProfile() {
               )}
             </div>
           </section>
+          {viewingUserId && <ProfileTastePreview targetUserId={viewingUserId} />}
         </main>
         {viewingUserId && userProfileData?.id === viewingUserId && (
           <BlockUserSheet
