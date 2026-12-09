@@ -10,7 +10,6 @@ import { CreatorSearch } from "@/components/creator-search";
 import FriendsManager from "@/components/friends-manager";
 import { BlockedPeopleList } from "@/components/blocked-people-list";
 import { PersonFriendAction } from "@/components/person-friend-action";
-import { IdentityFace } from "@/components/feed-identity-hero";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
@@ -439,35 +438,23 @@ export default function PeoplePage({ initialTribeId }: { initialTribeId?: string
     { id: "tribes", label: "Tribes", Icon: TribesOverlapIcon },
     { id: "creators", label: "Tastemakers", Icon: Crown },
   ];
-  return <div className="min-h-[100dvh] bg-[#fbf8f5] pb-24 text-[#271d3a]">
-    <Navigation roomyTopBar />
-    <header className="relative -mt-px bg-[linear-gradient(to_right,#0a0a0f,#12121f,#2d1f4e)] px-4 pb-6 pt-5 text-white shadow-[0_10px_28px_rgba(41,16,71,.18)] sm:px-6 sm:pb-8 sm:pt-6">
-      <div className="mx-auto max-w-5xl">
-        <div
-          className="relative overflow-hidden rounded-3xl border border-white/10 px-6 py-6 shadow-[0_10px_40px_rgba(22,10,38,.24)] sm:px-8 sm:py-8"
-          style={{ background: "linear-gradient(155deg, #302452 0%, #1c1630 100%)" }}
+  return <div className="min-h-[100dvh] bg-[#fbf8f5] pb-28 text-[#201c29]">
+    <Navigation />
+    <header
+      className="px-4 pt-5 pb-5 text-white"
+      style={{ background: "linear-gradient(to right, #0a0a0f 0%, #12121f 50%, #2d1f4e 100%)" }}
+    >
+      <div className="mx-auto max-w-3xl text-center">
+        <h1
+          className="text-[28px] leading-[1.12] tracking-[-.02em] text-white"
+          style={{ fontFamily: "Poppins, sans-serif", fontWeight: 600 }}
         >
-          <div className="pointer-events-none absolute right-7 top-5 opacity-80 sm:right-10 sm:top-7">
-            <IdentityFace
-              size={80}
-              content={<Users size={26} strokeWidth={1.35} className="text-violet-300" />}
-            />
-          </div>
-          <div className="relative max-w-[72%] sm:max-w-xl">
-            <p className="text-[10px] font-bold uppercase tracking-[.2em] text-violet-300">Find your people</p>
-            <h1
-              className="mt-2 text-[28px] leading-[1.12] tracking-[-.02em] text-white"
-              style={{ fontFamily: "Poppins, sans-serif", fontWeight: 600 }}
-            >
-              Entertainment<br /><span className="whitespace-nowrap">is better, together.</span>
-            </h1>
-            <p className="mt-3 max-w-sm text-sm leading-5 text-white/65">Connect with friends, discover your tribes, and find tastemakers who love what you love.</p>
-          </div>
-        </div>
+          People
+        </h1>
       </div>
     </header>
-    <div className="bg-[#fbf8f5] px-4 pt-4 sm:px-6">
-      <nav className="mx-auto grid w-full max-w-5xl grid-cols-3 rounded-full bg-[#f0eff2] p-[3px]" role="tablist" aria-label="People sections">
+    <div className="bg-[#fbf8f5] px-4 pt-4">
+      <nav className="mx-auto grid w-full max-w-3xl grid-cols-3 rounded-full bg-[#f0eff2] p-[3px]" role="tablist" aria-label="People sections">
         {tabs.map(({ id, label, Icon }) => <button
           key={id}
           onClick={() => setTab(id)}
@@ -484,7 +471,7 @@ export default function PeoplePage({ initialTribeId }: { initialTribeId?: string
         </button>)}
       </nav>
     </div>
-    <main className="mx-auto max-w-5xl px-4 sm:px-6">
+    <main className="mx-auto max-w-3xl px-4">
 
        {tab === "friends" && <Friends query={affinityQuery} more={moreMatches} onSelectPerson={openPerson} onInvite={copyInvite} userId={user?.id} searchQuery={peopleSearchQuery} onSearchQueryChange={setPeopleSearchQuery} />}
       {tab === "tribes" && <Tribes query={tribesQuery} selected={selectedTribe} onSelect={setTribe} membership={membership} relatedPeople={relatedPeople} />}
@@ -597,45 +584,52 @@ function FriendsContent({ query, more, onSelectPerson, onInvite, userId, searchQ
     .filter((band) => band.id !== "wildcards")
     .flatMap((band) => band.people)
     .filter((person) => !featuredIds.has(person.id));
-  return <section className="mt-7">
-    <FriendsHeader />
-    {userId && <div className="mb-10"><FriendsManager userId={userId} matchScores={friendMatchScores} featuredFriend={closestFriend} {...managerSearchProps} /></div>}
-    <div className="mb-9 border-t border-[#e2dbe5] pt-7">
-      <h2 className="mb-2 font-serif text-[24px] font-medium leading-[1.05] tracking-[-.035em] text-[#30203f]">Find New Friends</h2>
-      <div className="mb-3"><p className="text-[10px] font-medium uppercase tracking-[.18em] text-[#817786]">People you might click with</p></div>
-       {featured.length > 0 ? <div className="grid gap-3 lg:grid-cols-2">{featured.map(({ person }) => <FeaturedMatch key={person.id} person={person} onSelect={onSelectPerson} />)}</div> : <div className="rounded-xl border border-dashed border-[#d6ceda] px-5 py-7 text-sm text-[#746b7b]"><p className="font-bold text-[#3b2c47]">No new taste matches yet.</p><p className="mt-1 leading-5">We’ll add compatible people here as more members build their Entertainment DNA.</p></div>}
+  return <section className="mt-5 space-y-5">
+    <div className="rounded-[24px] bg-white px-5 py-5 shadow-[0_2px_6px_rgba(26,18,43,0.05)] sm:px-7 sm:py-6">
+      <FriendsHeader />
+      {userId && <FriendsManager userId={userId} matchScores={friendMatchScores} featuredFriend={closestFriend} {...managerSearchProps} />}
     </div>
-     {remaining.length > 0 && <div><div className="mb-3 flex items-end justify-between"><div><h3 className="text-[10px] font-medium uppercase tracking-[.18em] text-[#817786]">More people to explore</h3><p className="mt-0.5 text-xs text-[#7d7382]">Every overlap is a place to start.</p></div></div><div className="divide-y divide-[#dfd8e1] border-y border-[#dfd8e1] py-2">{remaining.map((person) => <MatchRow key={person.id} person={person} onSelect={onSelectPerson} />)}</div></div>}
-    {data.has_more && <button disabled={more.isPending} onClick={() => more.mutate()} className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-[#503574] disabled:opacity-50">Compare more people <ChevronRight size={16} /></button>}
+    <div className="rounded-[24px] bg-white px-5 py-5 shadow-[0_2px_6px_rgba(26,18,43,0.05)] sm:px-7 sm:py-6">
+      <h2
+        className="text-[22px] font-semibold leading-[1.12] tracking-[-0.045em] text-[#201c29] sm:text-[26px]"
+        style={{ fontFamily: "Poppins, sans-serif" }}
+      >
+        Find New Friends
+      </h2>
+      <p className="mt-1 mb-4 text-xs font-medium text-[#7c5ca8]">People you might click with</p>
+       {featured.length > 0 ? <div className="grid gap-3 lg:grid-cols-2">{featured.map(({ person }) => <FeaturedMatch key={person.id} person={person} onSelect={onSelectPerson} />)}</div> : <div className="rounded-[20px] border border-[#ebe5f2] bg-[#fcfafd] px-5 py-6 text-sm text-[#6f687a]"><p className="font-semibold text-[#201c29]">No new taste matches yet.</p><p className="mt-1 leading-5">We’ll add compatible people here as more members build their Entertainment DNA.</p></div>}
+    </div>
+     {remaining.length > 0 && <div className="rounded-[24px] bg-white px-5 py-5 shadow-[0_2px_6px_rgba(26,18,43,0.05)] sm:px-7 sm:py-6"><div className="mb-3 flex items-end justify-between"><div><h3 className="text-[20px] font-semibold leading-[1.12] tracking-[-0.035em] text-[#201c29]" style={{ fontFamily: "Poppins, sans-serif" }}>More people to explore</h3><p className="mt-0.5 text-xs text-[#7b7180]">Every overlap is a place to start.</p></div></div><div className="divide-y divide-[#f0edf3]">{remaining.map((person) => <MatchRow key={person.id} person={person} onSelect={onSelectPerson} />)}</div></div>}
+    {data.has_more && <button disabled={more.isPending} onClick={() => more.mutate()} className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#7040dc] hover:text-[#5b30bd] disabled:opacity-50">Compare more people <ChevronRight size={15} /></button>}
   </section>;
 }
 
 function FriendsHeader() {
-  return <div className="mb-5"><p className="text-[10px] font-medium uppercase tracking-[.18em] text-[#817786]">Friends & Matches</p><h2 className="mt-2 font-serif text-[24px] font-medium leading-[1.05] tracking-[-.035em] text-[#30203f]">Your circle.</h2><p className="mt-1 text-sm leading-5 text-[#746b78]">Friends you know. People you might want to.</p></div>;
+  return <div className="mb-4"><p className="text-[11px] font-semibold uppercase tracking-[.12em] text-[#7c5ca8]">Friends & Matches</p><h2 className="mt-1 text-[22px] font-semibold leading-[1.12] tracking-[-0.045em] text-[#201c29] sm:text-[26px]" style={{ fontFamily: "Poppins, sans-serif" }}>Your circle.</h2><p className="mt-1 text-sm leading-5 text-[#6f687a]">Friends you know. People you might want to.</p></div>;
 }
 
 function FeaturedMatch({ person, onSelect }: { person: Person; onSelect: (person: Person) => void }) {
   const shared = (person.shared_titles || []).map((item) => typeof item === "string" ? { title: item } : { ...item, title: item.title || item.name }).filter((item): item is { title: string; image_url?: string | null; media_type?: string } => Boolean(item.title));
   const posters = shared.filter((item) => Boolean(item.image_url)).slice(0, 3);
   const totalShared = (person.shared_titles?.length || 0) + (person.shared_genres?.length || 0) + (person.shared_creators?.length || 0);
-  return <div className="overflow-hidden rounded-[22px] border border-[#e1dadd] bg-[#fffdfb] shadow-[0_6px_18px_rgba(65,49,55,.055)]">
-    <button type="button" onClick={() => onSelect(person)} className="group relative block w-full p-4 text-left transition duration-300 hover:bg-[#fcfafc] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#624183] focus-visible:ring-inset">
-    <div className="relative flex items-start gap-3"><Avatar person={person} /><div className="flex h-10 min-w-0 flex-1 flex-col justify-center"><p className="truncate text-[15px] font-bold leading-none text-[#2c2038]">{nameFor(person)}</p><span className="mt-1.5 w-fit rounded-full bg-[#eee6f3] px-2 py-0.5 text-[8px] font-bold uppercase tracking-[.09em] text-[#69477f]">New match</span></div><div className="text-right"><p className="font-serif text-3xl leading-none tracking-[-.06em] text-[#4f2d73]">{Math.round(person.match_score || 0)}%</p></div></div>
-    <div className="relative mt-3.5"><p className="mb-2 text-[11px] font-bold uppercase tracking-[.12em] text-[#67447c]">You both love</p>{posters.length ? <div className="flex gap-2">{posters.map((item, tileIndex) => <SharedTitleTile key={`${item.title}-${tileIndex}`} item={item} />)}{totalShared > posters.length && <div className="flex aspect-[4/5] w-[64px] shrink-0 flex-col items-center justify-center rounded-xl bg-[#e7dfee] text-[#583875]"><span className="text-lg font-bold">+{totalShared - posters.length}</span><span className="text-[9px] font-semibold">more</span></div>}</div> : <p className="line-clamp-2 text-xs leading-5 text-[#756b79]">{shared.slice(0, 3).map((item) => item.title).join(" · ") || "Your taste profiles were compared across media."}</p>}</div>
-    <div className="relative mt-4 flex items-center justify-between border-t border-[#dcd2df] pt-3 text-xs font-semibold text-[#614276]"><span>{totalShared ? `${totalShared} thing${totalShared === 1 ? "" : "s"} in common` : "Taste profile compared"}</span><ChevronRight size={16} className="transition-transform duration-200 group-hover:translate-x-0.5" /></div>
+  return <div className="overflow-hidden rounded-[20px] border border-[#ebe5f2] bg-[#fcfafd] transition-colors hover:border-[#d5c6ea] hover:bg-white">
+    <button type="button" onClick={() => onSelect(person)} className="group relative block w-full p-4 text-left transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7040dc] focus-visible:ring-inset">
+    <div className="relative flex items-start gap-3"><Avatar person={person} /><div className="flex h-10 min-w-0 flex-1 flex-col justify-center"><p className="truncate text-[15px] font-semibold leading-none text-[#201c29]">{nameFor(person)}</p><span className="mt-1.5 w-fit rounded-full bg-[#efe7fa] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[.06em] text-[#6639c8]">New match</span></div><div className="text-right"><p className="text-2xl font-semibold leading-none tracking-[-0.04em] text-[#7040dc]" style={{ fontFamily: "Poppins, sans-serif" }}>{Math.round(person.match_score || 0)}%</p></div></div>
+    <div className="relative mt-3.5"><p className="mb-2 text-[11px] font-semibold uppercase tracking-[.08em] text-[#7c5ca8]">You both love</p>{posters.length ? <div className="flex gap-2">{posters.map((item, tileIndex) => <SharedTitleTile key={`${item.title}-${tileIndex}`} item={item} />)}{totalShared > posters.length && <div className="flex aspect-[4/5] w-[64px] shrink-0 flex-col items-center justify-center rounded-xl bg-[#efe7fa] text-[#6639c8]"><span className="text-base font-semibold">+{totalShared - posters.length}</span><span className="text-[9px] font-medium">more</span></div>}</div> : <p className="line-clamp-2 text-xs leading-5 text-[#6f687a]">{shared.slice(0, 3).map((item) => item.title).join(" · ") || "Your taste profiles were compared across media."}</p>}</div>
+    <div className="relative mt-4 flex items-center justify-between border-t border-[#f0edf3] pt-3 text-xs font-semibold text-[#7040dc]"><span>{totalShared ? `${totalShared} thing${totalShared === 1 ? "" : "s"} in common` : "Taste profile compared"}</span><ChevronRight size={15} className="transition-transform duration-200 group-hover:translate-x-0.5" /></div>
     </button>
     <div className="mx-4 mb-3"><PersonFriendAction personId={person.id} name={nameFor(person)} isFriend={person.is_friend} /></div>
   </div>;
 }
 
 function SharedTitleTile({ item }: { item: { title: string; image_url?: string | null } }) {
-  return <div className="aspect-[4/5] w-[64px] shrink-0 overflow-hidden rounded-xl bg-[#ddd6e0] shadow-sm"><img src={item.image_url || ""} alt={item.title} className="h-full w-full object-cover" loading="lazy" /></div>;
+  return <div className="aspect-[4/5] w-[64px] shrink-0 overflow-hidden rounded-xl bg-[#eeebf3] shadow-sm"><img src={item.image_url || ""} alt={item.title} className="h-full w-full object-cover" loading="lazy" /></div>;
 }
 
 function MatchRow({ person, onSelect }: { person: Person; onSelect: (person: Person) => void }) {
-  return <div className="group flex min-h-[62px] w-full items-center gap-2 rounded-lg px-2 py-2 text-left transition hover:bg-[#ece6ee]">
-    <button type="button" onClick={() => onSelect(person)} className="flex min-w-0 flex-1 items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#624183]">
-      <Avatar person={person} small /><div className="min-w-0 flex-1"><div className="flex items-center gap-2"><p className="truncate text-sm font-bold">{nameFor(person)}</p><span className="shrink-0 rounded-full bg-[#eee6f3] px-2 py-0.5 text-[8px] font-bold uppercase tracking-[.08em] text-[#69477f]">New match</span></div><p className="truncate text-xs text-[#7d7382]">{evidenceFor(person)}</p></div><span className="font-serif text-lg text-[#4b2d75]">{Math.round(person.match_score || 0)}%</span>
+  return <div className="group flex min-h-[62px] w-full items-center gap-2 rounded-xl px-1 py-2.5 text-left transition hover:bg-[#faf8fc]">
+    <button type="button" onClick={() => onSelect(person)} className="flex min-w-0 flex-1 items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7040dc]">
+      <Avatar person={person} small /><div className="min-w-0 flex-1"><div className="flex items-center gap-2"><p className="truncate text-sm font-semibold text-[#201c29]">{nameFor(person)}</p><span className="shrink-0 rounded-full bg-[#efe7fa] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[.06em] text-[#6639c8]">New match</span></div><p className="truncate text-xs text-[#6f687a]">{evidenceFor(person)}</p></div><span className="text-base font-semibold text-[#7040dc]" style={{ fontFamily: "Poppins, sans-serif" }}>{Math.round(person.match_score || 0)}%</span>
     </button>
     <PersonFriendAction personId={person.id} name={nameFor(person)} isFriend={person.is_friend} />
   </div>;
@@ -657,14 +651,14 @@ function Tribes({ query, selected, onSelect, membership, relatedPeople }: { quer
     .map(({ tribe }) => tribe);
   const overallTribeSlug = displayTribes.find((tribe) => groupConnectionKind(tribe) === "overall")?.slug;
   if (selected) return <TribeDetail tribe={selected} onBack={() => onSelect()} membership={membership} personalized={isReady} allowOverall={selected.slug === overallTribeSlug} />;
-  return <section id="tribe-list" className="mt-7 scroll-mt-4">
-    <div className="mb-5">
-      <p className="text-[10px] font-medium uppercase tracking-[.18em] text-[#817786]">Tribes</p>
-      <h2 className="mt-2 font-serif text-[24px] font-medium leading-[1.05] tracking-[-.035em] text-[#30203f]">Where your DNA fits.</h2>
-      <p className="mt-1 text-sm leading-5 text-[#746b78]">Find communities built around what you love — and discover what to watch, read, play, and talk about next.</p>
+  return <section id="tribe-list" className="mt-5 scroll-mt-4 space-y-5">
+    <div className="rounded-[24px] bg-white px-5 py-5 shadow-[0_2px_6px_rgba(26,18,43,0.05)] sm:px-7 sm:py-6">
+      <p className="text-[11px] font-semibold uppercase tracking-[.12em] text-[#7c5ca8]">Tribes</p>
+      <h2 className="mt-1 text-[22px] font-semibold leading-[1.12] tracking-[-0.045em] text-[#201c29] sm:text-[26px]" style={{ fontFamily: "Poppins, sans-serif" }}>Where your DNA fits.</h2>
+      <p className="mt-1.5 text-sm leading-5 text-[#6f687a]">Find communities built around what you love — and discover what to watch, read, play, and talk about next.</p>
+      {!isReady && <div className="mt-4 rounded-[18px] border border-[#ebe5f2] bg-[#fcfafd] p-4"><p className="text-sm font-semibold text-[#201c29]">Explore taste groups now</p><p className="mt-1 text-sm leading-5 text-[#6f687a]">Track {query.data?.readiness?.items_needed || 10} more {(query.data?.readiness?.items_needed || 10) === 1 ? "item" : "items"} to reveal which groups share the most with you.</p><Link href="/add" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-[#7040dc]">Track more <ArrowUpRight size={15} /></Link></div>}
     </div>
-    {!isReady && <div className="mb-5 rounded-[18px] border border-[#ded7e9] bg-[#f4f0f5] p-4"><p className="text-sm font-bold text-[#342642]">Explore taste groups now</p><p className="mt-1 text-sm leading-5 text-[#746b7b]">Track {query.data?.readiness?.items_needed || 10} more {(query.data?.readiness?.items_needed || 10) === 1 ? "item" : "items"} to reveal which groups share the most with you.</p><Link href="/add" className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-[#513879]">Track more <ArrowUpRight size={15} /></Link></div>}
-    {!displayTribes.length ? <div className="rounded-xl border border-dashed border-[#d6ceda] px-5 py-8 text-sm text-[#746b7b]">There are no taste groups to recommend right now.</div> :
+    {!displayTribes.length ? <div className="rounded-[24px] bg-white px-5 py-8 text-sm text-[#6f687a] shadow-[0_2px_6px_rgba(26,18,43,0.05)]">There are no taste groups to recommend right now.</div> :
       <div className="grid gap-4">{displayTribes.map((tribe, index) => {
         const accent = tribe.accent_color || ["#ee9a45", "#e43b8d", "#8661c5", "#7da649"][index % 4];
         const media = tribe.media.filter((item) => item.title?.trim()).slice(0, 3);
@@ -689,29 +683,29 @@ function Tribes({ query, selected, onSelect, membership, relatedPeople }: { quer
         return <button
             key={tribe.slug}
             onClick={() => onSelect(tribe.id)}
-          className="group relative overflow-hidden rounded-[20px] border border-[#d8cce1] bg-[#fffdfb] px-4 py-5 text-left shadow-[0_7px_18px_rgba(65,49,55,.065)] transition duration-300 hover:-translate-y-0.5 hover:border-[#b99fcd] hover:shadow-[0_12px_28px_rgba(91,49,133,.15)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#755294] focus-visible:ring-offset-2 sm:px-6"
+          className="group relative overflow-hidden rounded-[24px] bg-white px-5 py-5 text-left shadow-[0_2px_6px_rgba(26,18,43,0.05)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(48,25,93,0.09)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7040dc] focus-visible:ring-offset-2 sm:px-7 sm:py-6"
         >
           <div>
             {isReady && <TribeLabel>{Math.round(tribe.fit_score)}% overlap</TribeLabel>}
-            <h3 className={`${isReady ? "mt-2" : ""} font-serif text-[20px] font-medium leading-[1.16] tracking-[-.025em] text-[#281e34] sm:text-[22px]`}>{positioning.title}</h3>
-            <p className="mt-2 text-sm leading-5 text-[#746b78]">{positioning.line}</p>
+            <h3 className={`${isReady ? "mt-2" : ""} text-[19px] font-semibold leading-[1.18] tracking-[-0.03em] text-[#201c29] sm:text-[21px]`} style={{ fontFamily: "Poppins, sans-serif" }}>{positioning.title}</h3>
+            <p className="mt-1.5 text-sm leading-5 text-[#6f687a]">{positioning.line}</p>
           </div>
           {!isReady && media.length > 0 && <div className="mt-4 flex gap-2">
-            {media.map((item, mediaIndex) => <div key={`${item.id}-${mediaIndex}`} className="relative aspect-[4/5] w-[58px] shrink-0 overflow-hidden rounded-lg bg-[#ddd6e0] shadow-sm">
+            {media.map((item, mediaIndex) => <div key={`${item.id}-${mediaIndex}`} className="relative aspect-[4/5] w-[58px] shrink-0 overflow-hidden rounded-lg bg-[#eeebf3] shadow-sm">
               {item.image_url
                 ? <img src={item.image_url} alt={item.title} className="h-full w-full object-cover" />
                 : <div className="flex h-full items-end p-2 text-[9px] font-bold leading-tight text-white" style={{ background: `linear-gradient(145deg, ${accent}, ${tribe.accent_color_2 || "#4d6e9b"})` }}>{item.title}</div>}
             </div>)}
           </div>}
-          {affinityTags.length > 0 && <p className="mt-3 text-[11px] font-semibold text-[#685b70]">{affinityTags.join(" · ")}</p>}
-          <div className="mt-4 border-t border-[#e6e0df] pt-4">
+          {affinityTags.length > 0 && <p className="mt-3 text-[11px] font-semibold text-[#7c5ca8]">{affinityTags.join(" · ")}</p>}
+          <div className="mt-4 border-t border-[#f0edf3] pt-4">
             <div className="flex items-center gap-3">
               {cardPeople.length > 0 && <AvatarStack people={cardPeople} />}
-              <span className="text-xs font-semibold text-[#746b78]">
+              <span className="text-xs font-medium text-[#6f687a]">
                 {tribe.member_count > 0 ? `${compactCount(tribe.member_count)} ${tribe.member_count === 1 ? "person" : "people"} in this group` : "People with related taste"}
               </span>
             </div>
-            <span className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-[#5b367b]">See what they’re into <ArrowRight size={16} className="transition group-hover:translate-x-0.5" /></span>
+            <span className="mt-3 inline-flex items-center gap-1 text-[13px] font-semibold text-[#7040dc]">See what they’re into <ArrowRight size={15} className="transition group-hover:translate-x-0.5" /></span>
           </div>
         </button>;
       })}</div>}
@@ -741,7 +735,7 @@ function TribeDetail({ tribe, onBack, membership, personalized, allowOverall }: 
     } catch { /* intentional cancellation */ }
   };
   return <section className="mt-7"><button onClick={onBack} className="mb-5 inline-flex items-center gap-1 text-sm font-bold text-[#543d72]"><ArrowLeft size={16} /> All taste groups</button>
-    <div className="overflow-hidden rounded-[22px] border border-[#e2dcd5] bg-[#fffdf9]"><div className="bg-[#fffdf9] p-5 sm:p-6"><div>{personalized && <TribeLabel>{Math.round(tribe.fit_score)}% overlap</TribeLabel>}<h2 className={`${personalized ? "mt-2" : ""} max-w-xl font-serif text-2xl font-medium leading-[1.08] tracking-[-.04em] text-[#30203f] sm:text-3xl`}>{positioning.title}</h2><p className="mt-3 max-w-xl text-sm leading-5 text-[#5f5665]">{positioning.line}</p></div>
+    <div className="overflow-hidden rounded-[24px] bg-white shadow-[0_2px_6px_rgba(26,18,43,0.05)]"><div className="bg-white p-5 sm:p-6"><div>{personalized && <TribeLabel>{Math.round(tribe.fit_score)}% overlap</TribeLabel>}<h2 className={`${personalized ? "mt-2" : ""} max-w-xl text-2xl font-semibold leading-[1.12] tracking-[-0.04em] text-[#201c29] sm:text-3xl`} style={{ fontFamily: "Poppins, sans-serif" }}>{positioning.title}</h2><p className="mt-2.5 max-w-xl text-sm leading-5 text-[#6f687a]">{positioning.line}</p></div>
       <div className="mt-4 flex flex-wrap gap-2">{personalized && <button disabled={membership.isPending} onClick={() => membership.mutate({ slug: tribe.slug, joined: tribe.is_member })} className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition ${tribe.is_member ? "border border-[#bdb0c4] bg-[#fbf9fa] text-[#4e3d58]" : "bg-[#4f3373] text-[#faf8fb] hover:bg-[#432965]"}`}>{tribe.is_member && <Check size={15} />}{membership.isPending ? "Updating…" : tribe.is_member ? "Following" : "Follow group"}</button>}<button onClick={share} className="inline-flex items-center gap-2 rounded-full border border-[#bdb0c4] bg-[#fbf9fa]/80 px-4 py-2 text-sm font-bold text-[#503c61]"><Share2 size={15} /> Share</button></div>
       {groupPeople.length > 0 && <button type="button" aria-expanded={showPeople} onClick={() => setShowPeople((open) => !open)} className="mt-4 flex w-full items-center border-t border-[#ded8d2] pt-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67447c]">
         <span className="flex shrink-0 -space-x-2">{groupPeople.slice(0, 4).map((person) => <span key={person.id} className="rounded-full border-2 border-[#fffdf9]"><Avatar person={person} small /></span>)}</span>
@@ -749,7 +743,7 @@ function TribeDetail({ tribe, onBack, membership, personalized, allowOverall }: 
         <span className="mr-2 text-xs font-semibold text-[#74677a]">{groupPeople.length}</span>
         <ChevronRight size={17} className={`text-[#67447c] transition-transform ${showPeople ? "rotate-90" : ""}`} />
       </button>}</div>
-       {showPeople && groupPeople.length > 0 && <div className="border-t border-[#e4ded8] bg-[#fffdf9] p-4 sm:p-5"><div className="grid gap-2">{groupPeople.map((person) => <div key={person.id} className="flex items-center gap-2 rounded-xl border border-[#e5dfd9] bg-white p-3"><Link href={`/user/${encodeURIComponent(person.id)}`} className="flex min-w-0 flex-1 items-center gap-3"><Avatar person={person} /><span className="min-w-0 flex-1 truncate text-sm font-bold text-[#342642]">{nameFor(person)}</span>{person.match_score != null && <span className="font-serif text-lg text-[#583875]">{Math.round(person.match_score)}%</span>}</Link><PersonFriendAction personId={person.id} name={nameFor(person)} isFriend={person.is_friend} /></div>)}</div></div>}
+       {showPeople && groupPeople.length > 0 && <div className="border-t border-[#f0edf3] bg-white p-4 sm:p-5"><div className="grid gap-2">{groupPeople.map((person) => <div key={person.id} className="flex items-center gap-2 rounded-[18px] border border-[#ebe5f2] bg-[#fcfafd] p-3"><Link href={`/user/${encodeURIComponent(person.id)}`} className="flex min-w-0 flex-1 items-center gap-3"><Avatar person={person} /><span className="min-w-0 flex-1 truncate text-sm font-semibold text-[#201c29]">{nameFor(person)}</span>{person.match_score != null && <span className="text-base font-semibold text-[#7040dc]" style={{ fontFamily: "Poppins, sans-serif" }}>{Math.round(person.match_score)}%</span>}</Link><PersonFriendAction personId={person.id} name={nameFor(person)} isFriend={person.is_friend} /></div>)}</div></div>}
       {!personalized && connectionMedia.length > 0 && <div className="bg-[#fffdf9] p-6 sm:p-8"><TribeLabel>Examples from this group</TribeLabel><MediaShelf media={connectionMedia} tribe={tribe} /></div>}
       {lovedMedia.length > 0 && <div className="border-t border-[#e4ded8] bg-[#fffdf9] p-6 sm:p-8"><TribeLabel>Loved by this group</TribeLabel><p className="mt-2 text-sm text-[#746b7b]">Things you haven’t consumed yet that people with this taste rate highly.</p><MediaShelf media={lovedMedia} tribe={tribe} metric="loved" /></div>}
       {trendingMedia.length > 0 && <div className="border-t border-[#e4ded8] bg-[#fcfaf6] p-6 sm:p-8"><TribeLabel>Trending with this group</TribeLabel><p className="mt-2 text-sm text-[#746b7b]">What people with this taste have been tracking and discussing lately.</p><MediaShelf media={trendingMedia} tribe={tribe} metric="trending" /></div>}
@@ -1001,17 +995,27 @@ function Creators({ query }: { query: ReturnType<typeof useQuery<any[]>> }) {
   const featured = tastemakersQuery.data?.featured || [];
   const tastemakers = tastemakersQuery.data?.tastemakers || [];
 
-  return <section className="mt-7 space-y-5">
-    <div className="mb-1">
-      <p className="text-[10px] font-medium uppercase tracking-[.18em] text-[#817786]">TASTEMAKERS</p>
-      <h2 className="mt-2 font-serif text-[26px] font-medium leading-[1.06] tracking-[-.035em] text-[#30203f]">Good taste is contagious.</h2>
-      <p className="mt-2 text-sm leading-5 text-[#746b7b]">Discover the people who create, shape and inspire what you consume.</p>
+  return <section className="mt-5 space-y-5">
+    <div className="rounded-[24px] bg-white px-5 py-5 shadow-[0_2px_6px_rgba(26,18,43,0.05)] sm:px-7 sm:py-6">
+      <p className="text-[11px] font-semibold uppercase tracking-[.12em] text-[#7c5ca8]">TASTEMAKERS</p>
+      <h2
+        className="mt-1 text-[22px] font-semibold leading-[1.12] tracking-[-0.045em] text-[#201c29] sm:text-[26px]"
+        style={{ fontFamily: "Poppins, sans-serif" }}
+      >
+        Good taste is contagious.
+      </h2>
+      <p className="mt-1.5 text-sm leading-5 text-[#6f687a]">Discover the people who create, shape and inspire what you consume.</p>
     </div>
 
     {/* 1. Featured Tastemakers — white rounded card on cream */}
-    <div className="rounded-2xl border border-[#e6e0e9] bg-white p-5 shadow-[0_2px_10px_rgba(41,16,71,0.04)]">
-      <h3 className="text-[18px] font-bold tracking-[-.02em] text-[#231932]">Featured Tastemakers</h3>
-      <p className="mt-1 text-xs leading-5 text-[#7b7180]">Voices worth following on Consumed.</p>
+    <div className="rounded-[24px] bg-white px-5 py-5 shadow-[0_2px_6px_rgba(26,18,43,0.05)] sm:px-7 sm:py-6">
+      <h3
+        className="text-[20px] font-semibold leading-[1.12] tracking-[-0.04em] text-[#201c29] sm:text-[22px]"
+        style={{ fontFamily: "Poppins, sans-serif" }}
+      >
+        Featured Tastemakers
+      </h3>
+      <p className="mt-1 text-xs leading-5 text-[#6f687a]">Voices worth following on Consumed.</p>
       {tastemakersQuery.isLoading ? (
         <div className="mt-4 flex gap-4 overflow-hidden">
           {[1, 2, 3].map((n) => (
@@ -1023,7 +1027,7 @@ function Creators({ query }: { query: ReturnType<typeof useQuery<any[]>> }) {
           ))}
         </div>
       ) : featured.length > 0 ? (
-        <div className="mt-4 flex gap-4 overflow-x-auto pb-1">
+        <div className="mt-4 flex gap-4 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {featured.map((person) => (
             <TastemakerCard
               key={person.id}
@@ -1034,16 +1038,21 @@ function Creators({ query }: { query: ReturnType<typeof useQuery<any[]>> }) {
           ))}
         </div>
       ) : (
-        <p className="mt-4 rounded-xl bg-[#fbf8f5] px-4 py-3.5 text-sm text-[#746b7b]">
+        <p className="mt-4 rounded-xl bg-[#fbf8f5] px-4 py-3.5 text-sm text-[#6f687a]">
           Featured partners coming soon.
         </p>
       )}
     </div>
 
     {/* 2. Top Tastemakers — white rounded card on cream */}
-    <div className="rounded-2xl border border-[#e6e0e9] bg-white p-5 shadow-[0_2px_10px_rgba(41,16,71,0.04)]">
-      <h3 className="text-[18px] font-bold tracking-[-.02em] text-[#231932]">Top Tastemakers</h3>
-      <p className="mt-1 text-xs leading-5 text-[#7b7180]">People on Consumed whose taste is catching on.</p>
+    <div className="rounded-[24px] bg-white px-5 py-5 shadow-[0_2px_6px_rgba(26,18,43,0.05)] sm:px-7 sm:py-6">
+      <h3
+        className="text-[20px] font-semibold leading-[1.12] tracking-[-0.04em] text-[#201c29] sm:text-[22px]"
+        style={{ fontFamily: "Poppins, sans-serif" }}
+      >
+        Top Tastemakers
+      </h3>
+      <p className="mt-1 text-xs leading-5 text-[#6f687a]">People on Consumed whose taste is catching on.</p>
       {tastemakersQuery.isError ? (
         <div className="mt-4"><ErrorState onRetry={() => tastemakersQuery.refetch()} /></div>
       ) : tastemakersQuery.isLoading ? (
@@ -1057,7 +1066,7 @@ function Creators({ query }: { query: ReturnType<typeof useQuery<any[]>> }) {
           ))}
         </div>
       ) : tastemakers.length > 0 ? (
-        <div className="mt-4 flex gap-4 overflow-x-auto pb-1">
+        <div className="mt-4 flex gap-4 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {tastemakers.map((person) => (
             <TastemakerCard
               key={person.id}
@@ -1068,37 +1077,42 @@ function Creators({ query }: { query: ReturnType<typeof useQuery<any[]>> }) {
           ))}
         </div>
       ) : (
-        <p className="mt-4 rounded-xl bg-[#fbf8f5] px-4 py-3.5 text-sm text-[#746b7b]">
+        <p className="mt-4 rounded-xl bg-[#fbf8f5] px-4 py-3.5 text-sm text-[#6f687a]">
           Top Tastemakers will appear here as people add titles inspired by others on Consumed.
         </p>
       )}
     </div>
 
     {/* 3. Creators — white rounded card on cream */}
-    <div className="rounded-2xl border border-[#e6e0e9] bg-white p-5 shadow-[0_2px_10px_rgba(41,16,71,0.04)]">
-      <h3 className="text-[18px] font-bold tracking-[-.02em] text-[#231932]">Creators</h3>
-      <p className="mt-1 text-xs leading-5 text-[#7b7180]">The people behind what you love — authors, actors, directors, and musicians.</p>
+    <div className="rounded-[24px] bg-white px-5 py-5 shadow-[0_2px_6px_rgba(26,18,43,0.05)] sm:px-7 sm:py-6">
+      <h3
+        className="text-[20px] font-semibold leading-[1.12] tracking-[-0.04em] text-[#201c29] sm:text-[22px]"
+        style={{ fontFamily: "Poppins, sans-serif" }}
+      >
+        Creators
+      </h3>
+      <p className="mt-1 text-xs leading-5 text-[#6f687a]">The people behind what you love — authors, actors, directors, and musicians.</p>
       {query.isError && <div className="mt-4"><ErrorState onRetry={() => query.refetch()} /></div>}
       {query.isLoading ? (
         <div className="mt-4 h-24 animate-pulse rounded-xl bg-[#ece7ef]" />
       ) : query.data?.length ? (
-        <div className="mt-4 mb-5 flex gap-4 overflow-x-auto border-y border-[#efe9f2] py-4">
+        <div className="mt-4 mb-5 flex gap-4 overflow-x-auto border-y border-[#f0edf3] py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {query.data.map((creator: any) => (
             <div key={`${creator.external_source}-${creator.external_id}`} className="w-20 shrink-0 text-center">
               {creator.creator_image ? (
                 <img src={creator.creator_image} alt="" className="mx-auto h-14 w-14 rounded-full object-cover ring-1 ring-[#e6e0e9]" />
               ) : (
-                <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#e4ddec] text-xs font-bold text-[#57416f]">
+                <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#efe7fa] text-xs font-bold text-[#6639c8]">
                   {initials(creator.creator_name)}
                 </span>
               )}
-              <p className="mt-2 line-clamp-2 text-xs font-bold text-[#231932]">{creator.creator_name}</p>
-              <p className="truncate text-[10px] text-[#827887]">{creator.creator_role}</p>
+              <p className="mt-2 line-clamp-2 text-xs font-semibold text-[#201c29]">{creator.creator_name}</p>
+              <p className="truncate text-[10px] text-[#7b7180]">{creator.creator_role}</p>
             </div>
           ))}
         </div>
       ) : query.isSuccess ? (
-        <p className="mt-4 mb-4 rounded-xl bg-[#fbf8f5] px-4 py-3 text-sm text-[#817686]">You’re not following any creators yet.</p>
+        <p className="mt-4 mb-4 rounded-xl bg-[#fbf8f5] px-4 py-3 text-sm text-[#6f687a]">You’re not following any creators yet.</p>
       ) : null}
       <div className="mt-4">
         <CreatorSearch followedCreators={query.data || []} followsReady={query.isSuccess} />
