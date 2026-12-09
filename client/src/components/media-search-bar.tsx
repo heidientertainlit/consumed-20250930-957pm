@@ -1,4 +1,5 @@
 import { BookArtworkImage } from "@/components/book-artwork-image";
+import { formatSeasonLabel } from "@/lib/tv-season-label";
 import { useState, useEffect, useRef } from "react";
 import { X, Film, Plus, MessageSquarePlus, Star } from "lucide-react";
 import { SearchPlusIcon } from "@/components/ui/search-plus-icon";
@@ -162,6 +163,7 @@ export function MediaSearchBar({
                 externalId: result.external_id || result.id,
                 externalSource: result.external_source || "tmdb",
                 imageUrl: poster || "",
+                matchedSeasonNumber: typeof result.matched_season_number === "number" ? result.matched_season_number : undefined,
               };
               return (
                 <div
@@ -184,6 +186,11 @@ export function MediaSearchBar({
                       </p>
                       {result.creator && result.creator !== 'Unknown Author' && (
                         <p className="text-xs text-white/40 truncate">{result.creator}</p>
+                      )}
+                      {result.type === 'tv' && typeof result.matched_season_number === 'number' && (
+                        <span className="inline-block text-[10px] font-medium bg-purple-500/25 text-purple-200 border border-purple-400/40 px-2 py-0.5 rounded-full mt-1 max-w-[180px] truncate">
+                          {formatSeasonLabel(result.matched_season_number, result.matched_season_name)}
+                        </span>
                       )}
                       {result.type === 'book_series' && result.series_count > 0 && (
                         <span className="inline-block text-[10px] font-medium bg-purple-500/30 text-purple-200 border border-purple-400/40 px-1.5 py-0.5 rounded-full mt-1">📚 {result.series_count} books</span>

@@ -11,6 +11,7 @@ import { useLocation, Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { QuickAddListSheet } from "@/components/quick-add-list-sheet";
 import { QuickAddModal } from "@/components/quick-add-modal";
+import { formatSeasonLabel } from "@/lib/tv-season-label";
 import { supabase } from "@/lib/supabase";
 import { MEDIA_SEARCH_FILTERS, requestMediaSearch } from "@/components/media-search-panel";
 
@@ -644,6 +645,11 @@ export default function Search() {
                                 {result.type === 'book' && (result.series || (() => { const m = /^(.+?)\s+and\s+the\s+/i.exec(result.title); return m && m[1].split(/\s+/).length <= 4 ? m[1].trim() : null; })()) && (
                                   <span className="text-[10px] font-medium bg-purple-100 text-purple-600 border border-purple-200 px-1.5 py-0.5 rounded-full">📚 {result.series || (() => { const m = /^(.+?)\s+and\s+the\s+/i.exec(result.title); return m ? m[1].trim() : ''; })()}</span>
                                 )}
+                                {result.type === 'tv' && typeof result.matched_season_number === 'number' && (
+                                  <span className="text-[10px] font-medium bg-purple-100 text-purple-700 border border-purple-200 px-2 py-0.5 rounded-full max-w-[180px] truncate">
+                                    {formatSeasonLabel(result.matched_season_number, result.matched_season_name)}
+                                  </span>
+                                )}
                               </div>
                               {result.creator && result.creator !== 'Unknown Author' && (
                                 <p className="text-xs text-gray-400 truncate">{result.creator}</p>
@@ -681,6 +687,7 @@ export default function Search() {
                                   externalId: result.external_id || result.id,
                                   externalSource: result.external_source || result.source || 'tmdb',
                                   creator: result.creator,
+                                  matchedSeasonNumber: typeof result.matched_season_number === 'number' ? result.matched_season_number : undefined,
                                 });
                                 setIsFullAddModalOpen(true);
                               }}

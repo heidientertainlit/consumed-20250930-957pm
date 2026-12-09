@@ -52,6 +52,7 @@ interface PreSelectedMedia {
   imageUrl?: string;
   externalId?: string;
   externalSource?: string;
+  matchedSeasonNumber?: number;
 }
 
 interface QuickAddModalProps {
@@ -227,6 +228,9 @@ export function QuickAddModal({ isOpen, onClose, preSelectedMedia, defaultListId
           external_id: preSelectedMedia.externalId,
           external_source: preSelectedMedia.externalSource,
         });
+        if (typeof preSelectedMedia.matchedSeasonNumber === "number") {
+          setTvSeason(String(preSelectedMedia.matchedSeasonNumber));
+        }
         setStage("composer");
       }
       if (initialPostType) {

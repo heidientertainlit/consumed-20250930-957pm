@@ -4,6 +4,7 @@ import { Search, Loader2, X, Sparkles, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { shouldRequestBookSeries, type BookSeriesDiscovery } from "@/lib/media-search-book-series";
 import { getBookVolumeLabel } from "@/lib/book-volume";
+import { formatSeasonLabel } from "@/lib/tv-season-label";
 import { BookSeriesSearchResult } from "@/components/book-series-search-result";
 import { MovieCollectionRow, useMovieCollectionSearch } from "@/components/movie-collection-search-results";
 import { blendMovieCollections } from "@/lib/blend-movie-collections";
@@ -360,6 +361,11 @@ export default function MediaSearchPanel({ onSelect: notifySelection, autoFocus 
                       {typeLabel(r.type, r.media_subtype)}{getBookVolumeLabel(r) ? ` • ${getBookVolumeLabel(r)}` : ""}{r.year ? ` • ${r.year}` : ""}
                     </p>
                     {r.creator && r.creator !== "Unknown Author" && <p className="text-xs text-gray-400 truncate">{r.creator}</p>}
+                    {r.type === "tv" && typeof r.matched_season_number === "number" && (
+                      <span className="inline-block text-[10px] font-medium bg-purple-100 text-purple-700 border border-purple-200 px-2 py-0.5 rounded-full mt-1 max-w-[180px] truncate">
+                        {formatSeasonLabel(r.matched_season_number, r.matched_season_name)}
+                      </span>
+                    )}
                   </div>
                 </button>);
               })}
