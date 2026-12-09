@@ -992,7 +992,7 @@ function TastemakerCard({
               ? "Loves "
               : person.poster_context === "want_to"
                 ? "On their radar: "
-                : "Recently into "}
+                : "Added "}
             {posters.slice(0, 2).map((p) => p.title).join(" · ")}
           </p>
         </Link>
