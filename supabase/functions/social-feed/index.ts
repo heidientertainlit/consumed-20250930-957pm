@@ -154,8 +154,13 @@ serve(async (req) => {
       const limit = parseInt(url.searchParams.get('limit') || '15', 10);
       const offset = parseInt(url.searchParams.get('offset') || '0', 10);
       const specificPostId = url.searchParams.get('post_id');
+      const rawScope = (url.searchParams.get('scope') || 'all').toLowerCase();
+      const feedScope: 'all' | 'friends' | 'tribe' =
+        !isGuest && appUser && (rawScope === 'friends' || rawScope === 'tribe')
+          ? rawScope
+          : 'all';
       
-      console.log('Pagination:', { limit, offset, specificPostId });
+      console.log('Pagination:', { limit, offset, specificPostId, feedScope });
       console.log('🔥 EDGE FUNCTION VERSION: 2026-01-28-v3 - specific post support');
       
       // Fetch blocked user IDs (both directions) to exclude from feed (skip for guests)
@@ -176,6 +181,87 @@ serve(async (req) => {
           ...(blockedByMe?.map((r: any) => r.blocked_id) || []),
           ...(blockedMe?.map((r: any) => r.blocker_id) || []),
         ];
+      }
+      const blockedSet = new Set(blockedUserIds);
+
+      // Optional audience scope filtering ('friends' or 'tribe') — default 'all' leaves
+      // the existing query path completely unchanged.
+      let scopedAuthorIds: string[] | null = null;
+      if (!specificPostId && appUser && (feedScope === 'friends' || feedScope === 'tribe')) {
+        const [{ data: f1 }, { data: f2 }] = await Promise.all([
+          supabaseAdmin.from('friendships').select('friend_id').eq('user_id', appUser.id).eq('status', 'accepted'),
+          supabaseAdmin.from('friendships').select('user_id').eq('friend_id', appUser.id).eq('status', 'accepted'),
+        ]);
+        const friendSet = new Set<string>();
+        for (const r of f1 || []) if (r.friend_id && !blockedSet.has(r.friend_id)) friendSet.add(r.friend_id);
+        for (const r of f2 || []) if (r.user_id && !blockedSet.has(r.user_id)) friendSet.add(r.user_id);
+
+        if (feedScope === 'friends') {
+          scopedAuthorIds = [appUser.id, ...Array.from(friendSet)];
+        } else {
+          // 'tribe': accepted friends + friends of friends + members in viewer's tribes + high taste matches
+          const friendList = Array.from(friendSet);
+          const [
+            { data: myMemberships },
+            { data: myRecTribes },
+            { data: comp1 },
+            { data: comp2 },
+            fof1Res,
+            fof2Res,
+          ] = await Promise.all([
+            supabaseAdmin.from('people_tribe_members').select('tribe_id').eq('user_id', appUser.id).eq('status', 'active'),
+            supabaseAdmin.from('people_tribe_recommendations').select('tribe_id').eq('user_id', appUser.id).limit(20),
+            supabaseAdmin.from('dna_comparisons').select('user_id_2').eq('user_id_1', appUser.id).gte('match_score', 60).limit(100),
+            supabaseAdmin.from('dna_comparisons').select('user_id_1').eq('user_id_2', appUser.id).gte('match_score', 60).limit(100),
+            friendList.length > 0
+              ? supabaseAdmin.from('friendships').select('friend_id').in('user_id', friendList).eq('status', 'accepted').limit(200)
+              : Promise.resolve({ data: [] as any[] }),
+            friendList.length > 0
+              ? supabaseAdmin.from('friendships').select('user_id').in('friend_id', friendList).eq('status', 'accepted').limit(200)
+              : Promise.resolve({ data: [] as any[] }),
+          ]);
+
+          const tribeIds = Array.from(new Set([
+            ...(myMemberships || []).map((r: any) => r.tribe_id),
+            ...(myRecTribes || []).map((r: any) => r.tribe_id),
+          ].filter(Boolean)));
+
+          const nonFriendCandidates = new Set<string>();
+          const addCandidate = (id?: string | null) => {
+            if (!id || id === appUser!.id || blockedSet.has(id) || friendSet.has(id)) return;
+            nonFriendCandidates.add(id);
+          };
+
+          for (const r of comp1 || []) addCandidate(r.user_id_2);
+          for (const r of comp2 || []) addCandidate(r.user_id_1);
+          for (const r of (fof1Res as any)?.data || []) addCandidate(r.friend_id);
+          for (const r of (fof2Res as any)?.data || []) addCandidate(r.user_id);
+
+          if (tribeIds.length > 0) {
+            const { data: tribePeers } = await supabaseAdmin
+              .from('people_tribe_members')
+              .select('user_id')
+              .in('tribe_id', tribeIds)
+              .eq('status', 'active')
+              .limit(250);
+            for (const r of tribePeers || []) addCandidate(r.user_id);
+          }
+
+          const discoverablePeers: string[] = [];
+          const candidateList = Array.from(nonFriendCandidates);
+          if (candidateList.length > 0) {
+            const { data: visibleUsers } = await supabaseAdmin
+              .from('users')
+              .select('id')
+              .in('id', candidateList)
+              .or('people_discoverable.is.null,people_discoverable.eq.true');
+            for (const u of visibleUsers || []) {
+              if (u?.id) discoverablePeers.push(u.id);
+            }
+          }
+
+          scopedAuthorIds = [appUser.id, ...friendList, ...discoverablePeers];
+        }
       }
 
       // GUEST MODE: guests see the same public feed as logged-in users
@@ -229,6 +315,10 @@ serve(async (req) => {
       // applies pagination, preserving the established feed page contract.
       if (blockedUserIds.length > 0) {
         query = query.not('user_id', 'in', `(${blockedUserIds.join(',')})`);
+      }
+
+      if (scopedAuthorIds) {
+        query = query.in('user_id', scopedAuthorIds);
       }
 
       // === PLAY-FIRST FEED FILTER ===

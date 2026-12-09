@@ -821,7 +821,15 @@ function EveryonesTalkingCard({ groups, currentUserId, session, onOpenMedia, sin
   );
 }
 
-const fetchSocialFeed = async ({ pageParam = 0, session }: { pageParam?: number; session: any }): Promise<SocialPost[]> => {
+const fetchSocialFeed = async ({
+  pageParam = 0,
+  session,
+  scope = 'all',
+}: {
+  pageParam?: number;
+  session: any;
+  scope?: 'all' | 'friends' | 'tribe';
+}): Promise<SocialPost[]> => {
   // GUEST MODE: no session → call with the anon key; the edge function returns
   // guest-safe content only (Consumed persona posts).
   const authToken = session?.access_token || import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -834,7 +842,8 @@ const fetchSocialFeed = async ({ pageParam = 0, session }: { pageParam?: number;
 
   console.log('🔄 FETCHING FEED - page:', pageParam, 'offset:', offset, 'guest:', !session?.access_token);
 
-  const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL || 'https://mahpgcogwpawvviapqza.supabase.co'}/functions/v1/social-feed?limit=${limit}&offset=${offset}`, {
+  const scopeQuery = scope && scope !== 'all' ? `&scope=${encodeURIComponent(scope)}` : '';
+  const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL || 'https://mahpgcogwpawvviapqza.supabase.co'}/functions/v1/social-feed?limit=${limit}&offset=${offset}${scopeQuery}`, {
     method: 'GET',
     headers: {
       'Authorization': `Bearer ${authToken}`,
@@ -5757,8 +5766,9 @@ export default function Feed() {
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
   const [quickAddMedia, setQuickAddMedia] = useState<any>(null);
   const [selectedFilter, setSelectedFilter] = useState("All");
+  const [feedAudience, setFeedAudience] = useState<"all" | "friends" | "tribe">("all");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const isUnfilteredNowFeed = (selectedFilter === "All" || selectedFilter === "all") && !selectedCategory;
+  const isUnfilteredNowFeed = (selectedFilter === "All" || selectedFilter === "all") && !selectedCategory && feedAudience === "all";
   const [showCategoryPills, setShowCategoryPills] = useState(false);
   const [expandedComments, setExpandedComments] = useState<Set<string>>(new Set());
   const [activeCommentPostId, setActiveCommentPostId] = useState<string | null>(null);
@@ -5938,8 +5948,8 @@ export default function Feed() {
     hasNextPage = false,
     isFetchingNextPage = false
   } = useInfiniteQuery({
-    queryKey: ["social-feed", isGuestMode ? 'guest' : 'auth'],
-    queryFn: ({ pageParam = 0 }) => fetchSocialFeed({ pageParam, session }),
+    queryKey: ["social-feed", isGuestMode ? 'guest' : 'auth', feedAudience],
+    queryFn: ({ pageParam = 0 }) => fetchSocialFeed({ pageParam, session, scope: isGuestMode ? 'all' : feedAudience }),
     enabled: !!session?.access_token || isGuestMode,
     retry: false,
     getNextPageParam: (lastPage, allPages) => {
@@ -9251,6 +9261,40 @@ export default function Feed() {
       <FeedIdentityZone isGuestMode={isGuestMode} />
 
       <div className="max-w-4xl mx-auto px-4 pt-4 pb-6" data-feed-content>
+        {!isGuestMode && session && (
+          <div
+            className="mb-4 flex rounded-[14px] bg-[#eee8f0] p-1"
+            role="tablist"
+            aria-label="Filter chatter feed"
+            data-testid="chatter-audience-filter"
+          >
+            {([
+              { id: "all", label: "All" },
+              { id: "friends", label: "Friends" },
+              { id: "tribe", label: "My Tribe" },
+            ] as const).map((tab) => {
+              const active = feedAudience === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setFeedAudience(tab.id)}
+                  data-testid={`chatter-filter-${tab.id}`}
+                  className={`min-h-9 min-w-0 flex-1 rounded-[10px] px-3 py-1.5 text-sm font-semibold transition-all ${
+                    active
+                      ? "bg-[#fffdfb] text-[#5b3879] shadow-[0_2px_8px_rgba(48,27,62,0.12)]"
+                      : "text-[#817487] hover:bg-white/35 hover:text-[#4d4051]"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {/* ── What's Happening ── */}
         {/* HIDDEN for now — soft-hidden via `false &&`. Change `false` back to remove the flag and restore. */}
         {false && whatHappeningPosts.length > 0 && (
@@ -9319,11 +9363,28 @@ export default function Feed() {
               {!isLoading && (
                 <>
               {/* Empty state for filtered views */}
-              {feedFilter === 'friends' && filteredPosts.length === 0 && (
+              {(feedFilter === 'friends' || feedAudience === 'friends') && filteredPosts.length === 0 && (
                 <div className="bg-white rounded-2xl p-8 text-center border border-gray-100" data-testid="empty-filter-state">
-                  <div className="text-4xl mb-3">👥</div>
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2">No Friend Activity</h3>
-                  <p className="text-gray-500 text-sm">Follow more friends to see their activity!</p>
+                  <Users className="w-8 h-8 text-purple-400 mx-auto mb-3" />
+                  <h3 className="text-base font-semibold text-gray-900 mb-1.5">No friend chatter yet</h3>
+                  <p className="text-gray-500 text-sm mb-4">Add friends to see their takes and ratings here.</p>
+                  <Link href="/people">
+                    <Button size="sm" className="bg-purple-600 hover:bg-purple-700 text-white rounded-full px-5">
+                      Find Friends
+                    </Button>
+                  </Link>
+                </div>
+              )}
+              {feedAudience === 'tribe' && filteredPosts.length === 0 && (
+                <div className="bg-white rounded-2xl p-8 text-center border border-gray-100" data-testid="empty-tribe-filter-state">
+                  <Users className="w-8 h-8 text-purple-400 mx-auto mb-3" />
+                  <h3 className="text-base font-semibold text-gray-900 mb-1.5">Your Tribe is warming up</h3>
+                  <p className="text-gray-500 text-sm mb-4">Track a few more titles or connect with people in People to grow your Tribe.</p>
+                  <Link href="/people?tab=tribes">
+                    <Button size="sm" className="bg-purple-600 hover:bg-purple-700 text-white rounded-full px-5">
+                      Explore Tribes
+                    </Button>
+                  </Link>
                 </div>
               )}
 
@@ -9509,7 +9570,7 @@ export default function Feed() {
               {renderPostBatchByIndex(1)}
 
               {/* Personalized Tribe glimpse — always within the first seven feed items */}
-              {(selectedFilter === 'All' || selectedFilter === 'all') && !selectedCategory && session && (
+              {isUnfilteredNowFeed && session && (
                 <TribeFeedCard />
               )}
 
@@ -9530,7 +9591,7 @@ export default function Feed() {
               {renderConvoSprinkle(0)}
 
               {/* Consumption activity #0 */}
-              {(selectedFilter === 'All' || selectedFilter === 'all') && !selectedCategory && consumptionActivity.length > 0 && (
+              {isUnfilteredNowFeed && consumptionActivity.length > 0 && (
                 <div className="mt-6">
                   {renderConsumptionActivityCard(consumptionActivity[0], 0)}
                 </div>
@@ -9566,7 +9627,7 @@ export default function Feed() {
               )}
 
               {/* Consumption activity #1 */}
-              {(selectedFilter === 'All' || selectedFilter === 'all') && !selectedCategory && consumptionActivity.length > 1 && (
+              {isUnfilteredNowFeed && consumptionActivity.length > 1 && (
                 renderConsumptionActivityCard(consumptionActivity[1], 1)
               )}
 
@@ -9634,7 +9695,7 @@ export default function Feed() {
               )}
 
               {/* Consumption activity #3 */}
-              {(selectedFilter === 'All' || selectedFilter === 'all') && !selectedCategory && consumptionActivity.length > 3 && (
+              {isUnfilteredNowFeed && consumptionActivity.length > 3 && (
                 renderConsumptionActivityCard(consumptionActivity[3], 3)
               )}
 
