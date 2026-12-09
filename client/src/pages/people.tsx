@@ -1127,10 +1127,10 @@ function Creators({ query }: { query: ReturnType<typeof useQuery<any[]>> }) {
         </div>
       ) : null}
       <div className="mt-5">
-        <CreatorSearch followedCreators={query.data || []} followsReady={query.isSuccess} />
-      </div>
-      <div className="mt-5">
         <FollowCreatorsCard dismissible={false} embedded />
+      </div>
+      <div className="mt-5 border-t border-[#f0edf3] pt-5">
+        <CreatorSearch followedCreators={query.data || []} followsReady={query.isSuccess} />
       </div>
     </div>
   </section>;
