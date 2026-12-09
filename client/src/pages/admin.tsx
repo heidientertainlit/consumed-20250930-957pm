@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { Loader2, Users, ListChecks, ChevronRight, Layers, Gamepad2, BarChart3, Dna, Download, MessageSquareText, ReceiptText, ShieldAlert, BookOpen, FlaskConical } from "lucide-react";
+import { FeaturedTastemakersAdminCard } from "@/components/admin/featured-tastemakers-card";
 
 const TOOLS = [
   {
@@ -163,6 +164,8 @@ export default function AdminPage() {
           <h1 className="text-3xl font-bold text-white mb-2">Admin</h1>
           <p className="text-gray-400 text-sm">Consumed content management tools</p>
         </div>
+
+        <FeaturedTastemakersAdminCard />
 
         <div className="space-y-4">
           {TOOLS.map((tool) => {

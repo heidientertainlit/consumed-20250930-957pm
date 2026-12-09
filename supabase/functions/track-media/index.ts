@@ -5,6 +5,11 @@ import { restoreSystemLists, systemListTitle } from "../_shared/system-lists.ts"
 import { isValidRating } from "../_shared/rating.ts";
 import { resolveBookCover } from "../_shared/book-cover-quality.ts";
 import { isBookType } from "../_shared/book-cover-candidates.ts";
+import {
+  hasUserAlreadyTrackedMedia,
+  parseTastemakerAttribution,
+  recordTastemakerCredit,
+} from "../_shared/tastemaker-credits.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -295,6 +300,17 @@ serve(async (req) => {
       insertData.progress_mode = 'page';
     }
 
+    const tastemakerAttribution = parseTastemakerAttribution(requestBody?.attribution);
+    const alreadyTrackedBeforeInsert = tastemakerAttribution
+      ? await hasUserAlreadyTrackedMedia(
+          supabaseAdmin,
+          appUser.id,
+          canonicalMediaId,
+          externalSource || 'tmdb',
+          externalId,
+        )
+      : false;
+
     const { data: mediaItem, error: mediaError } = await supabaseAdmin
       .from('list_items')
       .insert(insertData)
@@ -305,6 +321,18 @@ serve(async (req) => {
     let shouldCreatePost = true;
     let actualMediaItem = mediaItem;
     
+    if (!mediaError && mediaItem && tastemakerAttribution) {
+      await recordTastemakerCredit(supabaseAdmin, {
+        actorUserId: appUser.id,
+        attribution: tastemakerAttribution,
+        alreadyTrackedBeforeInsert,
+        canonicalMediaId,
+        externalSource: externalSource || 'tmdb',
+        externalId,
+        mediaType,
+      });
+    }
+
     if (mediaError) {
       // Handle duplicate key error gracefully (23505 = duplicate key violation)
       if (mediaError.code === '23505') {

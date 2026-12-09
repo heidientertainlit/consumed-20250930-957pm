@@ -981,6 +981,7 @@ export default function UserProfile() {
           rating: null,
           review: null,
           ...(isCustomList ? { customListId: listType } : { listType: listType }),
+          ...(!isOwnProfile && viewingUserId ? { attribution: { ownerUserId: viewingUserId, sourceType: "profile" } } : {}),
         }),
       });
 

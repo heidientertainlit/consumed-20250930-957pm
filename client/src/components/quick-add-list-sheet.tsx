@@ -13,6 +13,12 @@ import { systemListDestinations } from "@shared/system-lists";
 
 type MediaTypeFilter = (typeof MEDIA_SEARCH_FILTERS)[number]["value"];
 
+export interface TastemakerAttributionInput {
+  ownerUserId: string;
+  sourceType: "chatter_post" | "review" | "tribe_post" | "profile" | "list" | "rank" | "share_link";
+  sourceId?: string;
+}
+
 interface QuickAddListSheetProps {
   isOpen: boolean;
   onClose: () => void;
@@ -28,12 +34,14 @@ interface QuickAddListSheetProps {
     mediaSubtype?: string;
     creator?: string;
     seriesName?: string;
+    attribution?: TastemakerAttributionInput;
   } | null;
+  attribution?: TastemakerAttributionInput | null;
   onOpenHotTakeComposer?: (media: { title: string; mediaType: string; imageUrl?: string; externalId?: string; externalSource?: string }) => void;
   elevated?: boolean;
 }
 
-export function QuickAddListSheet({ isOpen, onClose, media, elevated }: QuickAddListSheetProps) {
+export function QuickAddListSheet({ isOpen, onClose, media, attribution, elevated }: QuickAddListSheetProps) {
   const zContent = elevated ? 'z-[100000]' : undefined;
   const zOverlay = elevated ? 'z-[100000]' : undefined;
   const { session } = useAuth();
@@ -186,6 +194,7 @@ export function QuickAddListSheet({ isOpen, onClose, media, elevated }: QuickAdd
         queryClient.invalidateQueries({ queryKey: ['lists-containing-media'] });
       }
 
+      const effectiveAttribution = attribution || media?.attribution || null;
       const response = await fetch(`${supabaseUrl}/functions/v1/add-media-to-list`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
@@ -199,6 +208,7 @@ export function QuickAddListSheet({ isOpen, onClose, media, elevated }: QuickAdd
           media_external_source: effectiveMedia.externalSource || 'tmdb',
           ...(effectiveMedia.mediaSubtype ? { media_subtype: effectiveMedia.mediaSubtype } : {}),
           ...(effectiveMedia.seriesName ? { series_name: effectiveMedia.seriesName } : {}),
+          ...(effectiveAttribution ? { attribution: effectiveAttribution } : {}),
         }),
       });
       if (!response.ok) {

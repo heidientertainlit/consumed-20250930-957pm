@@ -38,13 +38,8 @@ function buildTagline(user: any, typeCounts?: Map<string, number>): string {
   if (user.tastemaker_tagline && String(user.tastemaker_tagline).trim()) {
     return String(user.tastemaker_tagline).trim();
   }
-  const fromComputed = Array.isArray(user.computed_favorite_media_types)
-    ? user.computed_favorite_media_types
-        .map((t: unknown) => MEDIA_LABEL[String(t || "").toLowerCase()])
-        .filter(Boolean)
-    : [];
-  const topTypes: string[] = [...new Set(fromComputed)].slice(0, 2);
-  if (topTypes.length < 2 && typeCounts && typeCounts.size > 0) {
+  const topTypes: string[] = [];
+  if (typeCounts && typeCounts.size > 0) {
     const ranked = [...typeCounts.entries()]
       .sort((a, b) => b[1] - a[1])
       .map(([type]) => MEDIA_LABEL[type])
@@ -54,9 +49,22 @@ function buildTagline(user: any, typeCounts?: Map<string, number>): string {
       if (topTypes.length >= 2) break;
     }
   }
+  if (topTypes.length < 2 && Array.isArray(user.computed_favorite_media_types)) {
+    for (const t of user.computed_favorite_media_types) {
+      const label = MEDIA_LABEL[String(t || "").toLowerCase()];
+      if (label && !topTypes.includes(label)) topTypes.push(label);
+      if (topTypes.length >= 2) break;
+    }
+  }
   if (topTypes.length === 2) return `${topTypes[0]} & ${topTypes[1].toLowerCase()}`;
   if (topTypes.length === 1) return topTypes[0];
   return "Entertainment tastemaker";
+}
+
+async function requireAdmin(db: any, userId: string | null): Promise<boolean> {
+  if (!userId) return false;
+  const { data } = await db.from("users").select("is_admin").eq("id", userId).maybeSingle();
+  return data?.is_admin === true;
 }
 
 serve(async (req) => {
@@ -79,6 +87,83 @@ serve(async (req) => {
 
     const body = await req.json().catch(() => ({}));
     const action = String(body?.action || "load");
+
+    // --- Admin-only Featured Tastemaker controls ---
+    if (action === "admin_list_featured" || action === "admin_search_users" || action === "admin_set_featured") {
+      if (!(await requireAdmin(db, myId))) {
+        return json({ error: "Admin access required." }, 403);
+      }
+
+      if (action === "admin_list_featured") {
+        const { data, error } = await db
+          .from("users")
+          .select("id,user_name,display_name,first_name,last_name,avatar,is_featured_tastemaker,tastemaker_tagline")
+          .eq("is_featured_tastemaker", true)
+          .order("display_name", { ascending: true });
+        if (error) return json({ error: error.message }, 500);
+        return json({
+          featured: (data || []).map((u: any) => ({
+            id: u.id,
+            user_name: u.user_name,
+            display_name: u.display_name || formatDisplayName(u),
+            avatar: u.avatar || null,
+            is_featured_tastemaker: !!u.is_featured_tastemaker,
+            tastemaker_tagline: u.tastemaker_tagline || "",
+          })),
+        });
+      }
+
+      if (action === "admin_search_users") {
+        const q = String(body?.query || "").trim();
+        if (q.length < 2) return json({ users: [] });
+        const escaped = q.replace(/[%_]/g, "");
+        const { data, error } = await db
+          .from("users")
+          .select("id,user_name,display_name,first_name,last_name,avatar,is_featured_tastemaker,tastemaker_tagline,is_persona")
+          .or(`user_name.ilike.%${escaped}%,display_name.ilike.%${escaped}%,first_name.ilike.%${escaped}%`)
+          .limit(20);
+        if (error) return json({ error: error.message }, 500);
+        return json({
+          users: (data || []).map((u: any) => ({
+            id: u.id,
+            user_name: u.user_name,
+            display_name: u.display_name || formatDisplayName(u),
+            avatar: u.avatar || null,
+            is_featured_tastemaker: !!u.is_featured_tastemaker,
+            tastemaker_tagline: u.tastemaker_tagline || "",
+            is_persona: !!u.is_persona,
+          })),
+        });
+      }
+
+      if (action === "admin_set_featured") {
+        const targetId = String(body?.user_id || "");
+        if (!UUID_RE.test(targetId)) return json({ error: "Invalid user_id" }, 400);
+        const isFeatured = Boolean(body?.is_featured);
+        const rawTagline = typeof body?.tagline === "string" ? body.tagline.trim().slice(0, 80) : null;
+        const { data, error } = await db
+          .from("users")
+          .update({
+            is_featured_tastemaker: isFeatured,
+            tastemaker_tagline: rawTagline || null,
+          })
+          .eq("id", targetId)
+          .select("id,user_name,display_name,first_name,last_name,avatar,is_featured_tastemaker,tastemaker_tagline")
+          .single();
+        if (error) return json({ error: error.message }, 500);
+        return json({
+          ok: true,
+          user: {
+            id: data.id,
+            user_name: data.user_name,
+            display_name: data.display_name || formatDisplayName(data),
+            avatar: data.avatar || null,
+            is_featured_tastemaker: !!data.is_featured_tastemaker,
+            tastemaker_tagline: data.tastemaker_tagline || "",
+          },
+        });
+      }
+    }
 
     // Load blocked user IDs in either direction when authenticated
     const blockedIds = new Set<string>();
@@ -105,10 +190,10 @@ serve(async (req) => {
       if (action === "follow") {
         const { data: target, error: targetErr } = await db
           .from("users")
-          .select("id,people_discoverable,is_persona")
+          .select("id,people_discoverable,is_featured_tastemaker,is_persona")
           .eq("id", targetId)
           .maybeSingle();
-        if (targetErr || !target || !target.people_discoverable || target.is_persona) {
+        if (targetErr || !target || (!target.people_discoverable && !target.is_featured_tastemaker) || target.is_persona) {
           return json({ error: "Tastemaker not found." }, 404);
         }
         const { error: upsertErr } = await db
@@ -127,16 +212,10 @@ serve(async (req) => {
         if (delErr) return json({ error: delErr.message }, 500);
       }
 
-      const { count } = await db
-        .from("tastemaker_follows")
-        .select("id", { count: "exact", head: true })
-        .eq("tastemaker_id", targetId);
-
       return json({
         ok: true,
         tastemaker_id: targetId,
         is_following: action === "follow",
-        follower_count: count ?? 0,
       });
     }
 
@@ -146,96 +225,96 @@ serve(async (req) => {
 
     const queryText = String(body?.query || "").trim().toLowerCase();
 
-    const [{ data: users, error: usersErr }, { data: follows, error: followsErr }] = await Promise.all([
+    // Load featured + discoverable users, follows, and behind-the-scenes organic credits
+    const [
+      { data: users, error: usersErr },
+      { data: follows, error: followsErr },
+      creditsRes,
+    ] = await Promise.all([
       db
         .from("users")
         .select("id,user_name,display_name,first_name,last_name,avatar,is_featured_tastemaker,tastemaker_tagline,computed_favorite_media_types,people_discoverable,is_persona")
-        .eq("people_discoverable", true)
+        .or("people_discoverable.eq.true,is_featured_tastemaker.eq.true")
         .or("is_persona.is.null,is_persona.eq.false")
-        .limit(200),
+        .limit(300),
       db
         .from("tastemaker_follows")
         .select("follower_id,tastemaker_id"),
+      db
+        .from("tastemaker_credits")
+        .select("tastemaker_user_id,media_type"),
     ]);
 
     if (usersErr) return json({ error: `Could not load tastemakers: ${usersErr.message}` }, 500);
     if (followsErr) return json({ error: `Could not load follows: ${followsErr.message}` }, 500);
 
-    const eligibleUsers = (users || []).filter((u: any) =>
-      u.id && u.id !== myId && !blockedIds.has(u.id),
-    );
-    const eligibleIds = eligibleUsers.map((u: any) => u.id);
-
-    // Fetch recent public post counts & top media types for eligible users
-    const postCountByUser = new Map<string, number>();
-    const mediaTypesByUser = new Map<string, Map<string, number>>();
-    if (eligibleIds.length > 0) {
-      const { data: recentPosts } = await db
-        .from("social_posts")
-        .select("user_id,media_type")
-        .in("user_id", eligibleIds.slice(0, 100))
-        .order("created_at", { ascending: false })
-        .limit(1000);
-      for (const p of recentPosts || []) {
-        if (!p.user_id) continue;
-        postCountByUser.set(p.user_id, (postCountByUser.get(p.user_id) || 0) + 1);
-        const mt = String(p.media_type || "").toLowerCase();
+    // Tally organic tastemaker credits behind the scenes (never exposed as public numbers)
+    const creditCountByUser = new Map<string, number>();
+    const creditMediaTypesByUser = new Map<string, Map<string, number>>();
+    if (!creditsRes.error && Array.isArray(creditsRes.data)) {
+      for (const row of creditsRes.data) {
+        const uid = row.tastemaker_user_id;
+        if (!uid) continue;
+        creditCountByUser.set(uid, (creditCountByUser.get(uid) || 0) + 1);
+        const mt = String(row.media_type || "").toLowerCase();
         if (mt && MEDIA_LABEL[mt]) {
-          if (!mediaTypesByUser.has(p.user_id)) mediaTypesByUser.set(p.user_id, new Map());
-          const map = mediaTypesByUser.get(p.user_id)!;
+          if (!creditMediaTypesByUser.has(uid)) creditMediaTypesByUser.set(uid, new Map());
+          const map = creditMediaTypesByUser.get(uid)!;
           map.set(mt, (map.get(mt) || 0) + 1);
         }
       }
     }
 
-    const followerCountByUser = new Map<string, number>();
     const myFollowingIds = new Set<string>();
     for (const f of follows || []) {
-      followerCountByUser.set(f.tastemaker_id, (followerCountByUser.get(f.tastemaker_id) || 0) + 1);
       if (myId && f.follower_id === myId) myFollowingIds.add(f.tastemaker_id);
     }
 
-    const mapped = eligibleUsers.map((u: any) => {
-      const followerCount = followerCountByUser.get(u.id) || 0;
-      const postCount = postCountByUser.get(u.id) || 0;
-      return {
-        id: u.id,
-        user_name: u.user_name,
-        display_name: formatDisplayName(u),
-        avatar: u.avatar || null,
-        tagline: buildTagline(u, mediaTypesByUser.get(u.id)),
-        is_featured: !!u.is_featured_tastemaker,
-        follower_count: followerCount,
-        post_count: postCount,
-        is_following: myFollowingIds.has(u.id),
-      };
+    const eligibleUsers = (users || []).filter((u: any) =>
+      u.id && !blockedIds.has(u.id),
+    );
+
+    const toPublicTastemaker = (u: any) => ({
+      id: u.id,
+      user_name: u.user_name,
+      display_name: u.is_featured_tastemaker && u.display_name ? String(u.display_name).trim() : formatDisplayName(u),
+      avatar: u.avatar || null,
+      tagline: buildTagline(u, creditMediaTypesByUser.get(u.id)),
+      is_featured: !!u.is_featured_tastemaker,
+      is_following: myFollowingIds.has(u.id),
     });
 
-    const rankScore = (t: (typeof mapped)[number]) => t.follower_count * 5 + t.post_count;
+    // 1. Featured Tastemakers — manually designated, independent of organic ranking
+    const featured = eligibleUsers
+      .filter((u: any) => u.is_featured_tastemaker === true)
+      .sort((a: any, b: any) => String(a.display_name || a.user_name || "").localeCompare(String(b.display_name || b.user_name || "")))
+      .map(toPublicTastemaker);
 
-    const featured = mapped
-      .filter((t) => t.is_featured)
-      .sort((a, b) => rankScore(b) - rankScore(a));
-
-    const tastemakers = mapped
-      .filter((t) => !t.is_featured && (t.post_count > 0 || t.follower_count > 0))
-      .sort((a, b) => rankScore(b) - rankScore(a))
-      .slice(0, 15);
+    // 2. Top Tastemakers — organically earned strictly from tastemaker_credits
+    //    (Featured status never boosts or changes organic ranking; featured accounts
+    //     can still earn organic placement if they qualify on credits.)
+    const topTastemakers = eligibleUsers
+      .filter((u: any) => u.id !== myId && u.people_discoverable && (creditCountByUser.get(u.id) || 0) > 0)
+      .sort((a: any, b: any) => (creditCountByUser.get(b.id) || 0) - (creditCountByUser.get(a.id) || 0))
+      .slice(0, 15)
+      .map(toPublicTastemaker);
 
     const search_results = queryText.length >= 2
-      ? mapped
+      ? eligibleUsers
+          .filter((u: any) => u.id !== myId)
+          .map(toPublicTastemaker)
           .filter((t) =>
             t.display_name.toLowerCase().includes(queryText) ||
             String(t.user_name || "").toLowerCase().includes(queryText) ||
             t.tagline.toLowerCase().includes(queryText),
           )
-          .sort((a, b) => rankScore(b) - rankScore(a))
+          .sort((a, b) => Number(b.is_featured) - Number(a.is_featured) || (creditCountByUser.get(b.id) || 0) - (creditCountByUser.get(a.id) || 0))
           .slice(0, 12)
       : null;
 
     return json({
       featured,
-      tastemakers,
+      tastemakers: topTastemakers,
       search_results,
       following_ids: [...myFollowingIds],
     });

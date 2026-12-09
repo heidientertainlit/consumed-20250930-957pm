@@ -720,6 +720,7 @@ function Tribes({ query, selected, onSelect, membership, relatedPeople }: { quer
 function TribeDetail({ tribe, onBack, membership, personalized, allowOverall }: { tribe: Tribe; onBack: () => void; membership: ReturnType<typeof useMutation<TribesResponse, Error, { slug: string; joined: boolean }>>; personalized: boolean; allowOverall: boolean }) {
   const { toast } = useToast();
   const [showPeople, setShowPeople] = useState(false);
+  const [takeMediaToAdd, setTakeMediaToAdd] = useState<{ media: TribeMedia; authorId: string; takeId: string } | null>(null);
   const positioning = groupAffinityPositioning(tribe, allowOverall);
   const connectionMedia = tribe.media.filter((item) => item.title?.trim()).slice(0, 3);
   const lovedMedia = (tribe.loved_media || []).filter((item) => item.title?.trim()).slice(0, 6);
@@ -755,15 +756,48 @@ function TribeDetail({ tribe, onBack, membership, personalized, allowOverall }: 
         const mediaHref = mediaDetailHref(take.media);
         return <article key={take.id} className="rounded-2xl border border-[#e1d9e3] bg-white p-4 shadow-sm">
           <div className="flex items-center gap-2">{take.author.avatar_url ? <img src={take.author.avatar_url} alt="" className="h-7 w-7 rounded-full object-cover" /> : <span className="grid h-7 w-7 place-items-center rounded-full bg-[#e5dff3] text-[9px] font-bold text-[#4c3972]">{initials(take.author.display_name)}</span>}<span className="text-xs font-bold text-[#3b2c47]">{take.author.display_name}</span></div>
-          {take.media?.title && (mediaHref
-            ? <Link href={mediaHref} className="mt-3 block text-xs font-bold uppercase tracking-[.08em] text-[#67447c] hover:underline focus:outline-none focus-visible:underline">{take.media.title}</Link>
-            : <p className="mt-3 text-xs font-bold uppercase tracking-[.08em] text-[#67447c]">{take.media.title}</p>)}
+          {take.media?.title && (
+            <div className="mt-3 flex items-center justify-between gap-2">
+              {mediaHref
+                ? <Link href={mediaHref} className="block truncate text-xs font-bold uppercase tracking-[.08em] text-[#67447c] hover:underline focus:outline-none focus-visible:underline">{take.media.title}</Link>
+                : <p className="truncate text-xs font-bold uppercase tracking-[.08em] text-[#67447c]">{take.media.title}</p>}
+              {mediaHref && (
+                <button
+                  type="button"
+                  onClick={() => setTakeMediaToAdd({ media: take.media!, authorId: take.author.id, takeId: take.id })}
+                  aria-label={`Add ${take.media.title} to your lists`}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#d8c8f1] bg-[#f4eefb] px-2.5 py-0.5 text-[11px] font-semibold text-[#6639c8] hover:bg-[#ebe0f8]"
+                >
+                  <Plus size={12} /> Add
+                </button>
+              )}
+            </div>
+          )}
           <Link href={`/post/${encodeURIComponent(take.id)}`} className="block rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67447c]">
             <p className="mt-1 line-clamp-3 text-sm leading-5 text-[#544b58]">“{take.content}”</p>
             <p className="mt-3 text-xs font-semibold text-[#85798b]">♥ {take.likes_count || 0} · {take.comments_count || 0} replies</p>
           </Link>
         </article>;
       })}</div></div>}
+      {takeMediaToAdd && (
+        <QuickAddListSheet
+          isOpen
+          onClose={() => setTakeMediaToAdd(null)}
+          media={{
+            title: takeMediaToAdd.media.title,
+            mediaType: normalizedGroupMediaType(takeMediaToAdd.media.media_type) === "shows" ? "tv" : (takeMediaToAdd.media.media_type || "movie").trim().toLowerCase(),
+            imageUrl: takeMediaToAdd.media.image_url,
+            externalId: takeMediaToAdd.media.external_id?.trim(),
+            externalSource: takeMediaToAdd.media.external_source?.trim(),
+            creator: takeMediaToAdd.media.creator,
+          }}
+          attribution={{
+            ownerUserId: takeMediaToAdd.authorId,
+            sourceType: "tribe_post",
+            sourceId: takeMediaToAdd.takeId,
+          }}
+        />
+      )}
      </div>
   </section>;
 }
@@ -822,8 +856,6 @@ type TastemakerItem = {
   avatar: string | null;
   tagline: string;
   is_featured: boolean;
-  follower_count: number;
-  post_count: number;
   is_following: boolean;
 };
 
@@ -959,7 +991,7 @@ function Creators({ query }: { query: ReturnType<typeof useQuery<any[]>> }) {
           const patch = (list: TastemakerItem[]) =>
             list.map((item) =>
               item.id === result.tastemaker_id
-                ? { ...item, is_following: result.is_following, follower_count: result.follower_count }
+                ? { ...item, is_following: result.is_following }
                 : item,
             );
           return {
@@ -1035,13 +1067,15 @@ function Creators({ query }: { query: ReturnType<typeof useQuery<any[]>> }) {
       )}
     </div>
 
-    {/* Featured Tastemakers — shown automatically once any partner is flagged */}
-    {featured.length > 0 && (
-      <div className="mb-7">
-        <div className="mb-1 flex items-baseline justify-between">
-          <h3 className="font-serif text-[20px] font-medium tracking-[-.025em] text-[#30203f]">Featured Tastemakers</h3>
-        </div>
-        <p className="mb-3 text-xs text-[#7b7180]">Voices worth following.</p>
+    {/* 1. Featured Tastemakers — manually designated official partners */}
+    <div className="mb-7">
+      <div className="mb-1 flex items-baseline justify-between">
+        <h3 className="font-serif text-[20px] font-medium tracking-[-.025em] text-[#30203f]">Featured Tastemakers</h3>
+      </div>
+      <p className="mb-3 text-xs text-[#7b7180]">Voices worth following.</p>
+      {tastemakersQuery.isLoading ? (
+        <div className="h-16 animate-pulse rounded-2xl bg-[#e6e0e7]" />
+      ) : featured.length > 0 ? (
         <div className="divide-y divide-[#e2dce4] rounded-2xl border border-[#e2dce4] bg-white px-4">
           {featured.map((person) => (
             <TastemakerRow
@@ -1052,15 +1086,17 @@ function Creators({ query }: { query: ReturnType<typeof useQuery<any[]>> }) {
             />
           ))}
         </div>
-      </div>
-    )}
+      ) : (
+        <p className="rounded-xl border border-[#ded6e2] bg-[#fbf9fa] p-4 text-sm text-[#746b7b]">
+          Featured partners coming soon.
+        </p>
+      )}
+    </div>
 
-    {/* Tastemakers */}
+    {/* 2. Top Tastemakers — organically earned from qualifying media adds */}
     <div className="mb-8">
       <div className="mb-1 flex items-baseline justify-between">
-        <h3 className="font-serif text-[20px] font-medium tracking-[-.025em] text-[#30203f]">
-          {featured.length > 0 ? "Rising Tastemakers" : "Tastemakers"}
-        </h3>
+        <h3 className="font-serif text-[20px] font-medium tracking-[-.025em] text-[#30203f]">Top Tastemakers</h3>
         {tastemakers.length > 6 && (
           <button
             type="button"
@@ -1078,7 +1114,6 @@ function Creators({ query }: { query: ReturnType<typeof useQuery<any[]>> }) {
         <div className="space-y-2.5">
           <div className="h-16 animate-pulse rounded-2xl bg-[#e6e0e7]" />
           <div className="h-16 animate-pulse rounded-2xl bg-[#e6e0e7]" />
-          <div className="h-16 animate-pulse rounded-2xl bg-[#e6e0e7]" />
         </div>
       ) : visibleTastemakers.length > 0 ? (
         <div className="divide-y divide-[#e2dce4] rounded-2xl border border-[#e2dce4] bg-white px-4">
@@ -1093,17 +1128,17 @@ function Creators({ query }: { query: ReturnType<typeof useQuery<any[]>> }) {
         </div>
       ) : (
         <p className="rounded-xl border border-[#ded6e2] bg-[#fbf9fa] p-4 text-sm text-[#746b7b]">
-          No tastemakers to show yet.
+          Top Tastemakers will appear here as people add titles inspired by others on Consumed.
         </p>
       )}
     </div>
 
-    {/* Your Favorite Creators + Discover More Creators */}
+    {/* 3. Creators — existing external talent functionality preserved */}
     <div className="border-t border-[#ded7e1] pt-7">
       <div className="mb-1 flex items-baseline justify-between">
-        <h3 className="font-serif text-[20px] font-medium tracking-[-.025em] text-[#30203f]">Your Favorite Creators</h3>
+        <h3 className="font-serif text-[20px] font-medium tracking-[-.025em] text-[#30203f]">Creators</h3>
       </div>
-      <p className="mb-4 text-xs text-[#7b7180]">The people behind what you love.</p>
+      <p className="mb-4 text-xs text-[#7b7180]">The people behind what you love — authors, actors, directors, and musicians.</p>
       {query.isError && <div className="mb-5"><ErrorState onRetry={() => query.refetch()} /></div>}
       {query.isLoading ? <div className="mb-5 h-28 animate-pulse rounded-xl bg-[#e6e0e7]" /> : query.data?.length ? <div className="mb-5">
         <div className="flex gap-4 overflow-x-auto border-y border-[#ded7e1] py-4">{query.data.map((creator: any) => <div key={`${creator.external_source}-${creator.external_id}`} className="w-20 shrink-0 text-center">{creator.creator_image ? <img src={creator.creator_image} alt="" className="mx-auto h-12 w-12 rounded-full object-cover" /> : <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-[#e4ddec] text-xs font-bold text-[#57416f]">{initials(creator.creator_name)}</span>}<p className="mt-2 line-clamp-2 text-xs font-bold">{creator.creator_name}</p><p className="truncate text-[10px] text-[#827887]">{creator.creator_role}</p></div>)}</div>

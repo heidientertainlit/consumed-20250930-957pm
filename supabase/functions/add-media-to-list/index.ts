@@ -3,6 +3,11 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { resolveCanonicalMedia } from '../_shared/canonical-media.ts';
 import { resolveBookCover } from '../_shared/book-cover-quality.ts';
 import { isBookType } from '../_shared/book-cover-candidates.ts';
+import {
+  hasUserAlreadyTrackedMedia,
+  parseTastemakerAttribution,
+  recordTastemakerCredit,
+} from '../_shared/tastemaker-credits.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -287,6 +292,17 @@ serve(async (req) => {
       }
     }
 
+    const tastemakerAttribution = parseTastemakerAttribution(requestBody.attribution);
+    const alreadyTrackedBeforeInsert = tastemakerAttribution
+      ? await hasUserAlreadyTrackedMedia(
+          adminClient,
+          appUser?.id,
+          canonicalMediaId,
+          media_external_source || 'tmdb',
+          media_external_id,
+        )
+      : false;
+
     const listItemPayload = {
         list_id: list_id,
         user_id: appUser?.id,
@@ -324,6 +340,18 @@ serve(async (req) => {
     }
 
     console.log('Successfully added media to list:', list.title);
+
+    if (tastemakerAttribution && mediaItem) {
+      await recordTastemakerCredit(adminClient, {
+        actorUserId: appUser?.id,
+        attribution: tastemakerAttribution,
+        alreadyTrackedBeforeInsert,
+        canonicalMediaId,
+        externalSource: media_external_source || 'tmdb',
+        externalId: media_external_id,
+        mediaType: media_type,
+      });
+    }
 
     let socialPostCreated = false;
     let socialPostError = null;

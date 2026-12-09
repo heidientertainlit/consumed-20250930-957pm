@@ -6745,7 +6745,7 @@ export default function Feed() {
               fetchComments={fetchComments}
               currentUserId={effectiveUserId || currentAppUserId || undefined}
               onDeletePost={handleDeletePost}
-              onAddToList={(media: any) => { setQuickAddMedia(media); setIsQuickAddOpen(true); }}
+              onAddToList={(media: any) => { setQuickAddMedia({ ...media, ...(p.user?.id ? { attribution: { ownerUserId: p.user.id, sourceType: (p.rating || p.post_type === 'review' || p.post_type === 'rate-review') ? 'review' : 'chatter_post', sourceId: p.id } } : {}) }); setIsQuickAddOpen(true); }}
               forceActionFirst={true}
               forceNormal={true}
               isFeaturedReview={keyPrefix === "top-rating-deck"}
@@ -6779,7 +6779,7 @@ export default function Feed() {
               fetchComments={fetchComments}
               currentUserId={effectiveUserId || currentAppUserId || undefined}
               onDeletePost={handleDeletePost}
-              onAddToList={(media) => { setQuickAddMedia(media); setIsQuickAddOpen(true); }}
+              onAddToList={(media) => { setQuickAddMedia({ ...media, ...(p.user?.id ? { attribution: { ownerUserId: p.user.id, sourceType: (p.rating || p.post_type === 'review' || p.post_type === 'rate-review') ? 'review' : 'chatter_post', sourceId: p.id } } : {}) }); setIsQuickAddOpen(true); }}
               forceNormal={true}
               stackPosts={allPosts}
               stackIndex={idx}
@@ -6900,7 +6900,7 @@ export default function Feed() {
               fetchComments={fetchComments}
               currentUserId={effectiveUserId || currentAppUserId || undefined}
               onDeletePost={handleDeletePost}
-              onAddToList={(media: any) => { setQuickAddMedia(media); setIsQuickAddOpen(true); }}
+              onAddToList={(media: any) => { setQuickAddMedia({ ...media, ...(originalPost.user?.id ? { attribution: { ownerUserId: originalPost.user.id, sourceType: (originalPost.rating || originalPost.post_type === 'review' || originalPost.post_type === 'rate-review') ? 'review' : 'chatter_post', sourceId: originalPost.id } } : {}) }); setIsQuickAddOpen(true); }}
               forceActionFirst={true}
               forceNormal={true}
               showFullName={originalPost.user?.id === (effectiveUserId || currentAppUserId) || friendIds.has(originalPost.user?.id)}
@@ -7106,7 +7106,7 @@ export default function Feed() {
             fetchComments={fetchComments}
             currentUserId={effectiveUserId || currentAppUserId || undefined}
             onDeletePost={handleDeletePost}
-            onAddToList={(media: any) => { setQuickAddMedia(media); setIsQuickAddOpen(true); }}
+            onAddToList={(media: any) => { setQuickAddMedia({ ...media, ...(item.user?.id ? { attribution: { ownerUserId: item.user.id, sourceType: (item.rating || item.post_type === 'review' || item.post_type === 'rate-review') ? 'review' : 'chatter_post', sourceId: item.id } } : {}) }); setIsQuickAddOpen(true); }}
             forceNormal
             showFullName={item.user?.id === (effectiveUserId || currentAppUserId) || friendIds.has(item.user?.id)}
           />
@@ -7134,7 +7134,7 @@ export default function Feed() {
         onDeleteComment={handleDeleteComment}
         onDeletePost={handleDeletePost}
         onLikeComment={handleLikeComment}
-        onAddToList={(media) => { setQuickAddMedia(media); setIsQuickAddOpen(true); }}
+        onAddToList={(media) => { setQuickAddMedia({ ...media, ...(post.user?.id ? { attribution: { ownerUserId: post.user.id, sourceType: (post.rating || post.post_type === 'review' || post.post_type === 'rate-review') ? 'review' : 'chatter_post', sourceId: post.id } } : {}) }); setIsQuickAddOpen(true); }}
       />
     );
   };
@@ -10249,7 +10249,7 @@ export default function Feed() {
                       onBet={(postId, mediaTitle, userName, targetUserId, externalId, externalSource, mediaType) => 
                         setActiveBetPost({ postId, mediaTitle, userName, targetUserId, externalId, externalSource, mediaType })
                       }
-                      onAddToList={(media) => { setQuickAddMedia(media); setIsQuickAddOpen(true); }}
+                      onAddToList={(media) => { setQuickAddMedia({ ...media, ...(post.user?.id ? { attribution: { ownerUserId: post.user.id, sourceType: (post.rating || post.post_type === 'review' || post.post_type === 'rate-review') ? 'review' : 'chatter_post', sourceId: post.id } } : {}) }); setIsQuickAddOpen(true); }}
                     />
                   );
                 }
