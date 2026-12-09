@@ -93,6 +93,8 @@ export function RanksCarousel({ expanded = false, offset = 0, rankIndex }: Ranks
   const blocksReady = !authLoading && (!viewerId || blocks.isSuccess);
   const { toast } = useToast();
   const scrollRef = useRef<HTMLDivElement>(null);
+  const slideRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const [containerHeight, setContainerHeight] = useState<number | undefined>(undefined);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [expandedRanks, setExpandedRanks] = useState<Record<string, boolean>>({});
   const [localRankings, setLocalRankings] = useState<Record<string, RankItem[]>>({});
@@ -486,6 +488,19 @@ export function RanksCarousel({ expanded = false, offset = 0, rankIndex }: Ranks
     }));
   };
 
+  useEffect(() => {
+    const updateHeight = () => {
+      const el = slideRefs.current[currentIndex];
+      if (el) setContainerHeight(el.offsetHeight);
+    };
+    updateHeight();
+    const el = slideRefs.current[currentIndex];
+    if (!el) return;
+    const ro = new ResizeObserver(updateHeight);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [currentIndex, ranks, expandedRanks, showComments, submittedRankIds, addingToRank]);
+
   if (isLoading) {
     return (
       <div className="bg-white border border-gray-100 shadow rounded-2xl p-5">
@@ -544,9 +559,10 @@ export function RanksCarousel({ expanded = false, offset = 0, rankIndex }: Ranks
         <div
           ref={scrollRef}
           onScroll={handleScroll}
-          className="flex gap-3 overflow-x-auto scrollbar-hide snap-x snap-mandatory -mx-1 px-1"
+          className="flex items-start gap-3 overflow-x-auto overflow-y-hidden scrollbar-hide snap-x snap-mandatory -mx-1 px-1 transition-[height] duration-200"
+          style={containerHeight ? { height: `${containerHeight}px` } : undefined}
         >
-      {ranks.map((rank) => {
+      {ranks.map((rank, slideIdx) => {
         const isVotingExpanded = expandedVoting[rank.id];
         const isExpanded = expandedRanks[rank.id];
         const currentItems = localRankings[rank.id] || rank.items;
@@ -555,7 +571,11 @@ export function RanksCarousel({ expanded = false, offset = 0, rankIndex }: Ranks
         const hiddenCount = currentItems.length - previewItems.length;
 
         return (
-          <div key={rank.id} className="flex-shrink-0 w-full snap-center">
+          <div
+            key={rank.id}
+            ref={(el) => { slideRefs.current[slideIdx] = el; }}
+            className="flex-shrink-0 w-full snap-center"
+          >
             <div>
               <h3 className="mb-1 text-[18px] font-semibold leading-snug text-gray-900">{rank.title}</h3>
               <p className="mb-3 text-[11px] font-medium text-gray-400">By {rank.creatorName}</p>
