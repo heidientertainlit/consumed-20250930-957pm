@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useSearch } from "wouter";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronRight, Clock, Dna, Loader2, Plus, Share2, Sparkles, Star, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronRight, Clock, Dna, Loader2, Plus, Search, Share2, Sparkles, Star, Users, X } from "lucide-react";
 import { QuickAddListSheet } from "@/components/quick-add-list-sheet";
 import Navigation from "@/components/navigation";
 import FollowCreatorsCard from "@/components/follow-creators-card";
@@ -815,19 +815,302 @@ function MediaShelf({ media, tribe, metric }: { media: TribeMedia[]; tribe: Trib
   </>;
 }
 
+type TastemakerItem = {
+  id: string;
+  user_name: string;
+  display_name: string;
+  avatar: string | null;
+  tagline: string;
+  is_featured: boolean;
+  follower_count: number;
+  post_count: number;
+  is_following: boolean;
+};
+
+type TastemakersResponse = {
+  featured: TastemakerItem[];
+  tastemakers: TastemakerItem[];
+  search_results: TastemakerItem[] | null;
+  following_ids: string[];
+};
+
+function TastemakerRow({
+  person,
+  onToggleFollow,
+  busy,
+}: {
+  person: TastemakerItem;
+  onToggleFollow: (person: TastemakerItem) => void;
+  busy: boolean;
+}) {
+  return (
+    <div
+      className="flex items-center gap-3 py-3.5"
+      data-testid={`tastemaker-row-${person.id}`}
+    >
+      <Link
+        href={`/u/${encodeURIComponent(person.id)}`}
+        className="flex min-w-0 flex-1 items-center gap-3"
+      >
+        {person.avatar ? (
+          <img
+            src={person.avatar}
+            alt={person.display_name}
+            className="h-11 w-11 shrink-0 rounded-full object-cover ring-1 ring-[#e2dce4]"
+          />
+        ) : (
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#e5dff3] text-xs font-bold text-[#4c3972]">
+            {initials(person.display_name)}
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-bold text-[#30203f]">{person.display_name}</p>
+          <p className="truncate text-xs text-[#7b7180]">{person.tagline}</p>
+        </div>
+      </Link>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => onToggleFollow(person)}
+        data-testid={`tastemaker-follow-${person.id}`}
+        className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors disabled:opacity-60 ${
+          person.is_following
+            ? "border border-[#d8c8f1] bg-[#f4eefb] text-[#6639c8]"
+            : "bg-[#7040dc] text-white hover:bg-[#5e32c4]"
+        }`}
+      >
+        {busy ? (
+          <Loader2 size={13} className="animate-spin" />
+        ) : person.is_following ? (
+          <>
+            <Check size={13} />
+            Following
+          </>
+        ) : (
+          <>
+            Follow
+            <Plus size={13} />
+          </>
+        )}
+      </button>
+    </div>
+  );
+}
+
 function Creators({ query }: { query: ReturnType<typeof useQuery<any[]>> }) {
+  const { user, session } = useAuth();
+  const queryClient = useQueryClient();
+  const [searchInput, setSearchInput] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [showAllTastemakers, setShowAllTastemakers] = useState(false);
+  const [pendingFollowId, setPendingFollowId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(searchInput.trim()), 250);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
+
+  const tastemakersQuery = useQuery<TastemakersResponse>({
+    queryKey: ["people-tastemakers", user?.id || "guest", debouncedSearch],
+    queryFn: async () => {
+      const bearer = session?.access_token || import.meta.env.VITE_SUPABASE_ANON_KEY || "";
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (bearer) headers.Authorization = `Bearer ${bearer}`;
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/people-tastemakers`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          action: "load",
+          ...(debouncedSearch.length >= 2 ? { query: debouncedSearch } : {}),
+        }),
+      });
+      if (!res.ok) throw new Error("Failed to load tastemakers");
+      return res.json();
+    },
+    staleTime: 30 * 1000,
+  });
+
+  const followMutation = useMutation({
+    mutationFn: async (person: TastemakerItem) => {
+      if (!session?.access_token) throw new Error("Sign in to follow tastemakers.");
+      setPendingFollowId(person.id);
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/people-tastemakers`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          action: person.is_following ? "unfollow" : "follow",
+          tastemaker_id: person.id,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => null);
+        throw new Error(err?.error || "Could not update follow");
+      }
+      return res.json();
+    },
+    onSuccess: (result) => {
+      queryClient.setQueriesData<TastemakersResponse>(
+        { queryKey: ["people-tastemakers"] },
+        (current) => {
+          if (!current) return current;
+          const patch = (list: TastemakerItem[]) =>
+            list.map((item) =>
+              item.id === result.tastemaker_id
+                ? { ...item, is_following: result.is_following, follower_count: result.follower_count }
+                : item,
+            );
+          return {
+            ...current,
+            featured: patch(current.featured),
+            tastemakers: patch(current.tastemakers),
+            search_results: current.search_results ? patch(current.search_results) : null,
+          };
+        },
+      );
+    },
+    onSettled: () => setPendingFollowId(null),
+  });
+
+  const featured = tastemakersQuery.data?.featured || [];
+  const tastemakers = tastemakersQuery.data?.tastemakers || [];
+  const visibleTastemakers = showAllTastemakers ? tastemakers : tastemakers.slice(0, 6);
+  const searchResults = tastemakersQuery.data?.search_results;
+  const isSearching = searchInput.trim().length >= 2 && (searchInput.trim() !== debouncedSearch || tastemakersQuery.isFetching);
+
   return <section className="mt-7">
     <div className="mb-5">
       <p className="text-[10px] font-medium uppercase tracking-[.18em] text-[#817786]">TASTEMAKERS</p>
-      <h2 className="mt-2 font-serif text-[24px] font-medium leading-[1.05] tracking-[-.035em] text-[#30203f]">Follow the people behind what you love.</h2>
+      <h2 className="mt-2 font-serif text-[26px] font-medium leading-[1.06] tracking-[-.035em] text-[#30203f]">Good taste is contagious.</h2>
+      <p className="mt-2 text-sm leading-5 text-[#746b7b]">Discover the people who create, shape and inspire what you consume.</p>
     </div>
-    <CreatorSearch followedCreators={query.data || []} followsReady={query.isSuccess} />
-    <h3 className="mb-3 text-base font-bold text-[#30263a]">Following</h3>
-    {query.isError && <div className="mb-5"><ErrorState onRetry={() => query.refetch()} /></div>}
-    {query.isLoading ? <div className="h-28 animate-pulse rounded-xl bg-[#e6e0e7]" /> : query.data?.length ? <div className="mb-5">
-      <div className="flex gap-4 overflow-x-auto border-y border-[#ded7e1] py-4">{query.data.map((creator: any) => <div key={`${creator.external_source}-${creator.external_id}`} className="w-20 shrink-0 text-center">{creator.creator_image ? <img src={creator.creator_image} alt="" className="mx-auto h-12 w-12 rounded-full object-cover" /> : <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-[#e4ddec] text-xs font-bold text-[#57416f]">{initials(creator.creator_name)}</span>}<p className="mt-2 line-clamp-2 text-xs font-bold">{creator.creator_name}</p><p className="truncate text-[10px] text-[#827887]">{creator.creator_role}</p></div>)}</div>
-    </div> : query.isSuccess ? <p className="mb-5 border-t border-[#ded7e1] pt-4 text-sm text-[#817686]">You’re not following any tastemakers yet.</p> : null}
-    <FollowCreatorsCard dismissible={false} />
+
+    {/* Find tastemakers search */}
+    <div className="mb-6">
+      <div className="relative">
+        <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#84768c]" />
+        <input
+          type="search"
+          aria-label="Find tastemakers"
+          placeholder="Find tastemakers"
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+          maxLength={120}
+          className="w-full rounded-xl border border-[#dcd3e1] bg-white py-3 pl-11 pr-11 text-sm text-[#30203f] outline-none placeholder:text-[#918696] focus:border-[#7040dc] focus:ring-2 focus:ring-[#7040dc]/15 [&::-webkit-search-cancel-button]:hidden"
+        />
+        {searchInput && (
+          <button
+            type="button"
+            onClick={() => setSearchInput("")}
+            aria-label="Clear tastemaker search"
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-2 text-[#84768c] hover:bg-[#f0eaf4]"
+          >
+            <X size={16} />
+          </button>
+        )}
+      </div>
+      {searchInput.trim().length >= 2 && (
+        <div className="mt-3">
+          {isSearching ? (
+            <div className="flex items-center gap-2 text-sm text-[#746b7b]">
+              <Loader2 size={16} className="animate-spin" /> Finding tastemakers…
+            </div>
+          ) : searchResults && searchResults.length > 0 ? (
+            <div className="divide-y divide-[#e2dce4] rounded-xl border border-[#e2dce4] bg-white px-3.5">
+              {searchResults.map((person) => (
+                <TastemakerRow
+                  key={person.id}
+                  person={person}
+                  busy={pendingFollowId === person.id}
+                  onToggleFollow={(p) => followMutation.mutate(p)}
+                />
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-[#746b7b]">No tastemakers found for “{debouncedSearch}”.</p>
+          )}
+        </div>
+      )}
+    </div>
+
+    {/* Featured Tastemakers — shown automatically once any partner is flagged */}
+    {featured.length > 0 && (
+      <div className="mb-7">
+        <div className="mb-1 flex items-baseline justify-between">
+          <h3 className="font-serif text-[20px] font-medium tracking-[-.025em] text-[#30203f]">Featured Tastemakers</h3>
+        </div>
+        <p className="mb-3 text-xs text-[#7b7180]">Voices worth following.</p>
+        <div className="divide-y divide-[#e2dce4] rounded-2xl border border-[#e2dce4] bg-white px-4">
+          {featured.map((person) => (
+            <TastemakerRow
+              key={person.id}
+              person={person}
+              busy={pendingFollowId === person.id}
+              onToggleFollow={(p) => followMutation.mutate(p)}
+            />
+          ))}
+        </div>
+      </div>
+    )}
+
+    {/* Tastemakers */}
+    <div className="mb-8">
+      <div className="mb-1 flex items-baseline justify-between">
+        <h3 className="font-serif text-[20px] font-medium tracking-[-.025em] text-[#30203f]">
+          {featured.length > 0 ? "Rising Tastemakers" : "Tastemakers"}
+        </h3>
+        {tastemakers.length > 6 && (
+          <button
+            type="button"
+            onClick={() => setShowAllTastemakers((v) => !v)}
+            className="text-xs font-semibold text-[#7040dc]"
+          >
+            {showAllTastemakers ? "Show less" : "See all"}
+          </button>
+        )}
+      </div>
+      <p className="mb-3 text-xs text-[#7b7180]">People on Consumed whose taste is catching on.</p>
+      {tastemakersQuery.isError ? (
+        <ErrorState onRetry={() => tastemakersQuery.refetch()} />
+      ) : tastemakersQuery.isLoading ? (
+        <div className="space-y-2.5">
+          <div className="h-16 animate-pulse rounded-2xl bg-[#e6e0e7]" />
+          <div className="h-16 animate-pulse rounded-2xl bg-[#e6e0e7]" />
+          <div className="h-16 animate-pulse rounded-2xl bg-[#e6e0e7]" />
+        </div>
+      ) : visibleTastemakers.length > 0 ? (
+        <div className="divide-y divide-[#e2dce4] rounded-2xl border border-[#e2dce4] bg-white px-4">
+          {visibleTastemakers.map((person) => (
+            <TastemakerRow
+              key={person.id}
+              person={person}
+              busy={pendingFollowId === person.id}
+              onToggleFollow={(p) => followMutation.mutate(p)}
+            />
+          ))}
+        </div>
+      ) : (
+        <p className="rounded-xl border border-[#ded6e2] bg-[#fbf9fa] p-4 text-sm text-[#746b7b]">
+          No tastemakers to show yet.
+        </p>
+      )}
+    </div>
+
+    {/* Your Favorite Creators + Discover More Creators */}
+    <div className="border-t border-[#ded7e1] pt-7">
+      <div className="mb-1 flex items-baseline justify-between">
+        <h3 className="font-serif text-[20px] font-medium tracking-[-.025em] text-[#30203f]">Your Favorite Creators</h3>
+      </div>
+      <p className="mb-4 text-xs text-[#7b7180]">The people behind what you love.</p>
+      {query.isError && <div className="mb-5"><ErrorState onRetry={() => query.refetch()} /></div>}
+      {query.isLoading ? <div className="mb-5 h-28 animate-pulse rounded-xl bg-[#e6e0e7]" /> : query.data?.length ? <div className="mb-5">
+        <div className="flex gap-4 overflow-x-auto border-y border-[#ded7e1] py-4">{query.data.map((creator: any) => <div key={`${creator.external_source}-${creator.external_id}`} className="w-20 shrink-0 text-center">{creator.creator_image ? <img src={creator.creator_image} alt="" className="mx-auto h-12 w-12 rounded-full object-cover" /> : <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-[#e4ddec] text-xs font-bold text-[#57416f]">{initials(creator.creator_name)}</span>}<p className="mt-2 line-clamp-2 text-xs font-bold">{creator.creator_name}</p><p className="truncate text-[10px] text-[#827887]">{creator.creator_role}</p></div>)}</div>
+      </div> : query.isSuccess ? <p className="mb-5 border-t border-[#ded7e1] pt-4 text-sm text-[#817686]">You’re not following any creators yet.</p> : null}
+      <CreatorSearch followedCreators={query.data || []} followsReady={query.isSuccess} />
+      <FollowCreatorsCard dismissible={false} />
+    </div>
   </section>;
 }
 

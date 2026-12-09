@@ -62,7 +62,7 @@ export function CreatorSearch({ followedCreators, followsReady }: {
   });
   const follow = useMutation({
     mutationFn: async ({ creator, following }: { creator: CreatorResult; following: boolean }) => {
-      if (!user?.id || !session?.access_token) throw new Error("Sign in to follow tastemakers.");
+      if (!user?.id || !session?.access_token) throw new Error("Sign in to follow creators.");
       const targets = following ? matchingCreatorFollows(creator, followedCreators) : [creator];
       for (const target of targets) {
         const response = await fetch(`${SUPABASE_URL}/functions/v1/follow-creator`, {
@@ -79,7 +79,7 @@ export function CreatorSearch({ followedCreators, followsReady }: {
         });
         if (!response.ok && !(response.status === 409 && !following)) {
           const data = await response.json().catch(() => null);
-          throw new Error(data?.error || "Couldn’t update this tastemaker. Please try again.");
+          throw new Error(data?.error || "Couldn’t update this creator. Please try again.");
         }
       }
     },
@@ -99,7 +99,7 @@ export function CreatorSearch({ followedCreators, followsReady }: {
     onError: (error: Error) => {
       // A multi-alias unfollow can partially succeed; always reload the actual state.
       client.invalidateQueries({ queryKey: ["people-followed-creators", user?.id] });
-      toast({ title: "Couldn’t update tastemaker", description: error.message, variant: "destructive" });
+      toast({ title: "Couldn’t update creator", description: error.message, variant: "destructive" });
     },
   });
   const loading = term.length >= 2 && (term !== debounced || search.isPending);
@@ -108,24 +108,24 @@ export function CreatorSearch({ followedCreators, followsReady }: {
       <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#84768c]" />
       <input
         type="search"
-        aria-label="Search tastemakers"
-        placeholder="Search tastemakers"
+        aria-label="Search creators"
+        placeholder="Search creators"
         value={input}
         onChange={event => setInput(event.target.value)}
         maxLength={120}
         className="w-full rounded-xl border border-[#dcd3e1] bg-white py-3 pl-11 pr-11 text-sm text-[#30203f] outline-none placeholder:text-[#918696] focus:border-[#7040dc] focus:ring-2 focus:ring-[#7040dc]/15 [&::-webkit-search-cancel-button]:hidden"
       />
-      {input && <button type="button" onClick={() => setInput("")} aria-label="Clear tastemaker search" className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-2 text-[#84768c] hover:bg-[#f0eaf4]"><X size={16} /></button>}
+      {input && <button type="button" onClick={() => setInput("")} aria-label="Clear creator search" className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-2 text-[#84768c] hover:bg-[#f0eaf4]"><X size={16} /></button>}
     </div>
-    <p className="mt-2 text-xs text-[#817686]">Find actors, directors, musicians, and authors by name.</p>
+    <p className="mt-2 text-xs text-[#817686]">Find authors, actors, directors, and musicians to sharpen your DNA.</p>
     <div aria-live="polite" aria-busy={loading}>
       {term === debounced && search.data?.warnings.map(warning =>
         <p key={warning} role="status" className="mt-3 text-xs text-[#746b7b]">{warning}</p>)}
       {term.length === 1 ? <p className="mt-4 text-sm text-[#746b7b]">Enter at least 2 characters to search.</p>
         : term.length < 2 ? null
-        : loading ? <div role="status" className="mt-4 flex items-center gap-2 text-sm text-[#746b7b]"><Loader2 size={17} className="animate-spin" /> Searching tastemakers…</div>
-        : search.isError ? <div role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Tastemaker search couldn’t load. <button type="button" onClick={() => search.refetch()} className="font-bold underline">Try again</button></div>
-        : search.data?.results.length === 0 ? <p className="mt-4 text-sm text-[#746b7b]">No tastemakers found for “{term}”. Try another name.</p>
+        : loading ? <div role="status" className="mt-4 flex items-center gap-2 text-sm text-[#746b7b]"><Loader2 size={17} className="animate-spin" /> Searching creators…</div>
+        : search.isError ? <div role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Creator search couldn’t load. <button type="button" onClick={() => search.refetch()} className="font-bold underline">Try again</button></div>
+        : search.data?.results.length === 0 ? <p className="mt-4 text-sm text-[#746b7b]">No creators found for “{term}”. Try another name.</p>
         : <div className="mt-4 divide-y divide-[#e2dce4] rounded-xl border border-[#e2dce4] bg-white px-3">
           {search.data?.results.map(creator => {
             const following = matchingCreatorFollows(creator, followedCreators).length > 0;

@@ -105,7 +105,7 @@ export default function FollowCreatorsCard({ dismissible = true }: { dismissible
   return (
     <div className="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm" data-testid="follow-creators-card">
       <div className="flex items-start justify-between">
-        <h3 className="text-base font-medium text-gray-900">More Tastemakers to Add</h3>
+        <h3 className="text-base font-medium text-gray-900">Discover More Creators</h3>
         {dismissible && (
           <button
             onClick={() => {
@@ -120,7 +120,7 @@ export default function FollowCreatorsCard({ dismissible = true }: { dismissible
         )}
       </div>
       <p className="mt-0.5 mb-3 text-[13px] leading-[1.25] text-gray-400">
-        Follow tastemakers you like and sharpen your DNA and recommendations.
+        Follow authors, actors, directors, and musicians to sharpen your DNA.
       </p>
       <div className="flex items-stretch gap-2.5 overflow-x-auto pb-1 -mx-1 px-1" style={{ scrollbarWidth: "none" }}>
         {creators.map((creator, i) => {
