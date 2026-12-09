@@ -290,12 +290,22 @@ serve(async (req) => {
       .sort((a: any, b: any) => String(a.display_name || a.user_name || "").localeCompare(String(b.display_name || b.user_name || "")))
       .map(toPublicTastemaker);
 
-    // 2. Top Tastemakers — organically earned strictly from tastemaker_credits
-    //    (Featured status never boosts or changes organic ranking; featured accounts
-    //     can still earn organic placement if they qualify on credits.)
+    // 2. Top Tastemakers — organically earned from tastemaker_credits, plus @heidiisconsumed
+    //    always included as an active top poster while organic credits build up.
+    //    (Featured status never boosts organic ranking.)
+    const isAlwaysTopPoster = (u: any) =>
+      String(u.user_name || "").trim().toLowerCase() === "heidiisconsumed";
+
     const topTastemakers = eligibleUsers
-      .filter((u: any) => u.id !== myId && u.people_discoverable && (creditCountByUser.get(u.id) || 0) > 0)
-      .sort((a: any, b: any) => (creditCountByUser.get(b.id) || 0) - (creditCountByUser.get(a.id) || 0))
+      .filter((u: any) => {
+        if (isAlwaysTopPoster(u)) return true;
+        return u.id !== myId && u.people_discoverable && (creditCountByUser.get(u.id) || 0) > 0;
+      })
+      .sort((a: any, b: any) => {
+        const diff = (creditCountByUser.get(b.id) || 0) - (creditCountByUser.get(a.id) || 0);
+        if (diff !== 0) return diff;
+        return Number(isAlwaysTopPoster(b)) - Number(isAlwaysTopPoster(a));
+      })
       .slice(0, 15)
       .map(toPublicTastemaker);
 

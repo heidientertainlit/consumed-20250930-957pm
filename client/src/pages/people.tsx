@@ -865,10 +865,12 @@ function TastemakerCard({
   person,
   onToggleFollow,
   busy,
+  isSelf = false,
 }: {
   person: TastemakerItem;
   onToggleFollow: (person: TastemakerItem) => void;
   busy: boolean;
+  isSelf?: boolean;
 }) {
   return (
     <div
@@ -897,31 +899,37 @@ function TastemakerCard({
           {person.tagline}
         </p>
       </Link>
-      <button
-        type="button"
-        disabled={busy}
-        onClick={() => onToggleFollow(person)}
-        data-testid={`tastemaker-follow-${person.id}`}
-        className={`mt-2.5 inline-flex w-full items-center justify-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-60 ${
-          person.is_following
-            ? "border border-[#d8c8f1] bg-[#f4eefb] text-[#6639c8]"
-            : "border border-[#dad3e0] bg-white text-[#2f2340] hover:border-[#7040dc] hover:text-[#7040dc]"
-        }`}
-      >
-        {busy ? (
-          <Loader2 size={12} className="animate-spin" />
-        ) : person.is_following ? (
-          <>
-            <Check size={12} />
-            Following
-          </>
-        ) : (
-          <>
-            <Plus size={12} />
-            Follow
-          </>
-        )}
-      </button>
+      {isSelf ? (
+        <span className="mt-2.5 inline-flex w-full items-center justify-center rounded-full border border-[#ebe5f2] bg-[#fbf8f5] px-3 py-1.5 text-xs font-medium text-[#7b7180]">
+          You
+        </span>
+      ) : (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => onToggleFollow(person)}
+          data-testid={`tastemaker-follow-${person.id}`}
+          className={`mt-2.5 inline-flex w-full items-center justify-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-60 ${
+            person.is_following
+              ? "border border-[#d8c8f1] bg-[#f4eefb] text-[#6639c8]"
+              : "border border-[#dad3e0] bg-white text-[#2f2340] hover:border-[#7040dc] hover:text-[#7040dc]"
+          }`}
+        >
+          {busy ? (
+            <Loader2 size={12} className="animate-spin" />
+          ) : person.is_following ? (
+            <>
+              <Check size={12} />
+              Following
+            </>
+          ) : (
+            <>
+              <Plus size={12} />
+              Follow
+            </>
+          )}
+        </button>
+      )}
     </div>
   );
 }
@@ -1034,6 +1042,7 @@ function Creators({ query }: { query: ReturnType<typeof useQuery<any[]>> }) {
                 key={person.id}
                 person={person}
                 busy={pendingFollowId === person.id}
+                isSelf={person.id === user?.id}
                 onToggleFollow={(p) => followMutation.mutate(p)}
               />
             ))}
@@ -1072,6 +1081,7 @@ function Creators({ query }: { query: ReturnType<typeof useQuery<any[]>> }) {
                 key={person.id}
                 person={person}
                 busy={pendingFollowId === person.id}
+                isSelf={person.id === user?.id}
                 onToggleFollow={(p) => followMutation.mutate(p)}
               />
             ))}
