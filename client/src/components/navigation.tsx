@@ -4,6 +4,7 @@ import { Link, useLocation } from "wouter";
 import { Brain, Wallet, Plus, Activity, BarChart3, Users, Bell, User, Search, X, ChevronDown, MessageCircle, MessagesSquare, Flame, TrendingUp, Dna, Sparkles, Gamepad2, MessageSquarePlus, Home, Star, DoorOpen } from "lucide-react";
 import { FeedbackDialog } from "./feedback-dialog";
 import { BookArtworkImage } from "./book-artwork-image";
+import { formatSeasonLabel } from "@/lib/tv-season-label";
 import { NotificationBell } from "./notification-bell";
 import { useAuth } from "@/lib/auth";
 import { Input } from "@/components/ui/input";
@@ -684,6 +685,11 @@ export default function Navigation({ onTrackConsumption, hideTopBar, inline, top
                                 <p className="text-gray-400 text-xs mt-0.5 capitalize">{typeLabel}{media.year ? ` • ${media.year}` : ''}</p>
                                 {media.creator && media.creator !== 'Unknown Author' && (
                                   <p className="text-gray-500 text-xs truncate">{media.creator}</p>
+                                )}
+                                {media.type === 'tv' && typeof (media as any).matched_season_number === 'number' && (
+                                  <span className="inline-block text-[10px] font-medium bg-purple-500/25 text-purple-200 border border-purple-400/40 px-2 py-0.5 rounded-full mt-1 max-w-[180px] truncate">
+                                    {formatSeasonLabel((media as any).matched_season_number, (media as any).matched_season_name)}
+                                  </span>
                                 )}
                                 {media.type === 'book_series' && (media as any).series_count > 0 && (
                                   <span className="inline-block text-[10px] font-medium bg-purple-500/30 text-purple-200 border border-purple-400/40 px-1.5 py-0.5 rounded-full mt-1">📚 {(media as any).series_count} books {isSeriesExpanded ? '▲' : '▼'}</span>
