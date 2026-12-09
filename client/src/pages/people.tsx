@@ -891,7 +891,7 @@ function TastemakerCard({
 
   return (
     <div
-      className="rounded-[22px] border border-[#e9e4ee] bg-white p-4 transition-colors hover:border-[#d5c6ea] sm:p-5"
+      className="py-4 first:pt-1 last:pb-1"
       data-testid={`tastemaker-row-${person.id}`}
     >
       {/* Header: avatar + name + purple subtitle + right chevron (and Follow for others) */}
@@ -1011,6 +1011,8 @@ function Creators({ query }: { query: ReturnType<typeof useQuery<any[]>> }) {
   const { user, session } = useAuth();
   const queryClient = useQueryClient();
   const [pendingFollowId, setPendingFollowId] = useState<string | null>(null);
+  const [showAllFeatured, setShowAllFeatured] = useState(false);
+  const [showAllTop, setShowAllTop] = useState(false);
 
   const tastemakersQuery = useQuery<TastemakersResponse>({
     queryKey: ["people-tastemakers", user?.id || "guest"],
@@ -1075,6 +1077,8 @@ function Creators({ query }: { query: ReturnType<typeof useQuery<any[]>> }) {
 
   const featured = tastemakersQuery.data?.featured || [];
   const tastemakers = tastemakersQuery.data?.tastemakers || [];
+  const visibleFeatured = showAllFeatured ? featured : featured.slice(0, 3);
+  const visibleTop = showAllTop ? tastemakers : tastemakers.slice(0, 3);
 
   return <section className="mt-5 space-y-5">
     {/* 1. Tastemakers — one unified white rounded card */}
@@ -1092,12 +1096,23 @@ function Creators({ query }: { query: ReturnType<typeof useQuery<any[]>> }) {
 
       {/* Featured Tastemakers */}
       <div className="mt-5 border-t border-[#f0edf3] pt-5">
-        <h3
-          className="text-[17px] font-semibold leading-[1.15] tracking-[-0.03em] text-[#201c29]"
-          style={{ fontFamily: "Poppins, sans-serif" }}
-        >
-          Featured Tastemakers
-        </h3>
+        <div className="flex items-center justify-between gap-3">
+          <h3
+            className="text-[22px] font-semibold leading-[1.12] tracking-[-0.045em] text-[#201c29] sm:text-[24px]"
+            style={{ fontFamily: "Poppins, sans-serif" }}
+          >
+            Featured Tastemakers
+          </h3>
+          {featured.length > 3 && (
+            <button
+              type="button"
+              onClick={() => setShowAllFeatured((v) => !v)}
+              className="text-[13px] font-semibold text-[#7040dc] hover:text-[#5b30bd]"
+            >
+              {showAllFeatured ? "Show less" : "See all"}
+            </button>
+          )}
+        </div>
         {tastemakersQuery.isLoading ? (
           <div className="mt-4 flex gap-4 overflow-hidden">
             {[1, 2, 3].map((n) => (
@@ -1108,9 +1123,9 @@ function Creators({ query }: { query: ReturnType<typeof useQuery<any[]>> }) {
               </div>
             ))}
           </div>
-        ) : featured.length > 0 ? (
-          <div className="mt-4 space-y-3">
-            {featured.map((person) => (
+        ) : visibleFeatured.length > 0 ? (
+          <div className="mt-3 divide-y divide-[#f0edf3]">
+            {visibleFeatured.map((person) => (
               <TastemakerCard
                 key={person.id}
                 person={person}
@@ -1129,12 +1144,23 @@ function Creators({ query }: { query: ReturnType<typeof useQuery<any[]>> }) {
 
       {/* Top Tastemakers */}
       <div className="mt-5 border-t border-[#f0edf3] pt-5">
-        <h3
-          className="text-[17px] font-semibold leading-[1.15] tracking-[-0.03em] text-[#201c29]"
-          style={{ fontFamily: "Poppins, sans-serif" }}
-        >
-          Top Tastemakers
-        </h3>
+        <div className="flex items-center justify-between gap-3">
+          <h3
+            className="text-[22px] font-semibold leading-[1.12] tracking-[-0.045em] text-[#201c29] sm:text-[24px]"
+            style={{ fontFamily: "Poppins, sans-serif" }}
+          >
+            Top Tastemakers
+          </h3>
+          {tastemakers.length > 3 && (
+            <button
+              type="button"
+              onClick={() => setShowAllTop((v) => !v)}
+              className="text-[13px] font-semibold text-[#7040dc] hover:text-[#5b30bd]"
+            >
+              {showAllTop ? "Show less" : "See all"}
+            </button>
+          )}
+        </div>
         {tastemakersQuery.isError ? (
           <div className="mt-4"><ErrorState onRetry={() => tastemakersQuery.refetch()} /></div>
         ) : tastemakersQuery.isLoading ? (
@@ -1147,9 +1173,9 @@ function Creators({ query }: { query: ReturnType<typeof useQuery<any[]>> }) {
               </div>
             ))}
           </div>
-        ) : tastemakers.length > 0 ? (
-          <div className="mt-4 space-y-3">
-            {tastemakers.map((person) => (
+        ) : visibleTop.length > 0 ? (
+          <div className="mt-3 divide-y divide-[#f0edf3]">
+            {visibleTop.map((person) => (
               <TastemakerCard
                 key={person.id}
                 person={person}
