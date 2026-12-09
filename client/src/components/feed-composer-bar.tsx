@@ -5,6 +5,7 @@ import { Plus, Star, X, Search, Loader2, ArrowLeft, ArrowRight, MessageSquarePlu
 import CreateRankDialog from "@/components/create-rank-dialog";
 import MediaSearchPanel from "@/components/media-search-panel";
 import { BookArtworkImage, isBookArtworkType } from "@/components/book-artwork-image";
+import { formatSeasonLabel } from "@/lib/tv-season-label";
 import { supabase } from "@/lib/supabase";
 import { StarRater } from "@/components/star-rater";
 import { useAuth } from "@/lib/auth";
@@ -889,10 +890,12 @@ export default function FeedComposerBar({
               </button>
               {seasons.map((se: any) => {
                 const n = se.seasonNumber ?? se.season_number;
+                const label = formatSeasonLabel(n, se.name);
                 return (
                   <button key={n} type="button" onClick={() => setSelectedSeason(selectedSeason === n ? null : n)}
-                    className={`shrink-0 px-3 py-1 rounded-full text-xs font-medium border transition-colors ${selectedSeason === n ? (postAddFollowUp ? "bg-purple-600 border-purple-600 text-white" : "bg-purple-100 border-purple-200 text-purple-700") : (postAddFollowUp ? "bg-white border-gray-200 text-gray-600" : "bg-stone-50 border-gray-200 text-gray-500")}`}>
-                    Season {n}
+                    title={label}
+                    className={`shrink-0 max-w-[200px] truncate px-3 py-1 rounded-full text-xs font-medium border transition-colors ${selectedSeason === n ? (postAddFollowUp ? "bg-purple-600 border-purple-600 text-white" : "bg-purple-100 border-purple-200 text-purple-700") : (postAddFollowUp ? "bg-white border-gray-200 text-gray-600" : "bg-stone-50 border-gray-200 text-gray-500")}`}>
+                    {label}
                   </button>
                 );
               })}

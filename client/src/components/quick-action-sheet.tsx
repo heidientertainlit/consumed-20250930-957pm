@@ -11,6 +11,7 @@ import { showMediaAdded } from "@/lib/media-added-confirmation";
 import { queryClient } from "@/lib/queryClient";
 import { supabase } from "@/lib/supabase";
 import { prepareBookArtwork } from "@/lib/book-artwork";
+import { formatSeasonLabel } from "@/lib/tv-season-label";
 import { trackEvent } from "@/lib/posthog";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -1144,10 +1145,12 @@ export function QuickActionSheet({ isOpen, onClose, preselectedMedia, roomId, ro
                               </button>
                               {seasons.map((se: any) => {
                                 const n = se.seasonNumber ?? se.season_number;
+                                const label = formatSeasonLabel(n, se.name);
                                 return (
                                   <button key={n} type="button" onClick={() => setSelectedSeason(selectedSeason === n ? null : n)}
-                                    className={`shrink-0 px-3 py-1 rounded-full text-xs font-medium border transition-colors ${selectedSeason === n ? "bg-purple-600 border-purple-600 text-white" : "bg-white border-gray-200 text-gray-600"}`}>
-                                    Season {n}
+                                    title={label}
+                                    className={`shrink-0 max-w-[200px] truncate px-3 py-1 rounded-full text-xs font-medium border transition-colors ${selectedSeason === n ? "bg-purple-600 border-purple-600 text-white" : "bg-white border-gray-200 text-gray-600"}`}>
+                                    {label}
                                   </button>
                                 );
                               })}

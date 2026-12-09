@@ -6,6 +6,7 @@ import { isAllowedCatalogVideo } from '../_shared/catalog-content-safety.ts';
 import { createCatalogVideoGate } from '../_shared/catalog-video-classification.ts';
 import { mediaPopularityBonus, mediaRecencyBonus, orderMediaSearchResults } from '../_shared/media-search-ranking.ts';
 import { googleBookEdition, sameBookEdition, type BookEdition } from '../_shared/book-cover-candidates.ts';
+import { buildShowSeasonCandidates, findMatchingTvSeason } from '../_shared/tv-season-match.ts';
 
 const catalogVideoGate = createCatalogVideoGate({
   tmdbKey: () => Deno.env.get('TMDB_API_KEY'),
@@ -560,6 +561,56 @@ serve(async (req) => {
                 console.error('TMDB episode secondary search error:', epErr);
               }
             }
+
+            // Secondary TMDB fallback for "Show + Season Name" queries (e.g. "Dimension 20 Neverafter",
+            // "American Horror Story Coven") — ONLY runs when primary TMDB search returned 0 results
+            // and the query is not already a numbered sequel search.
+            if (movieTvResults.length === 0 && !tmdbEpisodeQuery && (!type || type === 'tv' || type === 'all')) {
+              const seasonCandidates = buildShowSeasonCandidates(tmdbSearchQuery);
+              for (const candidate of seasonCandidates) {
+                if (movieTvResults.length > 0) break;
+                try {
+                  const prefixUrl = `https://api.themoviedb.org/3/search/tv?api_key=${tmdbKey}&query=${encodeURIComponent(candidate.showPrefix)}&page=1&include_adult=false`;
+                  const prefixResp = await fetchWithTimeout(prefixUrl, { headers: { 'Authorization': `Bearer ${tmdbKey}` } }, 2500);
+                  if (!prefixResp.ok) continue;
+                  const prefixData = await prefixResp.json();
+                  const topShows = (prefixData.results || [])
+                    .filter((item: any) => item?.id && isContentAppropriate({ ...item, media_type: 'tv' }, 'tv'))
+                    .slice(0, 2);
+                  for (const show of topShows) {
+                    const detailsUrl = `https://api.themoviedb.org/3/tv/${show.id}?api_key=${tmdbKey}`;
+                    const detailsResp = await fetchWithTimeout(detailsUrl, { headers: { 'Authorization': `Bearer ${tmdbKey}` } }, 2500);
+                    if (!detailsResp.ok) continue;
+                    const details = await detailsResp.json();
+                    const matchedSeason = findMatchingTvSeason(details.seasons, candidate.seasonQuery);
+                    if (matchedSeason) {
+                      const releaseDate = show.first_air_date || details.first_air_date || '';
+                      movieTvResults.push({
+                        title: show.name || details.name || candidate.showPrefix,
+                        type: 'tv',
+                        media_subtype: 'series',
+                        creator: '',
+                        year: releaseDate ? releaseDate.substring(0, 4) : null,
+                        poster_url: (show.poster_path || details.poster_path) ? `https://image.tmdb.org/t/p/w300${show.poster_path || details.poster_path}` : '',
+                        external_id: String(show.id),
+                        external_source: 'tmdb',
+                        description: show.overview || details.overview || '',
+                        popularity: show.popularity ?? details.popularity ?? 0,
+                        vote_count: show.vote_count ?? details.vote_count ?? 0,
+                        release_date: releaseDate || null,
+                        matched_season_number: matchedSeason.seasonNumber,
+                        matched_season_name: matchedSeason.seasonName,
+                        _season_match: true,
+                      });
+                      console.log('TMDB show+season fallback matched:', show.name, '→', matchedSeason.seasonName);
+                      break;
+                    }
+                  }
+                } catch (seasonErr) {
+                  console.error('TMDB show+season fallback error:', seasonErr);
+                }
+              }
+            }
           } else {
             console.warn('TMDB_API_KEY not set in environment');
           }
@@ -1078,7 +1129,7 @@ serve(async (req) => {
                   model: 'gpt-4o-mini',
                   messages: [{
                     role: 'system',
-                    content: 'You are a music database. Return a JSON array of up to 5 music results matching the query. Each object must have: title (album or song name), creator (artist name), year (4-digit string), subtype ("album" or "song"). Return ONLY valid JSON, no markdown.'
+                    content: 'You are a music database. ONLY return real, existing albums or songs that you are certain exist. If the query is a TV show, movie, book, podcast, campaign, or anything you are not confident is real music, return an empty JSON array []. Each object must have: title (album or song name), creator (artist name), year (4-digit string), subtype ("album" or "song"). Return ONLY valid JSON, no markdown.'
                   }, {
                     role: 'user',
                     content: `Music search: "${searchQuery}"`
@@ -1137,6 +1188,7 @@ serve(async (req) => {
             if (channelResponse && channelResponse.ok) {
               const channelData = await channelResponse.json();
               channelData.items?.forEach((channel: any) => {
+                if (!channel?.id?.channelId) return;
                 if (isContentAppropriate(channel.snippet, 'youtube')) {
                   youtubeResults.push({
                     title: channel.snippet.title,
@@ -1154,6 +1206,7 @@ serve(async (req) => {
             if (videoResponse.ok) {
               const youtubeData = await videoResponse.json();
               youtubeData.items?.forEach((video: any) => {
+                if (!video?.id?.videoId) return;
                 if (isContentAppropriate(video.snippet, 'youtube')) {
                   youtubeResults.push({
                     title: video.snippet.title,
@@ -1485,6 +1538,11 @@ serve(async (req) => {
         if (item.type === 'music' || item.type === 'podcast') {
           score -= 40;
         }
+      }
+
+      // Verified TMDB "Show + Season Name" fallback match (only populated when primary TMDB returned 0 results)
+      if ((item as any)._season_match) {
+        score += 95;
       }
 
       // 4. Query intent - explicit type keywords in query

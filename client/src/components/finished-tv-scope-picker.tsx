@@ -1,7 +1,8 @@
 import { Loader2 } from "lucide-react";
+import { formatSeasonLabel } from "@/lib/tv-season-label";
 
 export interface FinishedTvScopePickerProps {
-  seasons: { seasonNumber: number }[];
+  seasons: { seasonNumber: number; name?: string | null }[];
   episodes: { episodeNumber: number; name?: string }[];
   selectedSeason: number | null;
   selectedEpisode: number | null;
@@ -73,24 +74,28 @@ export function FinishedTvScopePicker({
             >
               Whole series
             </button>
-            {seasons.map(({ seasonNumber }) => (
+            {seasons.map(({ seasonNumber, name }) => {
+              const label = formatSeasonLabel(seasonNumber, name);
+              return (
               <button
                 key={seasonNumber}
                 type="button"
                 onClick={() => onSeasonChange(selectedSeason === seasonNumber ? null : seasonNumber)}
                 disabled={disabled}
-                aria-label={`Season ${seasonNumber}`}
+                aria-label={label}
                 aria-pressed={selectedSeason === seasonNumber}
-                className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                title={label}
+                className={`shrink-0 max-w-[200px] truncate rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
                   selectedSeason === seasonNumber
                     ? "border-purple-600 bg-purple-600 text-white"
                     : "border-gray-200 bg-white text-gray-600"
                 }`}
                 data-testid={`quick-track-season-${seasonNumber}`}
               >
-                Season {seasonNumber}
+                {label}
               </button>
-            ))}
+              );
+            })}
           </div>
 
           {selectedSeason !== null && (

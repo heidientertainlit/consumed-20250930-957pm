@@ -17,6 +17,7 @@ import { supabase } from "@/lib/supabase";
 import { trackEvent } from "@/lib/posthog";
 import { ImportReceiptCard, ImportReceipt, receiptFromResponse } from "@/components/import-history";
 import { getBookVolumeLabel } from "@/lib/book-volume";
+import { formatSeasonLabel } from "@/lib/tv-season-label";
 import { buildQuickTrackThoughtPostPayload } from "@/lib/quick-track-post";
 import { getQuickTrackPosition } from "@/lib/quick-track-position";
 import type { FinishedReviewRequest } from "@/lib/media-added-confirmation";
@@ -788,20 +789,22 @@ export function QuickTrackSheet({ isOpen, onClose, initialStep = "search", initi
                         </button>
                         {seasons.map((se: any) => {
                           const n = se.seasonNumber ?? se.season_number;
+                          const label = formatSeasonLabel(n, se.name);
                           return (
                             <button
                               key={n}
                               type="button"
                               onClick={() => setSelectedSeason(selectedSeason === n ? null : n)}
                               disabled={!!finishedReview && isSaving}
-                              className={`shrink-0 px-3.5 py-1.5 rounded-full text-sm font-medium border transition-colors ${
+                              title={label}
+                              className={`shrink-0 max-w-[200px] truncate px-3.5 py-1.5 rounded-full text-sm font-medium border transition-colors ${
                                 selectedSeason === n
                                   ? "bg-purple-600 border-purple-600 text-white"
                                   : "bg-white border-gray-200 text-gray-600"
                               }`}
                               data-testid={`quick-track-season-${n}`}
                             >
-                              Season {n}
+                              {label}
                             </button>
                           );
                         })}
@@ -901,7 +904,7 @@ export function QuickTrackSheet({ isOpen, onClose, initialStep = "search", initi
                               <option value="">Whole series</option>
                               {seasons.map((season: any) => {
                                 const number = season.seasonNumber ?? season.season_number;
-                                return <option key={number} value={String(number)}>Season {number}</option>;
+                                return <option key={number} value={String(number)}>{formatSeasonLabel(number, season.name)}</option>;
                               })}
                             </select>
                           </label>
