@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useSearch } from "wouter";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronRight, Clock, Dna, Loader2, Plus, Search, Share2, Sparkles, Star, Users, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronRight, Clock, Dna, Loader2, Plus, Share2, Sparkles, Star, Users } from "lucide-react";
 import { QuickAddListSheet } from "@/components/quick-add-list-sheet";
 import Navigation from "@/components/navigation";
 import FollowCreatorsCard from "@/components/follow-creators-card";
@@ -932,18 +932,11 @@ function TastemakerRow({
 function Creators({ query }: { query: ReturnType<typeof useQuery<any[]>> }) {
   const { user, session } = useAuth();
   const queryClient = useQueryClient();
-  const [searchInput, setSearchInput] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [showAllTastemakers, setShowAllTastemakers] = useState(false);
   const [pendingFollowId, setPendingFollowId] = useState<string | null>(null);
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => setDebouncedSearch(searchInput.trim()), 250);
-    return () => window.clearTimeout(timer);
-  }, [searchInput]);
-
   const tastemakersQuery = useQuery<TastemakersResponse>({
-    queryKey: ["people-tastemakers", user?.id || "guest", debouncedSearch],
+    queryKey: ["people-tastemakers", user?.id || "guest"],
     queryFn: async () => {
       const bearer = session?.access_token || import.meta.env.VITE_SUPABASE_ANON_KEY || "";
       const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -951,10 +944,7 @@ function Creators({ query }: { query: ReturnType<typeof useQuery<any[]>> }) {
       const res = await fetch(`${SUPABASE_URL}/functions/v1/people-tastemakers`, {
         method: "POST",
         headers,
-        body: JSON.stringify({
-          action: "load",
-          ...(debouncedSearch.length >= 2 ? { query: debouncedSearch } : {}),
-        }),
+        body: JSON.stringify({ action: "load" }),
       });
       if (!res.ok) throw new Error("Failed to load tastemakers");
       return res.json();
@@ -1009,62 +999,12 @@ function Creators({ query }: { query: ReturnType<typeof useQuery<any[]>> }) {
   const featured = tastemakersQuery.data?.featured || [];
   const tastemakers = tastemakersQuery.data?.tastemakers || [];
   const visibleTastemakers = showAllTastemakers ? tastemakers : tastemakers.slice(0, 6);
-  const searchResults = tastemakersQuery.data?.search_results;
-  const isSearching = searchInput.trim().length >= 2 && (searchInput.trim() !== debouncedSearch || tastemakersQuery.isFetching);
 
   return <section className="mt-7">
-    <div className="mb-5">
+    <div className="mb-6">
       <p className="text-[10px] font-medium uppercase tracking-[.18em] text-[#817786]">TASTEMAKERS</p>
       <h2 className="mt-2 font-serif text-[26px] font-medium leading-[1.06] tracking-[-.035em] text-[#30203f]">Good taste is contagious.</h2>
       <p className="mt-2 text-sm leading-5 text-[#746b7b]">Discover the people who create, shape and inspire what you consume.</p>
-    </div>
-
-    {/* Find tastemakers search */}
-    <div className="mb-6">
-      <div className="relative">
-        <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#84768c]" />
-        <input
-          type="search"
-          aria-label="Find tastemakers"
-          placeholder="Find tastemakers"
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-          maxLength={120}
-          className="w-full rounded-xl border border-[#dcd3e1] bg-white py-3 pl-11 pr-11 text-sm text-[#30203f] outline-none placeholder:text-[#918696] focus:border-[#7040dc] focus:ring-2 focus:ring-[#7040dc]/15 [&::-webkit-search-cancel-button]:hidden"
-        />
-        {searchInput && (
-          <button
-            type="button"
-            onClick={() => setSearchInput("")}
-            aria-label="Clear tastemaker search"
-            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-2 text-[#84768c] hover:bg-[#f0eaf4]"
-          >
-            <X size={16} />
-          </button>
-        )}
-      </div>
-      {searchInput.trim().length >= 2 && (
-        <div className="mt-3">
-          {isSearching ? (
-            <div className="flex items-center gap-2 text-sm text-[#746b7b]">
-              <Loader2 size={16} className="animate-spin" /> Finding tastemakers…
-            </div>
-          ) : searchResults && searchResults.length > 0 ? (
-            <div className="divide-y divide-[#e2dce4] rounded-xl border border-[#e2dce4] bg-white px-3.5">
-              {searchResults.map((person) => (
-                <TastemakerRow
-                  key={person.id}
-                  person={person}
-                  busy={pendingFollowId === person.id}
-                  onToggleFollow={(p) => followMutation.mutate(p)}
-                />
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-[#746b7b]">No tastemakers found for “{debouncedSearch}”.</p>
-          )}
-        </div>
-      )}
     </div>
 
     {/* 1. Featured Tastemakers — manually designated official partners */}
