@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useSearch } from "wouter";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronRight, Clock, Dna, Loader2, Plus, Share2, Sparkles, Star, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronRight, Clock, Crown, Dna, Loader2, Plus, Share2, Sparkles, Star, Users } from "lucide-react";
+import { TribesOverlapIcon } from "@/components/tribes-icon";
 import { QuickAddListSheet } from "@/components/quick-add-list-sheet";
 import Navigation from "@/components/navigation";
 import FollowCreatorsCard from "@/components/follow-creators-card";
@@ -433,10 +434,10 @@ export default function PeoplePage({ initialTribeId }: { initialTribeId?: string
     .flatMap((band) => band.people)
     .filter((person, index, all) => all.findIndex((candidate) => candidate.id === person.id) === index)
     .sort((a, b) => Number(Boolean(b.profile_image_url || b.avatar_url || b.avatar)) - Number(Boolean(a.profile_image_url || a.avatar_url || a.avatar)));
-  const tabs: Array<{ id: Tab; label: string; Icon: typeof Dna }> = [
+  const tabs: Array<{ id: Tab; label: string; Icon: React.ComponentType<{ size?: number | string; strokeWidth?: number | string; "aria-hidden"?: boolean | "true" | "false" }> }> = [
     { id: "friends", label: "Friends", Icon: Users },
-    { id: "tribes", label: "Tribes", Icon: Sparkles },
-    { id: "creators", label: "Tastemakers", Icon: Star },
+    { id: "tribes", label: "Tribes", Icon: TribesOverlapIcon },
+    { id: "creators", label: "Tastemakers", Icon: Crown },
   ];
   return <div className="min-h-[100dvh] bg-[#fbf8f5] pb-24 text-[#271d3a]">
     <Navigation roomyTopBar />

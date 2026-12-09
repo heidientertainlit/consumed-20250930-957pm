@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Brain, Vote, BarChart2, Eye, LayoutGrid, Users, Sparkles, Star } from "lucide-react";
+import { Brain, Vote, BarChart2, Eye, LayoutGrid, Users, Crown } from "lucide-react";
+import { TribesOverlapIcon } from "../components/tribes-icon";
 import { transformSync } from "esbuild";
 
 const play = readFileSync(new URL("./play.tsx", import.meta.url), "utf8");
@@ -17,7 +18,7 @@ function renderNav(source: string, label: string, declaration: string, state: Re
   const code = transformSync(`${declaration}\nfunction renderTabs() { return (${source.slice(start, end)}); }`, {
     loader: "tsx", jsxFactory: "React.createElement",
   }).code;
-  const context = { React, Brain, Vote, BarChart2, Eye, LayoutGrid, Users, Sparkles, Star, ...state };
+  const context = { React, Brain, Vote, BarChart2, Eye, LayoutGrid, Users, Crown, TribesOverlapIcon, ...state };
   return new Function(...Object.keys(context), `${code}; return renderTabs();`)(...Object.values(context));
 }
 
