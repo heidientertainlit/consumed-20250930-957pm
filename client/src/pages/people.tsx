@@ -850,6 +850,9 @@ type TastemakerItem = {
   display_name: string;
   avatar: string | null;
   tagline: string;
+  archetype_label?: string | null;
+  favorite_genres?: string[];
+  recent_posters?: Array<{ title: string; media_type: string; image_url: string | null }>;
   is_featured: boolean;
   is_following: boolean;
 };
@@ -872,63 +875,118 @@ function TastemakerCard({
   busy: boolean;
   isSelf?: boolean;
 }) {
+  const genres = person.favorite_genres || [];
+  const posters = person.recent_posters || [];
+
   return (
     <div
-      className="flex w-[108px] shrink-0 flex-col items-center text-center"
+      className="flex w-[252px] shrink-0 flex-col rounded-[20px] border border-[#ebe5f2] bg-[#fcfafd] p-4 transition-colors hover:border-[#d5c6ea] hover:bg-white"
       data-testid={`tastemaker-row-${person.id}`}
     >
-      <Link
-        href={`/u/${encodeURIComponent(person.id)}`}
-        className="flex w-full flex-col items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7040dc] rounded-xl"
-      >
-        {person.avatar ? (
-          <img
-            src={person.avatar}
-            alt={person.display_name}
-            className="h-16 w-16 rounded-full object-cover ring-1 ring-[#e6e0e9]"
-          />
-        ) : (
-          <span className="grid h-16 w-16 place-items-center rounded-full bg-[#e5dff3] text-sm font-bold text-[#4c3972] ring-1 ring-[#dfd7ee]">
-            {initials(person.display_name)}
-          </span>
-        )}
-        <p className="mt-2.5 line-clamp-2 min-h-[2rem] w-full text-xs font-bold leading-4 text-[#231932]">
-          {person.display_name}
-        </p>
-        <p className="mt-0.5 w-full truncate text-[11px] text-[#847a8b]">
-          {person.tagline}
-        </p>
-      </Link>
-      {isSelf ? (
-        <span className="mt-2.5 inline-flex w-full items-center justify-center rounded-full border border-[#ebe5f2] bg-[#fbf8f5] px-3 py-1.5 text-xs font-medium text-[#7b7180]">
-          You
-        </span>
-      ) : (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => onToggleFollow(person)}
-          data-testid={`tastemaker-follow-${person.id}`}
-          className={`mt-2.5 inline-flex w-full items-center justify-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-60 ${
-            person.is_following
-              ? "border border-[#d8c8f1] bg-[#f4eefb] text-[#6639c8]"
-              : "border border-[#dad3e0] bg-white text-[#2f2340] hover:border-[#7040dc] hover:text-[#7040dc]"
-          }`}
+      {/* Header: avatar + name + Follow / You */}
+      <div className="flex items-center gap-2.5">
+        <Link
+          href={`/u/${encodeURIComponent(person.id)}`}
+          className="flex min-w-0 flex-1 items-center gap-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7040dc] rounded-lg"
         >
-          {busy ? (
-            <Loader2 size={12} className="animate-spin" />
-          ) : person.is_following ? (
-            <>
-              <Check size={12} />
-              Following
-            </>
+          {person.avatar ? (
+            <img
+              src={person.avatar}
+              alt={person.display_name}
+              className="h-11 w-11 shrink-0 rounded-full object-cover ring-1 ring-[#e6e0e9]"
+            />
           ) : (
-            <>
-              <Plus size={12} />
-              Follow
-            </>
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#efe7fa] text-xs font-bold text-[#6639c8]">
+              {initials(person.display_name)}
+            </span>
           )}
-        </button>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold text-[#201c29]">
+              {person.display_name}
+            </p>
+            <p className="truncate text-[11px] font-medium text-[#7c5ca8]">
+              {person.archetype_label || person.tagline}
+            </p>
+          </div>
+        </Link>
+        {isSelf ? (
+          <span className="shrink-0 rounded-full border border-[#ebe5f2] bg-white px-2.5 py-1 text-[11px] font-medium text-[#7b7180]">
+            You
+          </span>
+        ) : (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => onToggleFollow(person)}
+            data-testid={`tastemaker-follow-${person.id}`}
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold transition-colors disabled:opacity-60 ${
+              person.is_following
+                ? "border border-[#d8c8f1] bg-[#f4eefb] text-[#6639c8]"
+                : "bg-[#7040dc] text-white hover:bg-[#5e32c4]"
+            }`}
+          >
+            {busy ? (
+              <Loader2 size={11} className="animate-spin" />
+            ) : person.is_following ? (
+              <>
+                <Check size={11} />
+                Following
+              </>
+            ) : (
+              <>
+                <Plus size={11} />
+                Follow
+              </>
+            )}
+          </button>
+        )}
+      </div>
+
+      {/* What their taste is: favorite genre chips */}
+      {genres.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {genres.map((genre) => (
+            <span
+              key={genre}
+              className="rounded-full bg-[#efe7fa] px-2.5 py-0.5 text-[11px] font-medium text-[#6639c8]"
+            >
+              {genre}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* 3 mini posters of what they're consuming */}
+      {posters.length > 0 && (
+        <Link
+          href={`/u/${encodeURIComponent(person.id)}`}
+          className="mt-3 block focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7040dc] rounded-xl"
+        >
+          <div className="grid grid-cols-3 gap-2">
+            {posters.slice(0, 3).map((item, idx) => (
+              <div
+                key={`${item.title}-${idx}`}
+                className="aspect-[2/3] overflow-hidden rounded-lg bg-[#e6dfee]"
+              >
+                {item.image_url ? (
+                  <img
+                    src={item.image_url}
+                    alt={item.title}
+                    className="h-full w-full object-cover"
+                    loading="lazy"
+                  />
+                ) : (
+                  <div className="flex h-full items-end bg-gradient-to-br from-[#302452] to-[#1c1630] p-1.5 text-[9px] font-semibold leading-tight text-white">
+                    <span className="line-clamp-3">{item.title}</span>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+          <p className="mt-2 truncate text-[11px] text-[#6f687a]">
+            Into {posters.slice(0, 2).map((p) => p.title).join(" · ")}
+          </p>
+        </Link>
       )}
     </div>
   );

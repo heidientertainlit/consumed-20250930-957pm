@@ -368,7 +368,7 @@ serve(async (req) => {
     ] = await Promise.all([
       db
         .from("users")
-        .select("id,user_name,display_name,first_name,last_name,avatar,is_featured_tastemaker,tastemaker_tagline,computed_favorite_media_types,people_discoverable,is_persona")
+        .select("id,user_name,display_name,first_name,last_name,avatar,is_featured_tastemaker,tastemaker_tagline,computed_favorite_media_types,computed_favorite_genres,people_discoverable,is_persona")
         .or("people_discoverable.eq.true,is_featured_tastemaker.eq.true")
         .or("is_persona.is.null,is_persona.eq.false")
         .limit(300),
@@ -409,21 +409,10 @@ serve(async (req) => {
       u.id && !blockedIds.has(u.id),
     );
 
-    const toPublicTastemaker = (u: any) => ({
-      id: u.id,
-      user_name: u.user_name,
-      display_name: u.is_featured_tastemaker && u.display_name ? String(u.display_name).trim() : formatDisplayName(u),
-      avatar: u.avatar || null,
-      tagline: buildTagline(u, creditMediaTypesByUser.get(u.id)),
-      is_featured: !!u.is_featured_tastemaker,
-      is_following: myFollowingIds.has(u.id),
-    });
-
     // 1. Featured Tastemakers — manually designated, independent of organic ranking
-    const featured = eligibleUsers
+    const featuredUsers = eligibleUsers
       .filter((u: any) => u.is_featured_tastemaker === true)
-      .sort((a: any, b: any) => String(a.display_name || a.user_name || "").localeCompare(String(b.display_name || b.user_name || "")))
-      .map(toPublicTastemaker);
+      .sort((a: any, b: any) => String(a.display_name || a.user_name || "").localeCompare(String(b.display_name || b.user_name || "")));
 
     // 2. Top Tastemakers — organically earned from tastemaker_credits, plus @heidiisconsumed
     //    always included as an active top poster while organic credits build up.
@@ -431,7 +420,7 @@ serve(async (req) => {
     const isAlwaysTopPoster = (u: any) =>
       String(u.user_name || "").trim().toLowerCase() === "heidiisconsumed";
 
-    const topTastemakers = eligibleUsers
+    const topUsers = eligibleUsers
       .filter((u: any) => {
         if (isAlwaysTopPoster(u)) return true;
         return u.id !== myId && u.people_discoverable && (creditCountByUser.get(u.id) || 0) > 0;
@@ -441,8 +430,98 @@ serve(async (req) => {
         if (diff !== 0) return diff;
         return Number(isAlwaysTopPoster(b)) - Number(isAlwaysTopPoster(a));
       })
-      .slice(0, 15)
-      .map(toPublicTastemaker);
+      .slice(0, 15);
+
+    // Enrich visible Tastemakers with real taste signals (top genres + 3 recent public posters)
+    const visibleUserIds = [...new Set([...featuredUsers, ...topUsers].map((u: any) => u.id))];
+    const dnaByUser = new Map<string, any>();
+    const recentPostersByUser = new Map<string, Array<{ title: string; media_type: string; image_url: string | null }>>();
+
+    if (visibleUserIds.length > 0) {
+      const [dnaRowsRes, listRowsRes, itemRowsRes] = await Promise.all([
+        db
+          .from("dna_profiles")
+          .select("user_id,favorite_genres,favorite_media_types,label,core_archetype,is_private")
+          .in("user_id", visibleUserIds),
+        db
+          .from("lists")
+          .select("id,user_id,is_private,visibility")
+          .in("user_id", visibleUserIds),
+        db
+          .from("list_items")
+          .select("user_id,list_id,title,media_type,image_url,created_at")
+          .in("user_id", visibleUserIds)
+          .order("created_at", { ascending: false })
+          .limit(300),
+      ]);
+
+      for (const row of dnaRowsRes.data || []) {
+        dnaByUser.set(row.user_id, row);
+      }
+
+      const privateListIds = new Set<string>();
+      for (const l of listRowsRes.data || []) {
+        if (l.is_private === true || String(l.visibility || "").toLowerCase() === "private") {
+          privateListIds.add(String(l.id));
+        }
+      }
+
+      const seenPerUser = new Map<string, Set<string>>();
+      for (const item of itemRowsRes.data || []) {
+        if (item.list_id && privateListIds.has(String(item.list_id))) continue;
+        const uid = item.user_id;
+        const title = String(item.title || "").trim();
+        if (!uid || !title) continue;
+        const list = recentPostersByUser.get(uid) || [];
+        if (list.length >= 3) continue;
+        if (!seenPerUser.has(uid)) seenPerUser.set(uid, new Set());
+        const seen = seenPerUser.get(uid)!;
+        const key = `${String(item.media_type || "").toLowerCase()}:${title.toLowerCase()}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        list.push({
+          title,
+          media_type: String(item.media_type || "movie").toLowerCase(),
+          image_url: item.image_url || null,
+        });
+        recentPostersByUser.set(uid, list);
+      }
+    }
+
+    const toPublicTastemaker = (u: any) => {
+      const dna = dnaByUser.get(u.id);
+      const isPrivateDna = dna?.is_private === true && !u.is_featured_tastemaker;
+      const rawGenres: string[] = isPrivateDna
+        ? []
+        : [
+            ...(Array.isArray(dna?.favorite_genres) ? dna.favorite_genres : []),
+            ...(Array.isArray(u.computed_favorite_genres) ? u.computed_favorite_genres : []),
+          ]
+            .map((g: any) => String(g || "").trim())
+            .filter(Boolean);
+      const favorite_genres = [...new Set(rawGenres)].slice(0, 3);
+      const archetype_label = isPrivateDna ? null : (dna?.label || dna?.core_archetype || null);
+      const recent_posters = isPrivateDna ? [] : (recentPostersByUser.get(u.id) || []);
+      const tagline =
+        (u.tastemaker_tagline && String(u.tastemaker_tagline).trim()) ||
+        (favorite_genres.length > 0 ? favorite_genres.join(" · ") : buildTagline(u, creditMediaTypesByUser.get(u.id)));
+
+      return {
+        id: u.id,
+        user_name: u.user_name,
+        display_name: u.is_featured_tastemaker && u.display_name ? String(u.display_name).trim() : formatDisplayName(u),
+        avatar: u.avatar || null,
+        tagline,
+        archetype_label,
+        favorite_genres,
+        recent_posters,
+        is_featured: !!u.is_featured_tastemaker,
+        is_following: myFollowingIds.has(u.id),
+      };
+    };
+
+    const featured = featuredUsers.map(toPublicTastemaker);
+    const topTastemakers = topUsers.map(toPublicTastemaker);
 
     const search_results = queryText.length >= 2
       ? eligibleUsers
