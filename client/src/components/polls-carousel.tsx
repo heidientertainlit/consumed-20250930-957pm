@@ -14,7 +14,8 @@ function normalizeCategory(cat: string | null | undefined): string {
   const lower = cat.toLowerCase().trim();
   if (lower === 'movies' || lower === 'movie') return 'Movies';
   if (lower === 'tv' || lower === 'tv shows' || lower === 'tv-show' || lower === 'tv show' ||
-      lower === 'reality' || lower === 'reality tv' || lower === 'reality-tv') return 'TV';
+      lower === 'reality' || lower === 'reality tv' || lower === 'reality-tv' ||
+      lower === 'tv / reality' || lower === 'tv/reality') return 'TV';
   if (lower === 'music') return 'Music';
   if (lower === 'podcasts' || lower === 'podcast') return 'Podcasts';
   if (lower === 'gaming' || lower === 'games' || lower === 'game' || lower === 'video games') return 'Gaming';
@@ -152,7 +153,7 @@ export function PollsCarousel({ expanded = false, category, mediaFilter, pollInd
       
       if (error) throw error;
       
-      // Keep all polls — voted ones are sorted to the end in lockedOrder, not hidden
+      // Keep all non-user polls here; feed carousels exclude already-voted polls once user votes load in computeOrder
       const unvotedPools = (pools || []).filter(pool => pool.origin_type !== 'user');
       
       const uniqueTitles = new Map<string, any>();
@@ -210,10 +211,14 @@ export function PollsCarousel({ expanded = false, category, mediaFilter, pollInd
         : items;
       const catOffset = category ? category.charCodeAt(0) : 0;
       const shuffled = shuffleArray(catFiltered, sessionSeed + catOffset);
-      return [
-        ...shuffled.filter(p => !votedState[p.id]),
-        ...shuffled.filter(p => !!votedState[p.id]),
-      ];
+      const unvoted = shuffled.filter(p => !votedState[p.id]);
+      if (mediaFilter) {
+        return [
+          ...unvoted,
+          ...shuffled.filter(p => !!votedState[p.id]),
+        ];
+      }
+      return unvoted;
     };
 
     const loadVoted = async () => {
