@@ -879,96 +879,110 @@ function TastemakerCard({
 }) {
   const genres = person.favorite_genres || [];
   const posters = person.recent_posters || [];
+  const subtitle = person.is_featured
+    ? person.tagline || "Featured Tastemaker"
+    : person.archetype_label || "Top Tastemaker";
+  const posterHeading =
+    person.poster_context === "favorites"
+      ? "Favorites"
+      : person.poster_context === "want_to"
+        ? "On their radar"
+        : "Recently added";
 
   return (
     <div
-      className="flex w-[252px] shrink-0 flex-col rounded-[20px] border border-[#ebe5f2] bg-[#fcfafd] p-4 transition-colors hover:border-[#d5c6ea] hover:bg-white"
+      className="rounded-[22px] border border-[#e9e4ee] bg-white p-4 transition-colors hover:border-[#d5c6ea] sm:p-5"
       data-testid={`tastemaker-row-${person.id}`}
     >
-      {/* Header: avatar + name + Follow / You */}
-      <div className="flex items-center gap-2.5">
+      {/* Header: avatar + name + purple subtitle + right chevron (and Follow for others) */}
+      <div className="flex items-center gap-3">
         <Link
           href={`/u/${encodeURIComponent(person.id)}`}
-          className="flex min-w-0 flex-1 items-center gap-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7040dc] rounded-lg"
+          className="flex min-w-0 flex-1 items-center gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7040dc] rounded-xl"
         >
           {person.avatar ? (
             <img
               src={person.avatar}
               alt={person.display_name}
-              className="h-11 w-11 shrink-0 rounded-full object-cover ring-1 ring-[#e6e0e9]"
+              className="h-12 w-12 shrink-0 rounded-full object-cover ring-1 ring-[#e6e0e9]"
             />
           ) : (
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#efe7fa] text-xs font-bold text-[#6639c8]">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#efe7fa] text-sm font-bold text-[#6639c8]">
               {initials(person.display_name)}
             </span>
           )}
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-[#201c29]">
+            <p
+              className="truncate text-[17px] font-semibold leading-tight text-[#1a1625]"
+              style={{ fontFamily: "Poppins, sans-serif" }}
+            >
               {person.display_name}
             </p>
-            <p className="truncate text-[11px] font-medium text-[#7c5ca8]">
-              {person.archetype_label || person.tagline}
+            <p className="mt-0.5 truncate text-[13.5px] font-medium text-[#6c4bc5]">
+              {subtitle}
             </p>
           </div>
+          {isSelf && <ChevronRight size={20} className="shrink-0 text-[#6f687a]" />}
         </Link>
-        {isSelf ? (
-          <span className="shrink-0 rounded-full border border-[#ebe5f2] bg-white px-2.5 py-1 text-[11px] font-medium text-[#7b7180]">
-            You
-          </span>
-        ) : (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => onToggleFollow(person)}
-            data-testid={`tastemaker-follow-${person.id}`}
-            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold transition-colors disabled:opacity-60 ${
-              person.is_following
-                ? "border border-[#d8c8f1] bg-[#f4eefb] text-[#6639c8]"
-                : "bg-[#7040dc] text-white hover:bg-[#5e32c4]"
-            }`}
-          >
-            {busy ? (
-              <Loader2 size={11} className="animate-spin" />
-            ) : person.is_following ? (
-              <>
-                <Check size={11} />
-                Following
-              </>
-            ) : (
-              <>
-                <Plus size={11} />
-                Follow
-              </>
-            )}
-          </button>
+        {!isSelf && (
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => onToggleFollow(person)}
+              data-testid={`tastemaker-follow-${person.id}`}
+              className={`inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors disabled:opacity-60 ${
+                person.is_following
+                  ? "border border-[#d8c8f1] bg-[#f4eefb] text-[#6639c8]"
+                  : "border border-[#dad3e0] bg-white text-[#201c29] hover:border-[#7040dc] hover:text-[#7040dc]"
+              }`}
+            >
+              {busy ? (
+                <Loader2 size={12} className="animate-spin" />
+              ) : person.is_following ? (
+                <>
+                  <Check size={12} />
+                  Following
+                </>
+              ) : (
+                <>
+                  <Plus size={12} />
+                  Follow
+                </>
+              )}
+            </button>
+            <Link
+              href={`/u/${encodeURIComponent(person.id)}`}
+              aria-label={`View ${person.display_name}`}
+              className="text-[#6f687a] hover:text-[#201c29]"
+            >
+              <ChevronRight size={20} />
+            </Link>
+          </div>
         )}
       </div>
 
-      {/* What their taste is: favorite genre chips */}
+      {/* Dot-separated genres line */}
       {genres.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {genres.map((genre) => (
-            <span
-              key={genre}
-              className="rounded-full bg-[#efe7fa] px-2.5 py-0.5 text-[11px] font-medium text-[#6639c8]"
-            >
-              {genre}
-            </span>
-          ))}
-        </div>
+        <p className="mt-3 text-[13.5px] leading-snug text-[#6f687a]">
+          {genres.join(" · ")}
+        </p>
       )}
 
-      {/* 3 mini posters of their favorites / recent titles */}
+      {/* Label above + 3 large rounded posters */}
       {posters.length > 0 && (
         <Link
           href={`/u/${encodeURIComponent(person.id)}`}
-          className="mt-3 block focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7040dc] rounded-xl"
+          className="mt-3.5 block focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7040dc] rounded-xl"
         >
-          <div className="grid grid-cols-3 gap-2">
+          <p className="mb-2.5 text-[13.5px] font-medium text-[#4a4458]">
+            {posterHeading}
+          </p>
+          <div className="grid grid-cols-3 gap-2.5">
             {posters.slice(0, 3).map((item, idx) => (
               <div
                 key={`${item.title}-${idx}`}
-                className="aspect-[2/3] overflow-hidden rounded-lg bg-[#e6dfee]"
+                className="aspect-[2/3] overflow-hidden rounded-xl bg-[#eeebf3]"
               >
                 {item.image_url || isBookArtworkType(item.media_type) ? (
                   <BookArtworkImage
@@ -980,21 +994,13 @@ function TastemakerCard({
                     loading="lazy"
                   />
                 ) : (
-                  <div className="flex h-full items-end bg-gradient-to-br from-[#302452] to-[#1c1630] p-1.5 text-[9px] font-semibold leading-tight text-white">
+                  <div className="flex h-full items-end bg-gradient-to-br from-[#302452] to-[#1c1630] p-2 text-[10px] font-semibold leading-tight text-white">
                     <span className="line-clamp-3">{item.title}</span>
                   </div>
                 )}
               </div>
             ))}
           </div>
-          <p className="mt-2 truncate text-[11px] text-[#6f687a]">
-            {person.poster_context === "favorites"
-              ? "Loves "
-              : person.poster_context === "want_to"
-                ? "On their radar: "
-                : "Added "}
-            {posters.slice(0, 2).map((p) => p.title).join(" · ")}
-          </p>
         </Link>
       )}
     </div>
@@ -1103,7 +1109,7 @@ function Creators({ query }: { query: ReturnType<typeof useQuery<any[]>> }) {
             ))}
           </div>
         ) : featured.length > 0 ? (
-          <div className="mt-4 flex gap-4 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="mt-4 space-y-3">
             {featured.map((person) => (
               <TastemakerCard
                 key={person.id}
@@ -1142,7 +1148,7 @@ function Creators({ query }: { query: ReturnType<typeof useQuery<any[]>> }) {
             ))}
           </div>
         ) : tastemakers.length > 0 ? (
-          <div className="mt-4 flex gap-4 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="mt-4 space-y-3">
             {tastemakers.map((person) => (
               <TastemakerCard
                 key={person.id}
