@@ -664,7 +664,8 @@ export default function Leaderboard() {
     gradient: string = 'from-purple-600 to-blue-600',
     actionLink?: { label: string; href: string },
     hideDetails: boolean = false,
-    hideScore: boolean = false
+    hideScore: boolean = false,
+    subtitle?: string
   ) => {
     const isExpanded = expandedCategories.has(categoryName);
     const headerGradientClass = gradient.startsWith('bg-[')
@@ -692,6 +693,9 @@ export default function Leaderboard() {
               </Link>
             )}
           </div>
+          {subtitle && (
+            <p className="mt-1 text-xs leading-snug text-white/85">{subtitle}</p>
+          )}
         </div>
         {renderLeaderboardList(entries, categoryName, emptyMessage, isExpanded, hideDetails, hideScore)}
       </div>
@@ -825,11 +829,12 @@ export default function Leaderboard() {
                 Crown,
                 leaderboardData?.categories?.tastemakers,
                 'Tastemakers',
-                'Share titles people add to their lists to appear here!',
+                'Share what you love. When others add it to their lists, you climb the rankings.',
                 'bg-[linear-gradient(135deg,#6d28d9_0%,#7c3aed_55%,#9333ea_100%)]',
                 { label: 'Explore', href: '/people?tab=creators' },
                 true,
-                true
+                true,
+                'Share what you love. When others add it to their lists, you climb the rankings.'
               )}
 
               {renderCategoryCard(
