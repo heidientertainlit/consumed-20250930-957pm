@@ -4,6 +4,7 @@ import { Link, useLocation, useSearch } from "wouter";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronRight, Clock, Crown, Dna, Loader2, Plus, Share2, Sparkles, Star, Users } from "lucide-react";
 import { TribesOverlapIcon } from "@/components/tribes-icon";
 import { QuickAddListSheet } from "@/components/quick-add-list-sheet";
+import { BookArtworkImage, isBookArtworkType } from "@/components/book-artwork-image";
 import Navigation from "@/components/navigation";
 import FollowCreatorsCard from "@/components/follow-creators-card";
 import { CreatorSearch } from "@/components/creator-search";
@@ -853,6 +854,7 @@ type TastemakerItem = {
   archetype_label?: string | null;
   favorite_genres?: string[];
   recent_posters?: Array<{ title: string; media_type: string; image_url: string | null }>;
+  poster_context?: "favorites" | "recent" | "want_to";
   is_featured: boolean;
   is_following: boolean;
 };
@@ -956,7 +958,7 @@ function TastemakerCard({
         </div>
       )}
 
-      {/* 3 mini posters of what they're consuming */}
+      {/* 3 mini posters of their favorites / recent titles */}
       {posters.length > 0 && (
         <Link
           href={`/u/${encodeURIComponent(person.id)}`}
@@ -968,10 +970,12 @@ function TastemakerCard({
                 key={`${item.title}-${idx}`}
                 className="aspect-[2/3] overflow-hidden rounded-lg bg-[#e6dfee]"
               >
-                {item.image_url ? (
-                  <img
-                    src={item.image_url}
+                {item.image_url || isBookArtworkType(item.media_type) ? (
+                  <BookArtworkImage
+                    src={item.image_url || ""}
                     alt={item.title}
+                    coverTitle={item.title}
+                    fallbackWhenMissing={isBookArtworkType(item.media_type)}
                     className="h-full w-full object-cover"
                     loading="lazy"
                   />
@@ -984,7 +988,12 @@ function TastemakerCard({
             ))}
           </div>
           <p className="mt-2 truncate text-[11px] text-[#6f687a]">
-            Into {posters.slice(0, 2).map((p) => p.title).join(" · ")}
+            {person.poster_context === "favorites"
+              ? "Loves "
+              : person.poster_context === "want_to"
+                ? "On their radar: "
+                : "Recently into "}
+            {posters.slice(0, 2).map((p) => p.title).join(" · ")}
           </p>
         </Link>
       )}

@@ -237,7 +237,7 @@ serve(async (req) => {
           .maybeSingle(),
         db
           .from("lists")
-          .select("id,is_private,visibility")
+          .select("id,title,is_private,visibility")
           .eq("user_id", targetId),
         db
           .from("user_points")
@@ -269,10 +269,17 @@ serve(async (req) => {
       }
 
       const privateListIds = new Set<string>();
+      const listTierById = new Map<string, number>();
       for (const l of listsRes.data || []) {
         if (l.is_private === true || String(l.visibility || "").toLowerCase() === "private") {
           privateListIds.add(String(l.id));
         }
+        const lt = String(l.title || "").trim().toLowerCase();
+        if (lt === "did not finish" || lt === "dnf") listTierById.set(String(l.id), 99);
+        else if (lt === "favorites" || lt === "favorite") listTierById.set(String(l.id), 1);
+        else if (lt === "currently" || lt === "finished") listTierById.set(String(l.id), 2);
+        else if (lt === "want to" || lt === "queue") listTierById.set(String(l.id), 3);
+        else listTierById.set(String(l.id), 2);
       }
 
       // Fetch recent list_items and public count (excluding private lists)
@@ -287,6 +294,19 @@ serve(async (req) => {
         (item: any) => !item.list_id || !privateListIds.has(String(item.list_id)),
       );
 
+      // Prioritize Favorites -> Currently/Finished -> Want To, excluding Did Not Finish
+      const rankedPreviewItems = [...publicItems]
+        .filter((item: any) => (item.list_id ? (listTierById.get(String(item.list_id)) ?? 2) : 2) < 99)
+        .sort((a: any, b: any) => {
+          const tierA = a.list_id ? (listTierById.get(String(a.list_id)) ?? 2) : 2;
+          const tierB = b.list_id ? (listTierById.get(String(b.list_id)) ?? 2) : 2;
+          if (tierA !== tierB) return tierA - tierB;
+          const hasArtA = a.image_url && !String(a.image_url).includes("books.google.com/books/content") ? 1 : 0;
+          const hasArtB = b.image_url && !String(b.image_url).includes("books.google.com/books/content") ? 1 : 0;
+          if (hasArtA !== hasArtB) return hasArtB - hasArtA;
+          return String(b.created_at || "").localeCompare(String(a.created_at || ""));
+        });
+
       const seenTitles = new Set<string>();
       const recentItems: Array<{
         id: string;
@@ -298,7 +318,7 @@ serve(async (req) => {
         creator: string;
       }> = [];
 
-      for (const item of publicItems) {
+      for (const item of rankedPreviewItems) {
         const title = String(item.title || "").trim();
         if (!title) continue;
         const key = `${String(item.media_type || "").toLowerCase()}:${title.toLowerCase()}`;
@@ -432,10 +452,11 @@ serve(async (req) => {
       })
       .slice(0, 15);
 
-    // Enrich visible Tastemakers with real taste signals (top genres + 3 recent public posters)
+    // Enrich visible Tastemakers with real taste signals (top genres + 3 favorite/finished public posters)
     const visibleUserIds = [...new Set([...featuredUsers, ...topUsers].map((u: any) => u.id))];
     const dnaByUser = new Map<string, any>();
     const recentPostersByUser = new Map<string, Array<{ title: string; media_type: string; image_url: string | null }>>();
+    const posterContextByUser = new Map<string, "favorites" | "recent" | "want_to">();
 
     if (visibleUserIds.length > 0) {
       const [dnaRowsRes, listRowsRes, itemRowsRes] = await Promise.all([
@@ -445,14 +466,14 @@ serve(async (req) => {
           .in("user_id", visibleUserIds),
         db
           .from("lists")
-          .select("id,user_id,is_private,visibility")
+          .select("id,user_id,title,is_private,visibility")
           .in("user_id", visibleUserIds),
         db
           .from("list_items")
           .select("user_id,list_id,title,media_type,image_url,created_at")
           .in("user_id", visibleUserIds)
           .order("created_at", { ascending: false })
-          .limit(300),
+          .limit(600),
       ]);
 
       for (const row of dnaRowsRes.data || []) {
@@ -460,31 +481,57 @@ serve(async (req) => {
       }
 
       const privateListIds = new Set<string>();
+      const listTierById = new Map<string, number>();
       for (const l of listRowsRes.data || []) {
         if (l.is_private === true || String(l.visibility || "").toLowerCase() === "private") {
           privateListIds.add(String(l.id));
         }
+        const lt = String(l.title || "").trim().toLowerCase();
+        if (lt === "did not finish" || lt === "dnf") listTierById.set(String(l.id), 99);
+        else if (lt === "favorites" || lt === "favorite") listTierById.set(String(l.id), 1);
+        else if (lt === "currently" || lt === "finished") listTierById.set(String(l.id), 2);
+        else if (lt === "want to" || lt === "queue") listTierById.set(String(l.id), 3);
+        else listTierById.set(String(l.id), 2);
       }
 
-      const seenPerUser = new Map<string, Set<string>>();
+      const itemsByUser = new Map<string, any[]>();
       for (const item of itemRowsRes.data || []) {
         if (item.list_id && privateListIds.has(String(item.list_id))) continue;
+        const tier = item.list_id ? (listTierById.get(String(item.list_id)) ?? 2) : 2;
+        if (tier >= 99) continue; // exclude Did Not Finish
         const uid = item.user_id;
-        const title = String(item.title || "").trim();
-        if (!uid || !title) continue;
-        const list = recentPostersByUser.get(uid) || [];
-        if (list.length >= 3) continue;
-        if (!seenPerUser.has(uid)) seenPerUser.set(uid, new Set());
-        const seen = seenPerUser.get(uid)!;
-        const key = `${String(item.media_type || "").toLowerCase()}:${title.toLowerCase()}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        list.push({
-          title,
-          media_type: String(item.media_type || "movie").toLowerCase(),
-          image_url: item.image_url || null,
+        if (!uid || !String(item.title || "").trim()) continue;
+        if (!itemsByUser.has(uid)) itemsByUser.set(uid, []);
+        itemsByUser.get(uid)!.push({ ...item, _tier: tier });
+      }
+
+      for (const [uid, items] of itemsByUser.entries()) {
+        items.sort((a, b) => {
+          if (a._tier !== b._tier) return a._tier - b._tier;
+          const goodArtA = a.image_url && !String(a.image_url).includes("books.google.com/books/content") ? 1 : 0;
+          const goodArtB = b.image_url && !String(b.image_url).includes("books.google.com/books/content") ? 1 : 0;
+          if (goodArtA !== goodArtB) return goodArtB - goodArtA;
+          return String(b.created_at || "").localeCompare(String(a.created_at || ""));
         });
-        recentPostersByUser.set(uid, list);
+
+        const seen = new Set<string>();
+        const picked: Array<{ title: string; media_type: string; image_url: string | null }> = [];
+        let bestTier = 3;
+        for (const item of items) {
+          const title = String(item.title || "").trim();
+          const key = `${String(item.media_type || "").toLowerCase()}:${title.toLowerCase()}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          if (picked.length === 0) bestTier = item._tier;
+          picked.push({
+            title,
+            media_type: String(item.media_type || "movie").toLowerCase(),
+            image_url: item.image_url || null,
+          });
+          if (picked.length >= 3) break;
+        }
+        recentPostersByUser.set(uid, picked);
+        posterContextByUser.set(uid, bestTier === 1 ? "favorites" : bestTier === 2 ? "recent" : "want_to");
       }
     }
 
@@ -502,6 +549,7 @@ serve(async (req) => {
       const favorite_genres = [...new Set(rawGenres)].slice(0, 3);
       const archetype_label = isPrivateDna ? null : (dna?.label || dna?.core_archetype || null);
       const recent_posters = isPrivateDna ? [] : (recentPostersByUser.get(u.id) || []);
+      const poster_context = isPrivateDna ? "recent" : (posterContextByUser.get(u.id) || "recent");
       const tagline =
         (u.tastemaker_tagline && String(u.tastemaker_tagline).trim()) ||
         (favorite_genres.length > 0 ? favorite_genres.join(" · ") : buildTagline(u, creditMediaTypesByUser.get(u.id)));
@@ -515,6 +563,7 @@ serve(async (req) => {
         archetype_label,
         favorite_genres,
         recent_posters,
+        poster_context,
         is_featured: !!u.is_featured_tastemaker,
         is_following: myFollowingIds.has(u.id),
       };

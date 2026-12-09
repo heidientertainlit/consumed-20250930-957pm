@@ -4,6 +4,7 @@ import { Link } from "wouter";
 import { Check, Loader2, Plus } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { QuickAddListSheet } from "@/components/quick-add-list-sheet";
+import { BookArtworkImage, isBookArtworkType } from "@/components/book-artwork-image";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || "https://mahpgcogwpawvviapqza.supabase.co";
 
@@ -210,10 +211,13 @@ export function ProfileTastePreview({ targetUserId }: { targetUserId: string }) 
               const href = mediaHref(item);
               const poster = (
                 <div className="aspect-[2/3] w-24 overflow-hidden rounded-xl bg-[#eeebf3]">
-                  {item.image_url ? (
-                    <img
-                      src={item.image_url}
+                  {item.image_url || isBookArtworkType(item.media_type) ? (
+                    <BookArtworkImage
+                      src={item.image_url || ""}
                       alt={item.title}
+                      coverTitle={item.title}
+                      coverAuthor={item.creator}
+                      fallbackWhenMissing={isBookArtworkType(item.media_type)}
                       className="h-full w-full object-cover"
                       loading="lazy"
                     />
