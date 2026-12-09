@@ -1017,7 +1017,6 @@ function Creators({ query }: { query: ReturnType<typeof useQuery<any[]>> }) {
         >
           Featured Tastemakers
         </h3>
-        <p className="mt-1 text-xs leading-5 text-[#6f687a]">Voices worth following on Consumed.</p>
         {tastemakersQuery.isLoading ? (
           <div className="mt-4 flex gap-4 overflow-hidden">
             {[1, 2, 3].map((n) => (
@@ -1054,7 +1053,6 @@ function Creators({ query }: { query: ReturnType<typeof useQuery<any[]>> }) {
         >
           Top Tastemakers
         </h3>
-        <p className="mt-1 text-xs leading-5 text-[#6f687a]">People on Consumed whose taste is catching on.</p>
         {tastemakersQuery.isError ? (
           <div className="mt-4"><ErrorState onRetry={() => tastemakersQuery.refetch()} /></div>
         ) : tastemakersQuery.isLoading ? (
