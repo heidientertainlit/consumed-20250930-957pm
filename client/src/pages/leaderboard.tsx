@@ -831,10 +831,9 @@ export default function Leaderboard() {
                 'Tastemakers',
                 'Share what you love. When others add it to their lists, you climb the rankings.',
                 'bg-[linear-gradient(135deg,#6d28d9_0%,#7c3aed_55%,#9333ea_100%)]',
-                { label: 'Explore', href: '/people?tab=creators' },
+                undefined,
                 true,
-                true,
-                'Share what you love. When others add it to their lists, you climb the rankings.'
+                true
               )}
 
               {renderCategoryCard(
