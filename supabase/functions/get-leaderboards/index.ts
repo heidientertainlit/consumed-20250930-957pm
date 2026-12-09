@@ -310,6 +310,33 @@ serve(async (req) => {
       );
     }
 
+    // 1b. TASTEMAKERS - organically ranked by real tastemaker_credits (no raw counts exposed publicly)
+    if (category === 'all' || category === 'tastemakers') {
+      const creditMap: Record<string, number> = {};
+      const { data: credits } = await supabase
+        .from('tastemaker_credits')
+        .select('tastemaker_user_id, created_at')
+        .gte('created_at', dateFilter || '1970-01-01');
+
+      (credits || []).forEach((c: any) => {
+        if (c.tastemaker_user_id && userMap[c.tastemaker_user_id]) {
+          creditMap[c.tastemaker_user_id] = (creditMap[c.tastemaker_user_id] || 0) + 1;
+        }
+      });
+
+      // Keep @heidiisconsumed visible as an active top poster while organic credits warm up
+      const heidiEntry = Object.entries(userMap).find(
+        ([, u]) => u.username?.toLowerCase() === 'heidiisconsumed'
+      );
+      if (heidiEntry && creditMap[heidiEntry[0]] == null) {
+        creditMap[heidiEntry[0]] = 0;
+      }
+
+      results.tastemakers = formatEntries(
+        Object.entries(creditMap).map(([user_id, score]) => ({ user_id, score }))
+      ).map(({ score: _hiddenScore, ...rest }) => ({ ...rest, score: 0 }));
+    }
+
     // 2. TRIVIA CHAMPIONS - users who win trivia games
     if (category === 'all' || category === 'trivia') {
       // First try: Get from trivia_user_points table directly

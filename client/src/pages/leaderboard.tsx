@@ -1,6 +1,6 @@
 import { useAuth } from "@/lib/auth";
 import Navigation from "@/components/navigation";
-import { Trophy, Star, Target, Brain, BookOpen, Film, Tv, Music, Gamepad2, Headphones, Youtube, TrendingUp, Users, Globe, ChevronDown, ChevronUp, ArrowRight, Award, Dices, Flame, MessageCircle, MessagesSquare } from "lucide-react";
+import { Trophy, Star, Target, Brain, BookOpen, Film, Tv, Music, Gamepad2, Headphones, Youtube, TrendingUp, Users, Globe, ChevronDown, ChevronUp, ArrowRight, Award, Dices, Flame, MessageCircle, MessagesSquare, Crown } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useQuery } from "@tanstack/react-query";
 import { useState, useEffect, useRef } from "react";
@@ -23,6 +23,7 @@ interface LeaderboardEntry {
 interface LeaderboardData {
   categories: {
     overall?: LeaderboardEntry[];
+    tastemakers?: LeaderboardEntry[];
     top_takes?: LeaderboardEntry[];
     conversation_starters?: LeaderboardEntry[];
     top_commenters?: LeaderboardEntry[];
@@ -152,6 +153,7 @@ interface VerifiedLeaderboardShare {
 function categoryIdFor(categoryName: string) {
   const categoryIds: Record<string, string> = {
     'Top Engagers': 'overall',
+    Tastemakers: 'tastemakers',
     'Total Consumption': 'total_consumption',
     Books: 'books',
     Movies: 'movies',
@@ -523,7 +525,8 @@ export default function Leaderboard() {
     categoryName: string,
     emptyMessage: string,
     isExpanded: boolean,
-    hideDetails: boolean = false
+    hideDetails: boolean = false,
+    hideScore: boolean = false
   ) => {
     if (!entries || entries.length === 0) {
       return (
@@ -603,13 +606,15 @@ export default function Leaderboard() {
                   <p className="text-xs text-gray-500">@{entry.username}</p>
                 </Link>
 
-                  <div className="flex items-center gap-3 flex-shrink-0">
-                  <div className="text-right">
-                    <p className="font-medium text-sm text-gray-600">
-                      {typeof entry.score === 'number' ? entry.score.toLocaleString() : entry.score} pts
-                    </p>
-                  </div>
-                  </div>
+                  {!hideScore && (
+                    <div className="flex items-center gap-3 flex-shrink-0">
+                    <div className="text-right">
+                      <p className="font-medium text-sm text-gray-600">
+                        {typeof entry.score === 'number' ? entry.score.toLocaleString() : entry.score} pts
+                      </p>
+                    </div>
+                    </div>
+                  )}
                 </div>
 
                 {isCurrentUser && scope === 'global' && session?.access_token && currentUserId && (
@@ -658,7 +663,8 @@ export default function Leaderboard() {
     emptyMessage: string,
     gradient: string = 'from-purple-600 to-blue-600',
     actionLink?: { label: string; href: string },
-    hideDetails: boolean = false
+    hideDetails: boolean = false,
+    hideScore: boolean = false
   ) => {
     const isExpanded = expandedCategories.has(categoryName);
     const headerGradientClass = gradient.startsWith('bg-[')
@@ -687,7 +693,7 @@ export default function Leaderboard() {
             )}
           </div>
         </div>
-        {renderLeaderboardList(entries, categoryName, emptyMessage, isExpanded, hideDetails)}
+        {renderLeaderboardList(entries, categoryName, emptyMessage, isExpanded, hideDetails, hideScore)}
       </div>
     );
   };
@@ -812,6 +818,18 @@ export default function Leaderboard() {
                 'Top Engagers',
                 'Start posting and engaging to appear here!',
                 'bg-[linear-gradient(135deg,#7c3aed_0%,#4f46e5_55%,#2563eb_100%)]'
+              )}
+
+              {renderCategoryCard(
+                'Tastemakers',
+                Crown,
+                leaderboardData?.categories?.tastemakers,
+                'Tastemakers',
+                'Share titles people add to their lists to appear here!',
+                'bg-[linear-gradient(135deg,#6d28d9_0%,#7c3aed_55%,#9333ea_100%)]',
+                { label: 'Explore', href: '/people?tab=creators' },
+                true,
+                true
               )}
 
               {renderCategoryCard(
