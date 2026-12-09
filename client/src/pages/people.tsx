@@ -996,97 +996,100 @@ function Creators({ query }: { query: ReturnType<typeof useQuery<any[]>> }) {
   const tastemakers = tastemakersQuery.data?.tastemakers || [];
 
   return <section className="mt-5 space-y-5">
+    {/* 1. Tastemakers — one unified white rounded card */}
     <div className="rounded-[24px] bg-white px-5 py-5 shadow-[0_2px_6px_rgba(26,18,43,0.05)] sm:px-7 sm:py-6">
-      <p className="text-[11px] font-semibold uppercase tracking-[.12em] text-[#7c5ca8]">TASTEMAKERS</p>
-      <h2
-        className="mt-1 text-[22px] font-semibold leading-[1.12] tracking-[-0.045em] text-[#201c29] sm:text-[26px]"
-        style={{ fontFamily: "Poppins, sans-serif" }}
-      >
-        Good taste is contagious.
-      </h2>
-      <p className="mt-1.5 text-sm leading-5 text-[#6f687a]">Discover the people who create, shape and inspire what you consume.</p>
+      <div>
+        <p className="text-[11px] font-semibold uppercase tracking-[.12em] text-[#7c5ca8]">TASTEMAKERS</p>
+        <h2
+          className="mt-1 text-[22px] font-semibold leading-[1.12] tracking-[-0.045em] text-[#201c29] sm:text-[26px]"
+          style={{ fontFamily: "Poppins, sans-serif" }}
+        >
+          Good taste is contagious.
+        </h2>
+        <p className="mt-1.5 text-sm leading-5 text-[#6f687a]">Discover the people who create, shape and inspire what you consume.</p>
+      </div>
+
+      {/* Featured Tastemakers */}
+      <div className="mt-5 border-t border-[#f0edf3] pt-5">
+        <h3
+          className="text-[17px] font-semibold leading-[1.15] tracking-[-0.03em] text-[#201c29]"
+          style={{ fontFamily: "Poppins, sans-serif" }}
+        >
+          Featured Tastemakers
+        </h3>
+        <p className="mt-1 text-xs leading-5 text-[#6f687a]">Voices worth following on Consumed.</p>
+        {tastemakersQuery.isLoading ? (
+          <div className="mt-4 flex gap-4 overflow-hidden">
+            {[1, 2, 3].map((n) => (
+              <div key={n} className="flex w-[108px] shrink-0 flex-col items-center">
+                <div className="h-16 w-16 animate-pulse rounded-full bg-[#ece7ef]" />
+                <div className="mt-2.5 h-3 w-16 animate-pulse rounded bg-[#ece7ef]" />
+                <div className="mt-2 h-7 w-full animate-pulse rounded-full bg-[#ece7ef]" />
+              </div>
+            ))}
+          </div>
+        ) : featured.length > 0 ? (
+          <div className="mt-4 flex gap-4 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {featured.map((person) => (
+              <TastemakerCard
+                key={person.id}
+                person={person}
+                busy={pendingFollowId === person.id}
+                onToggleFollow={(p) => followMutation.mutate(p)}
+              />
+            ))}
+          </div>
+        ) : (
+          <p className="mt-3 rounded-xl bg-[#fbf8f5] px-4 py-3 text-sm text-[#6f687a]">
+            Featured partners coming soon.
+          </p>
+        )}
+      </div>
+
+      {/* Top Tastemakers */}
+      <div className="mt-5 border-t border-[#f0edf3] pt-5">
+        <h3
+          className="text-[17px] font-semibold leading-[1.15] tracking-[-0.03em] text-[#201c29]"
+          style={{ fontFamily: "Poppins, sans-serif" }}
+        >
+          Top Tastemakers
+        </h3>
+        <p className="mt-1 text-xs leading-5 text-[#6f687a]">People on Consumed whose taste is catching on.</p>
+        {tastemakersQuery.isError ? (
+          <div className="mt-4"><ErrorState onRetry={() => tastemakersQuery.refetch()} /></div>
+        ) : tastemakersQuery.isLoading ? (
+          <div className="mt-4 flex gap-4 overflow-hidden">
+            {[1, 2, 3].map((n) => (
+              <div key={n} className="flex w-[108px] shrink-0 flex-col items-center">
+                <div className="h-16 w-16 animate-pulse rounded-full bg-[#ece7ef]" />
+                <div className="mt-2.5 h-3 w-16 animate-pulse rounded bg-[#ece7ef]" />
+                <div className="mt-2 h-7 w-full animate-pulse rounded-full bg-[#ece7ef]" />
+              </div>
+            ))}
+          </div>
+        ) : tastemakers.length > 0 ? (
+          <div className="mt-4 flex gap-4 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {tastemakers.map((person) => (
+              <TastemakerCard
+                key={person.id}
+                person={person}
+                busy={pendingFollowId === person.id}
+                onToggleFollow={(p) => followMutation.mutate(p)}
+              />
+            ))}
+          </div>
+        ) : (
+          <p className="mt-3 rounded-xl bg-[#fbf8f5] px-4 py-3 text-sm text-[#6f687a]">
+            Top Tastemakers will appear here as people add titles inspired by others on Consumed.
+          </p>
+        )}
+      </div>
     </div>
 
-    {/* 1. Featured Tastemakers — white rounded card on cream */}
+    {/* 2. Creators — one unified white rounded card */}
     <div className="rounded-[24px] bg-white px-5 py-5 shadow-[0_2px_6px_rgba(26,18,43,0.05)] sm:px-7 sm:py-6">
       <h3
-        className="text-[20px] font-semibold leading-[1.12] tracking-[-0.04em] text-[#201c29] sm:text-[22px]"
-        style={{ fontFamily: "Poppins, sans-serif" }}
-      >
-        Featured Tastemakers
-      </h3>
-      <p className="mt-1 text-xs leading-5 text-[#6f687a]">Voices worth following on Consumed.</p>
-      {tastemakersQuery.isLoading ? (
-        <div className="mt-4 flex gap-4 overflow-hidden">
-          {[1, 2, 3].map((n) => (
-            <div key={n} className="flex w-[108px] shrink-0 flex-col items-center">
-              <div className="h-16 w-16 animate-pulse rounded-full bg-[#ece7ef]" />
-              <div className="mt-2.5 h-3 w-16 animate-pulse rounded bg-[#ece7ef]" />
-              <div className="mt-2 h-7 w-full animate-pulse rounded-full bg-[#ece7ef]" />
-            </div>
-          ))}
-        </div>
-      ) : featured.length > 0 ? (
-        <div className="mt-4 flex gap-4 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {featured.map((person) => (
-            <TastemakerCard
-              key={person.id}
-              person={person}
-              busy={pendingFollowId === person.id}
-              onToggleFollow={(p) => followMutation.mutate(p)}
-            />
-          ))}
-        </div>
-      ) : (
-        <p className="mt-4 rounded-xl bg-[#fbf8f5] px-4 py-3.5 text-sm text-[#6f687a]">
-          Featured partners coming soon.
-        </p>
-      )}
-    </div>
-
-    {/* 2. Top Tastemakers — white rounded card on cream */}
-    <div className="rounded-[24px] bg-white px-5 py-5 shadow-[0_2px_6px_rgba(26,18,43,0.05)] sm:px-7 sm:py-6">
-      <h3
-        className="text-[20px] font-semibold leading-[1.12] tracking-[-0.04em] text-[#201c29] sm:text-[22px]"
-        style={{ fontFamily: "Poppins, sans-serif" }}
-      >
-        Top Tastemakers
-      </h3>
-      <p className="mt-1 text-xs leading-5 text-[#6f687a]">People on Consumed whose taste is catching on.</p>
-      {tastemakersQuery.isError ? (
-        <div className="mt-4"><ErrorState onRetry={() => tastemakersQuery.refetch()} /></div>
-      ) : tastemakersQuery.isLoading ? (
-        <div className="mt-4 flex gap-4 overflow-hidden">
-          {[1, 2, 3].map((n) => (
-            <div key={n} className="flex w-[108px] shrink-0 flex-col items-center">
-              <div className="h-16 w-16 animate-pulse rounded-full bg-[#ece7ef]" />
-              <div className="mt-2.5 h-3 w-16 animate-pulse rounded bg-[#ece7ef]" />
-              <div className="mt-2 h-7 w-full animate-pulse rounded-full bg-[#ece7ef]" />
-            </div>
-          ))}
-        </div>
-      ) : tastemakers.length > 0 ? (
-        <div className="mt-4 flex gap-4 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {tastemakers.map((person) => (
-            <TastemakerCard
-              key={person.id}
-              person={person}
-              busy={pendingFollowId === person.id}
-              onToggleFollow={(p) => followMutation.mutate(p)}
-            />
-          ))}
-        </div>
-      ) : (
-        <p className="mt-4 rounded-xl bg-[#fbf8f5] px-4 py-3.5 text-sm text-[#6f687a]">
-          Top Tastemakers will appear here as people add titles inspired by others on Consumed.
-        </p>
-      )}
-    </div>
-
-    {/* 3. Creators — white rounded card on cream */}
-    <div className="rounded-[24px] bg-white px-5 py-5 shadow-[0_2px_6px_rgba(26,18,43,0.05)] sm:px-7 sm:py-6">
-      <h3
-        className="text-[20px] font-semibold leading-[1.12] tracking-[-0.04em] text-[#201c29] sm:text-[22px]"
+        className="text-[22px] font-semibold leading-[1.12] tracking-[-0.045em] text-[#201c29] sm:text-[26px]"
         style={{ fontFamily: "Poppins, sans-serif" }}
       >
         Creators
@@ -1096,31 +1099,32 @@ function Creators({ query }: { query: ReturnType<typeof useQuery<any[]>> }) {
       {query.isLoading ? (
         <div className="mt-4 h-24 animate-pulse rounded-xl bg-[#ece7ef]" />
       ) : query.data?.length ? (
-        <div className="mt-4 mb-5 flex gap-4 overflow-x-auto border-y border-[#f0edf3] py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {query.data.map((creator: any) => (
-            <div key={`${creator.external_source}-${creator.external_id}`} className="w-20 shrink-0 text-center">
-              {creator.creator_image ? (
-                <img src={creator.creator_image} alt="" className="mx-auto h-14 w-14 rounded-full object-cover ring-1 ring-[#e6e0e9]" />
-              ) : (
-                <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#efe7fa] text-xs font-bold text-[#6639c8]">
-                  {initials(creator.creator_name)}
-                </span>
-              )}
-              <p className="mt-2 line-clamp-2 text-xs font-semibold text-[#201c29]">{creator.creator_name}</p>
-              <p className="truncate text-[10px] text-[#7b7180]">{creator.creator_role}</p>
-            </div>
-          ))}
+        <div className="mt-4 border-t border-[#f0edf3] pt-4">
+          <p className="mb-3 text-[11px] font-semibold uppercase tracking-[.12em] text-[#7c5ca8]">Following</p>
+          <div className="flex gap-4 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {query.data.map((creator: any) => (
+              <div key={`${creator.external_source}-${creator.external_id}`} className="w-20 shrink-0 text-center">
+                {creator.creator_image ? (
+                  <img src={creator.creator_image} alt="" className="mx-auto h-14 w-14 rounded-full object-cover ring-1 ring-[#e6e0e9]" />
+                ) : (
+                  <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#efe7fa] text-xs font-bold text-[#6639c8]">
+                    {initials(creator.creator_name)}
+                  </span>
+                )}
+                <p className="mt-2 line-clamp-2 text-xs font-semibold text-[#201c29]">{creator.creator_name}</p>
+                <p className="truncate text-[10px] text-[#7b7180]">{creator.creator_role}</p>
+              </div>
+            ))}
+          </div>
         </div>
-      ) : query.isSuccess ? (
-        <p className="mt-4 mb-4 rounded-xl bg-[#fbf8f5] px-4 py-3 text-sm text-[#6f687a]">You’re not following any creators yet.</p>
       ) : null}
-      <div className="mt-4">
+      <div className="mt-5">
         <CreatorSearch followedCreators={query.data || []} followsReady={query.isSuccess} />
       </div>
+      <div className="mt-5">
+        <FollowCreatorsCard dismissible={false} embedded />
+      </div>
     </div>
-
-    {/* 4. Discover More Creators — already styled as a matching white rounded card */}
-    <FollowCreatorsCard dismissible={false} />
   </section>;
 }
 

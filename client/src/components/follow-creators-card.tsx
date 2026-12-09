@@ -31,7 +31,7 @@ const initials = (name: string) =>
     .join("")
     .toUpperCase();
 
-export default function FollowCreatorsCard({ dismissible = true }: { dismissible?: boolean }) {
+export default function FollowCreatorsCard({ dismissible = true, embedded = false }: { dismissible?: boolean; embedded?: boolean }) {
   const { session } = useAuth();
   const queryClient = useQueryClient();
   const [dismissed, setDismissed] = useState(() => dismissible && localStorage.getItem(DISMISS_KEY) === "1");
@@ -103,9 +103,12 @@ export default function FollowCreatorsCard({ dismissible = true }: { dismissible
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm" data-testid="follow-creators-card">
+    <div
+      className={embedded ? "pt-5 border-t border-[#f0edf3]" : "bg-white rounded-2xl border border-gray-200 p-4 shadow-sm"}
+      data-testid="follow-creators-card"
+    >
       <div className="flex items-start justify-between">
-        <h3 className="text-base font-medium text-gray-900">Discover More Creators</h3>
+        <h3 className={embedded ? "text-sm font-semibold text-[#201c29]" : "text-base font-medium text-gray-900"}>Discover More Creators</h3>
         {dismissible && (
           <button
             onClick={() => {
