@@ -487,7 +487,11 @@ export default function FeedComposerBar({
     // Any media change invalidates prior season/episode state entirely.
     seasonsReqId.current++; episodesReqId.current++;
     setSeasons([]); setEpisodes([]);
-    setSelectedSeason(null); setSelectedEpisode(null);
+    const matchedSeason =
+      selectedMedia?.type === "tv" && typeof (selectedMedia as any).matched_season_number === "number"
+        ? (selectedMedia as any).matched_season_number
+        : null;
+    setSelectedSeason(matchedSeason); setSelectedEpisode(null);
     setIsLoadingSeasons(false); setIsLoadingEpisodes(false);
     if (selectedMedia?.type === "tv" && selectedMedia.external_id) {
       fetchSeasons(selectedMedia.external_id);
@@ -893,6 +897,11 @@ export default function FeedComposerBar({
                 const label = formatSeasonLabel(n, se.name);
                 return (
                   <button key={n} type="button" onClick={() => setSelectedSeason(selectedSeason === n ? null : n)}
+                    ref={(el) => {
+                      if (el && selectedSeason === n) {
+                        el.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+                      }
+                    }}
                     title={label}
                     className={`shrink-0 max-w-[200px] truncate px-3 py-1 rounded-full text-xs font-medium border transition-colors ${selectedSeason === n ? (postAddFollowUp ? "bg-purple-600 border-purple-600 text-white" : "bg-purple-100 border-purple-200 text-purple-700") : (postAddFollowUp ? "bg-white border-gray-200 text-gray-600" : "bg-stone-50 border-gray-200 text-gray-500")}`}>
                     {label}

@@ -176,6 +176,11 @@ export function QuickTrackSheet({ isOpen, onClose, initialStep = "search", initi
 
   useEffect(() => {
     if (selectedMedia?.type === "tv" && selectedMedia.external_id) {
+      const matchedSeason =
+        typeof (selectedMedia as any).matched_season_number === "number"
+          ? (selectedMedia as any).matched_season_number
+          : null;
+      setSelectedSeason(matchedSeason);
       fetchSeasons(selectedMedia.external_id);
     } else {
       seasonsReqId.current++; episodesReqId.current++;
@@ -795,6 +800,11 @@ export function QuickTrackSheet({ isOpen, onClose, initialStep = "search", initi
                               key={n}
                               type="button"
                               onClick={() => setSelectedSeason(selectedSeason === n ? null : n)}
+                              ref={(el) => {
+                                if (el && selectedSeason === n) {
+                                  el.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+                                }
+                              }}
                               disabled={!!finishedReview && isSaving}
                               title={label}
                               className={`shrink-0 max-w-[200px] truncate px-3.5 py-1.5 rounded-full text-sm font-medium border transition-colors ${

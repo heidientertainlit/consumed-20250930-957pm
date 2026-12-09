@@ -245,6 +245,11 @@ export function QuickActionSheet({ isOpen, onClose, preselectedMedia, roomId, ro
 
   useEffect(() => {
     if (selectedMedia?.type === 'tv' && selectedMedia.external_id) {
+      const matchedSeason =
+        typeof (selectedMedia as any).matched_season_number === 'number'
+          ? (selectedMedia as any).matched_season_number
+          : null;
+      setSelectedSeason(matchedSeason);
       fetchSeasons(selectedMedia.external_id);
     } else {
       setSeasons([]);
@@ -1148,6 +1153,11 @@ export function QuickActionSheet({ isOpen, onClose, preselectedMedia, roomId, ro
                                 const label = formatSeasonLabel(n, se.name);
                                 return (
                                   <button key={n} type="button" onClick={() => setSelectedSeason(selectedSeason === n ? null : n)}
+                                    ref={(el) => {
+                                      if (el && selectedSeason === n) {
+                                        el.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+                                      }
+                                    }}
                                     title={label}
                                     className={`shrink-0 max-w-[200px] truncate px-3 py-1 rounded-full text-xs font-medium border transition-colors ${selectedSeason === n ? "bg-purple-600 border-purple-600 text-white" : "bg-white border-gray-200 text-gray-600"}`}>
                                     {label}
