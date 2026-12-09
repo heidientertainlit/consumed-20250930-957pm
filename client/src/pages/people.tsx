@@ -867,7 +867,7 @@ type TastemakersResponse = {
   following_ids: string[];
 };
 
-function TastemakerRow({
+function TastemakerCard({
   person,
   onToggleFollow,
   busy,
@@ -878,51 +878,53 @@ function TastemakerRow({
 }) {
   return (
     <div
-      className="flex items-center gap-3 py-3.5"
+      className="flex w-[108px] shrink-0 flex-col items-center text-center"
       data-testid={`tastemaker-row-${person.id}`}
     >
       <Link
         href={`/u/${encodeURIComponent(person.id)}`}
-        className="flex min-w-0 flex-1 items-center gap-3"
+        className="flex w-full flex-col items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7040dc] rounded-xl"
       >
         {person.avatar ? (
           <img
             src={person.avatar}
             alt={person.display_name}
-            className="h-11 w-11 shrink-0 rounded-full object-cover ring-1 ring-[#e2dce4]"
+            className="h-16 w-16 rounded-full object-cover ring-1 ring-[#e6e0e9]"
           />
         ) : (
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#e5dff3] text-xs font-bold text-[#4c3972]">
+          <span className="grid h-16 w-16 place-items-center rounded-full bg-[#e5dff3] text-sm font-bold text-[#4c3972] ring-1 ring-[#dfd7ee]">
             {initials(person.display_name)}
           </span>
         )}
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold text-[#30203f]">{person.display_name}</p>
-          <p className="truncate text-xs text-[#7b7180]">{person.tagline}</p>
-        </div>
+        <p className="mt-2.5 line-clamp-2 min-h-[2rem] w-full text-xs font-bold leading-4 text-[#231932]">
+          {person.display_name}
+        </p>
+        <p className="mt-0.5 w-full truncate text-[11px] text-[#847a8b]">
+          {person.tagline}
+        </p>
       </Link>
       <button
         type="button"
         disabled={busy}
         onClick={() => onToggleFollow(person)}
         data-testid={`tastemaker-follow-${person.id}`}
-        className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors disabled:opacity-60 ${
+        className={`mt-2.5 inline-flex w-full items-center justify-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-60 ${
           person.is_following
             ? "border border-[#d8c8f1] bg-[#f4eefb] text-[#6639c8]"
-            : "bg-[#7040dc] text-white hover:bg-[#5e32c4]"
+            : "border border-[#dad3e0] bg-white text-[#2f2340] hover:border-[#7040dc] hover:text-[#7040dc]"
         }`}
       >
         {busy ? (
-          <Loader2 size={13} className="animate-spin" />
+          <Loader2 size={12} className="animate-spin" />
         ) : person.is_following ? (
           <>
-            <Check size={13} />
+            <Check size={12} />
             Following
           </>
         ) : (
           <>
+            <Plus size={12} />
             Follow
-            <Plus size={13} />
           </>
         )}
       </button>
@@ -933,7 +935,6 @@ function TastemakerRow({
 function Creators({ query }: { query: ReturnType<typeof useQuery<any[]>> }) {
   const { user, session } = useAuth();
   const queryClient = useQueryClient();
-  const [showAllTastemakers, setShowAllTastemakers] = useState(false);
   const [pendingFollowId, setPendingFollowId] = useState<string | null>(null);
 
   const tastemakersQuery = useQuery<TastemakersResponse>({
@@ -999,27 +1000,32 @@ function Creators({ query }: { query: ReturnType<typeof useQuery<any[]>> }) {
 
   const featured = tastemakersQuery.data?.featured || [];
   const tastemakers = tastemakersQuery.data?.tastemakers || [];
-  const visibleTastemakers = showAllTastemakers ? tastemakers : tastemakers.slice(0, 6);
 
-  return <section className="mt-7">
-    <div className="mb-6">
+  return <section className="mt-7 space-y-5">
+    <div className="mb-1">
       <p className="text-[10px] font-medium uppercase tracking-[.18em] text-[#817786]">TASTEMAKERS</p>
       <h2 className="mt-2 font-serif text-[26px] font-medium leading-[1.06] tracking-[-.035em] text-[#30203f]">Good taste is contagious.</h2>
       <p className="mt-2 text-sm leading-5 text-[#746b7b]">Discover the people who create, shape and inspire what you consume.</p>
     </div>
 
-    {/* 1. Featured Tastemakers — manually designated official partners */}
-    <div className="mb-7">
-      <div className="mb-1 flex items-baseline justify-between">
-        <h3 className="font-serif text-[20px] font-medium tracking-[-.025em] text-[#30203f]">Featured Tastemakers</h3>
-      </div>
-      <p className="mb-3 text-xs text-[#7b7180]">Voices worth following.</p>
+    {/* 1. Featured Tastemakers — white rounded card on cream */}
+    <div className="rounded-2xl border border-[#e6e0e9] bg-white p-5 shadow-[0_2px_10px_rgba(41,16,71,0.04)]">
+      <h3 className="text-[18px] font-bold tracking-[-.02em] text-[#231932]">Featured Tastemakers</h3>
+      <p className="mt-1 text-xs leading-5 text-[#7b7180]">Voices worth following on Consumed.</p>
       {tastemakersQuery.isLoading ? (
-        <div className="h-16 animate-pulse rounded-2xl bg-[#e6e0e7]" />
+        <div className="mt-4 flex gap-4 overflow-hidden">
+          {[1, 2, 3].map((n) => (
+            <div key={n} className="flex w-[108px] shrink-0 flex-col items-center">
+              <div className="h-16 w-16 animate-pulse rounded-full bg-[#ece7ef]" />
+              <div className="mt-2.5 h-3 w-16 animate-pulse rounded bg-[#ece7ef]" />
+              <div className="mt-2 h-7 w-full animate-pulse rounded-full bg-[#ece7ef]" />
+            </div>
+          ))}
+        </div>
       ) : featured.length > 0 ? (
-        <div className="divide-y divide-[#e2dce4] rounded-2xl border border-[#e2dce4] bg-white px-4">
+        <div className="mt-4 flex gap-4 overflow-x-auto pb-1">
           {featured.map((person) => (
-            <TastemakerRow
+            <TastemakerCard
               key={person.id}
               person={person}
               busy={pendingFollowId === person.id}
@@ -1028,38 +1034,32 @@ function Creators({ query }: { query: ReturnType<typeof useQuery<any[]>> }) {
           ))}
         </div>
       ) : (
-        <p className="rounded-xl border border-[#ded6e2] bg-[#fbf9fa] p-4 text-sm text-[#746b7b]">
+        <p className="mt-4 rounded-xl bg-[#fbf8f5] px-4 py-3.5 text-sm text-[#746b7b]">
           Featured partners coming soon.
         </p>
       )}
     </div>
 
-    {/* 2. Top Tastemakers — organically earned from qualifying media adds */}
-    <div className="mb-8">
-      <div className="mb-1 flex items-baseline justify-between">
-        <h3 className="font-serif text-[20px] font-medium tracking-[-.025em] text-[#30203f]">Top Tastemakers</h3>
-        {tastemakers.length > 6 && (
-          <button
-            type="button"
-            onClick={() => setShowAllTastemakers((v) => !v)}
-            className="text-xs font-semibold text-[#7040dc]"
-          >
-            {showAllTastemakers ? "Show less" : "See all"}
-          </button>
-        )}
-      </div>
-      <p className="mb-3 text-xs text-[#7b7180]">People on Consumed whose taste is catching on.</p>
+    {/* 2. Top Tastemakers — white rounded card on cream */}
+    <div className="rounded-2xl border border-[#e6e0e9] bg-white p-5 shadow-[0_2px_10px_rgba(41,16,71,0.04)]">
+      <h3 className="text-[18px] font-bold tracking-[-.02em] text-[#231932]">Top Tastemakers</h3>
+      <p className="mt-1 text-xs leading-5 text-[#7b7180]">People on Consumed whose taste is catching on.</p>
       {tastemakersQuery.isError ? (
-        <ErrorState onRetry={() => tastemakersQuery.refetch()} />
+        <div className="mt-4"><ErrorState onRetry={() => tastemakersQuery.refetch()} /></div>
       ) : tastemakersQuery.isLoading ? (
-        <div className="space-y-2.5">
-          <div className="h-16 animate-pulse rounded-2xl bg-[#e6e0e7]" />
-          <div className="h-16 animate-pulse rounded-2xl bg-[#e6e0e7]" />
+        <div className="mt-4 flex gap-4 overflow-hidden">
+          {[1, 2, 3].map((n) => (
+            <div key={n} className="flex w-[108px] shrink-0 flex-col items-center">
+              <div className="h-16 w-16 animate-pulse rounded-full bg-[#ece7ef]" />
+              <div className="mt-2.5 h-3 w-16 animate-pulse rounded bg-[#ece7ef]" />
+              <div className="mt-2 h-7 w-full animate-pulse rounded-full bg-[#ece7ef]" />
+            </div>
+          ))}
         </div>
-      ) : visibleTastemakers.length > 0 ? (
-        <div className="divide-y divide-[#e2dce4] rounded-2xl border border-[#e2dce4] bg-white px-4">
-          {visibleTastemakers.map((person) => (
-            <TastemakerRow
+      ) : tastemakers.length > 0 ? (
+        <div className="mt-4 flex gap-4 overflow-x-auto pb-1">
+          {tastemakers.map((person) => (
+            <TastemakerCard
               key={person.id}
               person={person}
               busy={pendingFollowId === person.id}
@@ -1068,25 +1068,45 @@ function Creators({ query }: { query: ReturnType<typeof useQuery<any[]>> }) {
           ))}
         </div>
       ) : (
-        <p className="rounded-xl border border-[#ded6e2] bg-[#fbf9fa] p-4 text-sm text-[#746b7b]">
+        <p className="mt-4 rounded-xl bg-[#fbf8f5] px-4 py-3.5 text-sm text-[#746b7b]">
           Top Tastemakers will appear here as people add titles inspired by others on Consumed.
         </p>
       )}
     </div>
 
-    {/* 3. Creators — existing external talent functionality preserved */}
-    <div className="border-t border-[#ded7e1] pt-7">
-      <div className="mb-1 flex items-baseline justify-between">
-        <h3 className="font-serif text-[20px] font-medium tracking-[-.025em] text-[#30203f]">Creators</h3>
+    {/* 3. Creators — white rounded card on cream */}
+    <div className="rounded-2xl border border-[#e6e0e9] bg-white p-5 shadow-[0_2px_10px_rgba(41,16,71,0.04)]">
+      <h3 className="text-[18px] font-bold tracking-[-.02em] text-[#231932]">Creators</h3>
+      <p className="mt-1 text-xs leading-5 text-[#7b7180]">The people behind what you love — authors, actors, directors, and musicians.</p>
+      {query.isError && <div className="mt-4"><ErrorState onRetry={() => query.refetch()} /></div>}
+      {query.isLoading ? (
+        <div className="mt-4 h-24 animate-pulse rounded-xl bg-[#ece7ef]" />
+      ) : query.data?.length ? (
+        <div className="mt-4 mb-5 flex gap-4 overflow-x-auto border-y border-[#efe9f2] py-4">
+          {query.data.map((creator: any) => (
+            <div key={`${creator.external_source}-${creator.external_id}`} className="w-20 shrink-0 text-center">
+              {creator.creator_image ? (
+                <img src={creator.creator_image} alt="" className="mx-auto h-14 w-14 rounded-full object-cover ring-1 ring-[#e6e0e9]" />
+              ) : (
+                <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#e4ddec] text-xs font-bold text-[#57416f]">
+                  {initials(creator.creator_name)}
+                </span>
+              )}
+              <p className="mt-2 line-clamp-2 text-xs font-bold text-[#231932]">{creator.creator_name}</p>
+              <p className="truncate text-[10px] text-[#827887]">{creator.creator_role}</p>
+            </div>
+          ))}
+        </div>
+      ) : query.isSuccess ? (
+        <p className="mt-4 mb-4 rounded-xl bg-[#fbf8f5] px-4 py-3 text-sm text-[#817686]">You’re not following any creators yet.</p>
+      ) : null}
+      <div className="mt-4">
+        <CreatorSearch followedCreators={query.data || []} followsReady={query.isSuccess} />
       </div>
-      <p className="mb-4 text-xs text-[#7b7180]">The people behind what you love — authors, actors, directors, and musicians.</p>
-      {query.isError && <div className="mb-5"><ErrorState onRetry={() => query.refetch()} /></div>}
-      {query.isLoading ? <div className="mb-5 h-28 animate-pulse rounded-xl bg-[#e6e0e7]" /> : query.data?.length ? <div className="mb-5">
-        <div className="flex gap-4 overflow-x-auto border-y border-[#ded7e1] py-4">{query.data.map((creator: any) => <div key={`${creator.external_source}-${creator.external_id}`} className="w-20 shrink-0 text-center">{creator.creator_image ? <img src={creator.creator_image} alt="" className="mx-auto h-12 w-12 rounded-full object-cover" /> : <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-[#e4ddec] text-xs font-bold text-[#57416f]">{initials(creator.creator_name)}</span>}<p className="mt-2 line-clamp-2 text-xs font-bold">{creator.creator_name}</p><p className="truncate text-[10px] text-[#827887]">{creator.creator_role}</p></div>)}</div>
-      </div> : query.isSuccess ? <p className="mb-5 border-t border-[#ded7e1] pt-4 text-sm text-[#817686]">You’re not following any creators yet.</p> : null}
-      <CreatorSearch followedCreators={query.data || []} followsReady={query.isSuccess} />
-      <FollowCreatorsCard dismissible={false} />
     </div>
+
+    {/* 4. Discover More Creators — already styled as a matching white rounded card */}
+    <FollowCreatorsCard dismissible={false} />
   </section>;
 }
 
