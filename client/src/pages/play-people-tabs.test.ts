@@ -69,7 +69,7 @@ test("People uses side-by-side icons and shorter labels without changing section
     const html = renderToStaticMarkup(element);
     assert.match(html, /grid-cols-3 rounded-full bg-\[#f0eff2\]/);
     assert.equal((html.match(/aria-selected="true"/g) || []).length, 1);
-    assert.deepEqual(element.props.children.map((button: any) => button.props.children[1].props.children), ["Friends", "Tribes", "Creators"]);
+    assert.deepEqual(element.props.children.map((button: any) => button.props.children[1].props.children), ["Friends", "Tribes", "Tastemakers"]);
     const selected = element.props.children.find((button: any) => button.props["aria-selected"]);
     assert.match(selected.props.className, /bg-\[#7040dc\] text-white/);
     assert.doesNotMatch(selected.props.className, /flex-col|after:/);
@@ -77,7 +77,7 @@ test("People uses side-by-side icons and shorter labels without changing section
     assert.deepEqual(clicked, peopleIds);
   }
   assert.match(people, />Friends & Matches<\/p>/);
-  assert.match(people, />Artists & Creators<\/h2>/);
+  assert.match(people, />TASTEMAKERS<\/p>/);
   assert.match(people, /tab === "friends" && <Friends /);
   assert.match(people, /tab === "tribes" && <Tribes /);
   assert.match(people, /tab === "creators" && <Creators /);

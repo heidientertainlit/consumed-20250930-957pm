@@ -102,7 +102,7 @@ export function TrendingCreatorsSection() {
   return (
     <section
       className="mb-5 rounded-[24px] bg-white px-5 py-5 shadow-[0_2px_6px_rgba(26,18,43,0.05)] sm:px-7 sm:py-6"
-      aria-label="Trending Creators"
+      aria-label="Trending Tastemakers"
       data-testid="trending-creators-section"
     >
       <div className="mb-4 flex items-center justify-between gap-3">
@@ -110,7 +110,7 @@ export function TrendingCreatorsSection() {
           className="text-[22px] font-semibold leading-[1.12] tracking-[-0.045em] text-[#201c29] sm:text-[26px]"
           style={{ fontFamily: "Poppins, sans-serif" }}
         >
-          Trending Creators
+          Trending Tastemakers
         </h2>
         <Link
           href="/people?tab=creators"
@@ -152,7 +152,7 @@ export function TrendingCreatorsSection() {
                 {creator.name}
               </p>
               <p className="mt-0.5 line-clamp-1 w-full text-[11px] text-[#837b8f]">
-                {creator.role || "Creator"}
+                {creator.role || "Tastemaker"}
               </p>
 
               <button
