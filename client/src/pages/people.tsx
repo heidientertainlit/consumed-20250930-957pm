@@ -467,7 +467,7 @@ export default function PeoplePage({ initialTribeId }: { initialTribeId?: string
               : "text-[#64636d] hover:bg-[#e9e7ed] hover:text-[#35333d]"
           }`}
         >
-          <Icon size={19} strokeWidth={tab === id ? 2.25 : 1.8} aria-hidden="true" />
+          <Icon size={id === "creators" ? 16 : 19} strokeWidth={tab === id ? 2.25 : 1.8} aria-hidden="true" />
           <span className="whitespace-nowrap">{label}</span>
         </button>)}
       </nav>
