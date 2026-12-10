@@ -1,4 +1,8 @@
 import consumedLogo from "@/assets/consumed_logo_purple_trimmed.png";
+import arthurSticker from "@/assets/dna-share/arthur-conan-doyle-sticker.png";
+import sarahSticker from "@/assets/dna-share/sarah-bernhardt-sticker.png";
+import bubbleDevastating from "@/assets/dna-share/bubble-need-something-equally-devastating.png";
+import bubbleHype from "@/assets/dna-share/bubble-someone-explain-the-hype.png";
 
 export interface DnaShareCardProfile {
   title: string;
@@ -165,74 +169,130 @@ export async function renderDnaShareCard(profile: DnaShareCardProfile): Promise<
   ctx.fillStyle = "#fcfaf2";
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-  const logo = await loadImage(consumedLogo);
+  const [logo, arthurImg, sarahImg, devastatingBubbleImg, hypeBubbleImg] = await Promise.all([
+    loadImage(consumedLogo),
+    loadImage(arthurSticker),
+    loadImage(sarahSticker),
+    loadImage(bubbleDevastating),
+    loadImage(bubbleHype),
+  ]);
+
   if (logo) {
-    const logoWidth = 360;
+    const logoWidth = 336;
     const logoHeight = logoWidth * (logo.height / logo.width);
-    ctx.drawImage(logo, (WIDTH - logoWidth) / 2, 95, logoWidth, logoHeight);
+    ctx.drawImage(logo, (WIDTH - logoWidth) / 2, 72, logoWidth, logoHeight);
   }
 
-  drawDnaIcon(ctx, WIDTH / 2, 330);
+  drawDnaIcon(ctx, WIDTH / 2, 266);
 
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = "#6f58c9";
-  ctx.font = "700 26px Poppins, -apple-system, 'Segoe UI', sans-serif";
+  ctx.font = "700 24px Poppins, -apple-system, 'Segoe UI', sans-serif";
   ctx.letterSpacing = "5px";
-  ctx.fillText("YOUR ENTERTAINMENT DNA", WIDTH / 2, 465);
+  ctx.fillText("YOUR ENTERTAINMENT DNA", WIDTH / 2, 386);
   ctx.letterSpacing = "0px";
 
   ctx.fillStyle = "#19112b";
-  ctx.font = "800 70px Poppins, -apple-system, 'Segoe UI', sans-serif";
-  const titleLines = wrapText(ctx, profile.title, 860);
-  let y = 562;
+  ctx.font = "800 66px Poppins, -apple-system, 'Segoe UI', sans-serif";
+  const titleLines = wrapText(ctx, profile.title, 880);
+  let y = 472;
   titleLines.forEach((line) => {
     ctx.fillText(line, WIDTH / 2, y);
-    y += 82;
+    y += 76;
   });
 
-  y = drawCenteredPills(ctx, profile.superpowers, y + 12) + 30;
+  y = drawCenteredPills(ctx, profile.superpowers, y + 6) + 22;
 
-  const panelX = 80;
+  const panelX = 76;
   const panelWidth = WIDTH - panelX * 2;
-  const panelBottom = HEIGHT - 190;
-  const panelHeight = panelBottom - y;
+  const textX = panelX + 54;
+  const textWidth = panelWidth - 108;
+
+  // Reserve the lower stage (y = 1400..1920) for the vintage characters, bubbles, and handle.
+  const maxPanelBottom = 1390;
+  const headingOffset = 76;
+  const headingToBodyGap = 62;
+  const bottomPadding = 48;
+  const maxBodyHeight = Math.max(220, maxPanelBottom - y - headingOffset - headingToBodyGap - bottomPadding);
+
+  let bodyFontSize = 33;
+  let paragraphLines: string[] = [];
+  let lineHeight = 48;
+
+  while (bodyFontSize >= 24) {
+    ctx.font = `400 ${bodyFontSize}px Poppins, -apple-system, 'Segoe UI', sans-serif`;
+    paragraphLines = wrapText(ctx, profile.meaning, textWidth);
+    lineHeight = Math.round(bodyFontSize * 1.44);
+    if (paragraphLines.length * lineHeight <= maxBodyHeight) {
+      break;
+    }
+    bodyFontSize -= 2;
+  }
+
+  const bodyHeight = paragraphLines.length * lineHeight;
+  const naturalPanelHeight = headingOffset + headingToBodyGap + bodyHeight + bottomPadding;
+  const panelHeight = Math.min(maxPanelBottom - y, Math.max(260, naturalPanelHeight));
 
   // Offset ink shadow behind the white profile card
-  roundedRect(ctx, panelX + 8, y + 10, panelWidth, panelHeight, 42);
+  roundedRect(ctx, panelX + 8, y + 10, panelWidth, panelHeight, 40);
   ctx.fillStyle = "#1d1135";
   ctx.fill();
 
-  roundedRect(ctx, panelX, y, panelWidth, panelHeight, 42);
+  roundedRect(ctx, panelX, y, panelWidth, panelHeight, 40);
   ctx.fillStyle = "#ffffff";
   ctx.fill();
   ctx.strokeStyle = "#1d1135";
   ctx.lineWidth = 4.5;
   ctx.stroke();
 
-  const textX = panelX + 58;
-  const textWidth = panelWidth - 116;
-  let textY = y + 82;
+  let textY = y + headingOffset;
   ctx.textAlign = "left";
   ctx.fillStyle = "#19112b";
-  ctx.font = "700 39px Poppins, -apple-system, 'Segoe UI', sans-serif";
+  ctx.font = "700 37px Poppins, -apple-system, 'Segoe UI', sans-serif";
   ctx.fillText("Your Entertainment DNA Profile", textX, textY);
-  textY += 72;
+  textY += headingToBodyGap;
 
-  ctx.font = "400 34px Poppins, -apple-system, 'Segoe UI', sans-serif";
+  ctx.font = `400 ${bodyFontSize}px Poppins, -apple-system, 'Segoe UI', sans-serif`;
   ctx.fillStyle = "#374151";
-  const paragraphLines = wrapText(ctx, profile.meaning, textWidth);
-  const availableHeight = panelBottom - textY - 55;
-  const lineHeight = Math.min(52, Math.max(40, availableHeight / Math.max(paragraphLines.length, 1)));
+  const maxTextBottom = y + panelHeight - bottomPadding + 10;
   paragraphLines.forEach((line) => {
-    ctx.fillText(line, textX, textY);
-    textY += lineHeight;
+    if (textY <= maxTextBottom) {
+      ctx.fillText(line, textX, textY);
+      textY += lineHeight;
+    }
   });
 
+  // Bottom vintage character cutouts + speech bubbles framing @consumedapp
+  if (arthurImg) {
+    const arthurW = 376;
+    const arthurH = arthurW * (arthurImg.height / arthurImg.width);
+    ctx.drawImage(arthurImg, -6, HEIGHT - arthurH + 8, arthurW, arthurH);
+  }
+
+  if (devastatingBubbleImg) {
+    const bubbleW = 372;
+    const bubbleH = bubbleW * (devastatingBubbleImg.height / devastatingBubbleImg.width);
+    ctx.drawImage(devastatingBubbleImg, 28, 1412, bubbleW, bubbleH);
+  }
+
+  if (sarahImg) {
+    const sarahW = 376;
+    const sarahH = sarahW * (sarahImg.height / sarahImg.width);
+    ctx.drawImage(sarahImg, WIDTH - sarahW + 10, HEIGHT - sarahH + 8, sarahW, sarahH);
+  }
+
+  if (hypeBubbleImg) {
+    const bubbleW = 354;
+    const bubbleH = bubbleW * (hypeBubbleImg.height / hypeBubbleImg.width);
+    ctx.drawImage(hypeBubbleImg, WIDTH - bubbleW - 28, 1418, bubbleW, bubbleH);
+  }
+
   ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
   ctx.fillStyle = "#6f58c9";
-  ctx.font = "700 34px Poppins, -apple-system, 'Segoe UI', sans-serif";
-  ctx.fillText("@consumedapp", WIDTH / 2, HEIGHT - 88);
+  ctx.font = "700 31px Poppins, -apple-system, 'Segoe UI', sans-serif";
+  ctx.fillText("@consumedapp", WIDTH / 2, HEIGHT - 54);
 
   return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
 }

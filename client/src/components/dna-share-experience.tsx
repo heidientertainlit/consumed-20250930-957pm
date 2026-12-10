@@ -7,6 +7,10 @@ import { shareImageBlob } from "@/lib/share-image-blob";
 import { renderDnaShareCard } from "@/lib/render-dna-share-card";
 import { useLocation } from "wouter";
 import consumedPurpleLogo from "@/assets/consumed_logo_purple_trimmed.png";
+import arthurSticker from "@/assets/dna-share/arthur-conan-doyle-sticker.png";
+import sarahSticker from "@/assets/dna-share/sarah-bernhardt-sticker.png";
+import bubbleDevastating from "@/assets/dna-share/bubble-need-something-equally-devastating.png";
+import bubbleHype from "@/assets/dna-share/bubble-someone-explain-the-hype.png";
 
 interface InitialDnaShareProfile {
   label?: string;
@@ -192,22 +196,21 @@ export function DnaShareExperience({ userId, onClose, initialProfile }: DnaShare
             <div
               ref={cardRef}
               className="w-[320px] max-w-full shrink-0 bg-[#fcfaf2] rounded-3xl border-2 border-[#1d1135] shadow-[4px_5px_0_#1d1135] overflow-hidden"
-              style={{ minHeight: "568px" }}
             >
-              <div className="p-5 flex flex-col h-full">
-                <div className="text-center mb-3">
-                  <img src={consumedPurpleLogo} alt="Consumed" className="mx-auto mb-3 h-auto w-28" />
-                  <div className="w-12 h-12 rounded-full bg-[#eae3fc] border-2 border-[#1d1135] shadow-[2px_2px_0_#1d1135] flex items-center justify-center mx-auto mb-2">
-                    <Dna className="text-[#6f58c9]" size={22} />
+              <div className="px-4 pt-4 pb-0 flex flex-col">
+                <div className="text-center mb-2">
+                  <img src={consumedPurpleLogo} alt="Consumed" className="mx-auto mb-2.5 h-auto w-[104px]" />
+                  <div className="w-11 h-11 rounded-full bg-[#eae3fc] border-2 border-[#1d1135] shadow-[2px_2px_0_#1d1135] flex items-center justify-center mx-auto mb-1.5">
+                    <Dna className="text-[#6f58c9]" size={20} />
                   </div>
                 </div>
 
-                <div className="text-center mb-3">
-                  <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#6f58c9]">
+                <div className="text-center mb-2.5">
+                  <p className="mb-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#6f58c9]">
                     Your Entertainment DNA
                   </p>
                   <h2
-                    className="pb-1 text-[23px] font-extrabold leading-[1.15] tracking-[-0.025em] text-[#19112b]"
+                    className="pb-0.5 text-[22px] font-extrabold leading-[1.15] tracking-[-0.025em] text-[#19112b]"
                     style={{ fontFamily: "Poppins, sans-serif" }}
                   >
                     {profile.title}
@@ -215,11 +218,11 @@ export function DnaShareExperience({ userId, onClose, initialProfile }: DnaShare
                 </div>
 
                 {profile.superpowers.length > 0 && (
-                  <div className="mb-3.5 flex flex-wrap justify-center gap-1.5">
+                  <div className="mb-3 flex flex-wrap justify-center gap-1.5">
                     {profile.superpowers.slice(0, 3).map((power, index) => (
                       <span
                         key={index}
-                        className="rounded-full border-[1.5px] border-[#1d1135] bg-[#eae3fc] px-2.5 py-1 text-[11px] font-semibold leading-tight text-[#19112b]"
+                        className="rounded-full border-[1.5px] border-[#1d1135] bg-[#eae3fc] px-2.5 py-0.5 text-[11px] font-semibold leading-tight text-[#19112b]"
                       >
                         {power}
                       </span>
@@ -228,14 +231,41 @@ export function DnaShareExperience({ userId, onClose, initialProfile }: DnaShare
                 )}
 
                 {profile.meaning && (
-                  <div className="bg-white rounded-2xl border-[1.5px] border-[#1d1135] shadow-[2px_3px_0_#1d1135] p-3.5 flex-1">
-                    <h3 className="text-[13px] font-bold text-[#19112b] mb-1.5">Your Entertainment DNA Profile</h3>
-                    <p className="text-[#374151] text-xs leading-relaxed">{profile.meaning}</p>
+                  <div className="bg-white rounded-2xl border-[1.5px] border-[#1d1135] shadow-[2px_3px_0_#1d1135] p-3.5">
+                    <h3 className="text-[13px] font-bold text-[#19112b] mb-1">Your Entertainment DNA Profile</h3>
+                    <p className="text-[#374151] text-[11.5px] leading-relaxed">{profile.meaning}</p>
                   </div>
                 )}
 
-                <div className="text-center mt-3.5 pt-2.5 border-t border-[#e8e2d5]">
-                  <p className="text-[#6f58c9] text-xs font-bold">@consumedapp</p>
+                {/* Vintage character cutouts + speech bubbles framing @consumedapp */}
+                <div className="relative mt-3 -mx-4 h-[148px] select-none pointer-events-none">
+                  <img
+                    src={bubbleDevastating}
+                    alt=""
+                    aria-hidden="true"
+                    className="absolute left-2 top-0 w-[112px] h-auto z-10"
+                  />
+                  <img
+                    src={arthurSticker}
+                    alt=""
+                    aria-hidden="true"
+                    className="absolute -left-1 -bottom-1 w-[112px] h-auto"
+                  />
+                  <img
+                    src={bubbleHype}
+                    alt=""
+                    aria-hidden="true"
+                    className="absolute right-2 top-[2px] w-[106px] h-auto z-10"
+                  />
+                  <img
+                    src={sarahSticker}
+                    alt=""
+                    aria-hidden="true"
+                    className="absolute -right-1 -bottom-1 w-[112px] h-auto"
+                  />
+                  <p className="absolute inset-x-0 bottom-3 text-center text-[#6f58c9] text-[11px] font-bold z-10">
+                    @consumedapp
+                  </p>
                 </div>
               </div>
             </div>
