@@ -393,12 +393,12 @@ const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || "https://mahpgcogwpawv
 
 type Step = "debate" | "interests" | "loved" | "love" | "drivers" | "generating" | "reveal" | "customize";
 
-const DNA_HEADER_MESSAGES: Record<number, string> = {
-  2: "Great! Your DNA is taking shape.",
-  3: "Starting to see your patterns.",
-  4: "Getting closer to your DNA.",
-  5: "Your DNA is coming into focus.",
-  6: "Your DNA is almost ready.",
+const DNA_HEADER_PARTS: Record<number, { lead: string; accent: string }> = {
+  2: { lead: "Your DNA is ", accent: "taking shape." },
+  3: { lead: "Starting to see ", accent: "your patterns." },
+  4: { lead: "Getting closer to ", accent: "your DNA." },
+  5: { lead: "Your DNA is coming ", accent: "into focus." },
+  6: { lead: "Your DNA is ", accent: "almost ready." },
 };
 
 export default function OnboardingPage() {
@@ -1221,9 +1221,10 @@ export default function OnboardingPage() {
     onBack?: () => void;
   }) => {
     const progress = ONBOARDING_PROGRESS[currentStep - 1] || ONBOARDING_PROGRESS[0];
+    const stepHeading = DNA_HEADER_PARTS[currentStep];
     return (
-      <div className="px-5 pt-4 pb-3 text-[#19112b] bg-[#fcfaf2]">
-        <div className="flex items-center justify-between mb-3.5">
+      <div className="px-5 pt-6 pb-3 text-[#19112b] bg-[#fcfaf2]">
+        <div className="flex items-center justify-between">
           {onBack ? (
             <button
               type="button"
@@ -1234,27 +1235,33 @@ export default function OnboardingPage() {
               Back
             </button>
           ) : (
-            <span aria-hidden="true" />
+            <span className="text-[12px] font-semibold tracking-[0.02em] text-[#6f58c9]">
+              {progress.lead}
+            </span>
           )}
-          <span
-            className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-[#1d1135] px-2.5 py-0.5 text-[11px] font-bold tracking-[0.04em] uppercase text-[#19112b]"
-            style={{ background: currentStep === 1 || currentStep === 6 ? "#dff748" : "#eae3fc" }}
-          >
-            <Dna size={12} className="text-[#19112b]" />
-            {progress.lead}
-          </span>
           <button
             type="button"
             onClick={() => leaveForNow()}
             className="text-xs font-semibold text-[#4a4259] hover:text-[#19112b] transition-colors"
           >
-            Skip
+            Skip for now
           </button>
         </div>
+
+        <div className="mt-3">
+          <ProgressBar current={currentStep - 1} tone="light" />
+          {onBack && (
+            <p className="mt-1.5 text-[11px] font-semibold text-[#6f58c9]">
+              {progress.lead}
+              {progress.detail && <span className="font-normal text-[#4a4259]"> {progress.detail}</span>}
+            </p>
+          )}
+        </div>
+
         {currentStep === 1 ? (
-          <div className="flex flex-col items-center text-center">
+          <div className="mt-5 flex flex-col items-center text-center">
             <h1
-              className="text-[28px] leading-[1.1] font-extrabold tracking-[-0.03em] text-[#19112b]"
+              className="text-[28px] leading-[1.12] font-extrabold tracking-[-0.03em] text-[#19112b]"
               style={{ fontFamily: "Poppins, sans-serif" }}
             >
               Discover your
@@ -1266,23 +1273,16 @@ export default function OnboardingPage() {
             </p>
           </div>
         ) : (
-          <div className="flex flex-col items-center text-center py-1">
+          <div className="mt-4 flex flex-col items-center text-center">
             <h1
-              className="max-w-[320px] text-[24px] leading-[1.15] font-extrabold tracking-[-0.025em] text-[#19112b]"
+              className="max-w-[320px] text-[25px] leading-[1.15] font-extrabold tracking-[-0.025em] text-[#19112b]"
               style={{ fontFamily: "Poppins, sans-serif" }}
             >
-              {DNA_HEADER_MESSAGES[currentStep]}
+              {stepHeading?.lead}
+              <span className="text-[#6f58c9]">{stepHeading?.accent}</span>
             </h1>
-            {progress.detail && (
-              <p className="mt-1 text-[12px] font-medium text-[#6f58c9]">
-                {progress.detail.replace(/^—\s*/, "")}
-              </p>
-            )}
           </div>
         )}
-        <div className="mt-4">
-          <ProgressBar current={currentStep - 1} tone="light" />
-        </div>
       </div>
     );
   };
@@ -1616,7 +1616,7 @@ export default function OnboardingPage() {
                     </button>
                   );
                 })}
-                <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-[#dff748] text-[#19112b] border-2 border-[#1d1135] flex items-center justify-center text-xs font-extrabold shadow-[2px_2px_0_#1d1135]">
+                <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-[#eae3fc] text-[#19112b] border-2 border-[#1d1135] flex items-center justify-center text-xs font-extrabold shadow-[2px_2px_0_#1d1135]">
                   VS
                 </div>
               </div>
@@ -2002,7 +2002,7 @@ export default function OnboardingPage() {
       <div className="flex flex-col items-center text-center">
         <Dna className="text-purple-200 mb-3" size={28} />
         <h1 className="max-w-[340px] text-[26px] leading-[1.15] font-bold" style={{ fontFamily: "Poppins, sans-serif" }}>
-          {DNA_HEADER_MESSAGES[currentStep]}
+          {DNA_HEADER_PARTS[currentStep] ? `${DNA_HEADER_PARTS[currentStep].lead}${DNA_HEADER_PARTS[currentStep].accent}` : ""}
         </h1>
       </div>
       <p className="text-white/50 text-xs mt-3 text-center">{stepLabel}</p>
