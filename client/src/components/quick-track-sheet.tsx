@@ -303,7 +303,10 @@ export function QuickTrackSheet({ isOpen, onClose, initialStep = "search", initi
 
       if (finishedReview) {
         if (session.user.id !== finishedReview.userId) throw new Error("Please sign in again before saving.");
-        if (!hasRating && !hasTake && selectedList === savedReviewList.current) return;
+        if (!hasRating && !hasTake && selectedList === savedReviewList.current) {
+          onClose();
+          return;
+        }
         if (selectedList !== savedReviewList.current) {
           await changeFinishedReviewList(finishedReview, selectedList, supabase);
           savedReviewList.current = selectedList;
@@ -1043,7 +1046,7 @@ export function QuickTrackSheet({ isOpen, onClose, initialStep = "search", initi
               <div className="shrink-0 border-t border-gray-100 bg-white px-6 pt-2.5 pb-2">
                 <button
                   onClick={handleSave}
-                  disabled={isSaving || (!rating && !takeText.trim() && selectedList === savedReviewList.current)}
+                  disabled={isSaving}
                   className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[linear-gradient(135deg,#7c3aed_0%,#4f46e5_55%,#2563eb_100%)] px-5 text-sm font-bold text-white shadow-[0_7px_20px_rgba(50,42,180,.38)] transition active:scale-[.98] active:brightness-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none disabled:active:scale-100 disabled:active:brightness-100"
                   data-testid="quick-track-save"
                 >
