@@ -1187,7 +1187,7 @@ export default function OnboardingPage() {
     { lead: "Step 6 of 6", detail: "— Almost ready" },
   ];
 
-  const ProgressBar = ({ current, tone = "dark" }: { current: number; tone?: "dark" | "light" }) => {
+  const ProgressBar = ({ current, tone = "light" }: { current: number; tone?: "dark" | "light" }) => {
     const progress = ONBOARDING_PROGRESS[current] || ONBOARDING_PROGRESS[0];
     const light = tone === "light";
     const progressLabel = [progress.lead, progress.detail].filter(Boolean).join(" ");
@@ -1197,24 +1197,18 @@ export default function OnboardingPage() {
           {[0, 1, 2, 3, 4, 5].map((index) => (
             <span
               key={index}
-              className="h-1.5 flex-1 rounded-full transition-all duration-300"
+              className="h-2 flex-1 rounded-full transition-all duration-300"
               style={{
                 background:
                   index <= current
-                    ? "linear-gradient(90deg, #9333ea, #a855f7)"
+                    ? "#6f58c9"
                     : light
-                    ? "#e5e7eb"
+                    ? "#e8e2d5"
                     : "rgba(255,255,255,0.16)",
               }}
             />
           ))}
         </div>
-        <p className={light ? "mt-2.5 text-center text-[12px] text-gray-500" : "mt-2.5 text-center text-[12px] text-white/60"}>
-          <span className={light ? "font-semibold text-gray-700" : "font-semibold text-white/85"}>
-            {progress.lead}
-          </span>
-          {progress.detail && <> {progress.detail}</>}
-        </p>
       </div>
     );
   };
@@ -1225,57 +1219,73 @@ export default function OnboardingPage() {
   }: {
     currentStep: 1 | 2 | 3 | 4 | 5 | 6;
     onBack?: () => void;
-  }) => (
-    <div
-      className="px-5 pt-5 pb-6 text-white"
-      style={{ background: "linear-gradient(135deg, #0a0a0f 0%, #12121f 45%, #2d1f4e 100%)" }}
-    >
-      <div className={currentStep === 1 ? "flex items-center justify-between mb-4" : "flex items-center justify-between mb-3.5"}>
-        {onBack ? (
+  }) => {
+    const progress = ONBOARDING_PROGRESS[currentStep - 1] || ONBOARDING_PROGRESS[0];
+    return (
+      <div className="px-5 pt-4 pb-3 text-[#19112b] bg-[#fcfaf2]">
+        <div className="flex items-center justify-between mb-3.5">
+          {onBack ? (
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex items-center gap-1 text-sm font-semibold text-[#4a4259] hover:text-[#19112b] transition-colors"
+            >
+              <ArrowLeft size={16} />
+              Back
+            </button>
+          ) : (
+            <span aria-hidden="true" />
+          )}
+          <span
+            className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-[#1d1135] px-2.5 py-0.5 text-[11px] font-bold tracking-[0.04em] uppercase text-[#19112b]"
+            style={{ background: currentStep === 1 || currentStep === 6 ? "#dff748" : "#eae3fc" }}
+          >
+            <Dna size={12} className="text-[#19112b]" />
+            {progress.lead}
+          </span>
           <button
             type="button"
-            onClick={onBack}
-            className="inline-flex items-center gap-1 text-sm text-white/65 hover:text-white transition-colors"
+            onClick={() => leaveForNow()}
+            className="text-xs font-semibold text-[#4a4259] hover:text-[#19112b] transition-colors"
           >
-            <ArrowLeft size={16} />
-            Back
+            Skip
           </button>
+        </div>
+        {currentStep === 1 ? (
+          <div className="flex flex-col items-center text-center">
+            <h1
+              className="text-[28px] leading-[1.1] font-extrabold tracking-[-0.03em] text-[#19112b]"
+              style={{ fontFamily: "Poppins, sans-serif" }}
+            >
+              Discover your
+              <br />
+              <span className="text-[#6f58c9]">Entertainment DNA™</span>
+            </h1>
+            <p className="max-w-[300px] mt-2 text-[13px] leading-relaxed text-[#4a4259]">
+              What you consume tells a story about you. Ready to see yours?
+            </p>
+          </div>
         ) : (
-          <span aria-hidden="true" />
+          <div className="flex flex-col items-center text-center py-1">
+            <h1
+              className="max-w-[320px] text-[24px] leading-[1.15] font-extrabold tracking-[-0.025em] text-[#19112b]"
+              style={{ fontFamily: "Poppins, sans-serif" }}
+            >
+              {DNA_HEADER_MESSAGES[currentStep]}
+            </h1>
+            {progress.detail && (
+              <p className="mt-1 text-[12px] font-medium text-[#6f58c9]">
+                {progress.detail.replace(/^—\s*/, "")}
+              </p>
+            )}
+          </div>
         )}
-        <button type="button" onClick={() => leaveForNow()} className="text-xs text-white/65 hover:text-white transition-colors">
-          Skip for now
-        </button>
-      </div>
-      {currentStep === 1 ? (
-        <div className="flex flex-col items-center text-center">
-          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 border border-white/15">
-            <Dna className="text-purple-200" size={20} />
-          </div>
-          <h1 className="text-[24px] leading-[1.18] font-bold tracking-[-0.02em]">
-            Discover Your
-            <br />
-            Entertainment DNA™ Profile
-          </h1>
-          <p className="max-w-[300px] mt-2.5 text-[13px] leading-relaxed text-white/70">
-            What you consume tells a story about you. Ready to see yours?
-          </p>
+        <div className="mt-4">
+          <ProgressBar current={currentStep - 1} tone="light" />
         </div>
-      ) : (
-        <div className="flex flex-col items-center text-center">
-          <div className="mb-2.5 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 border border-white/15">
-            <Dna className="text-purple-200" size={20} />
-          </div>
-          <h1 className="max-w-[320px] text-[22px] leading-[1.2] font-bold tracking-[-0.02em]">
-            {DNA_HEADER_MESSAGES[currentStep]}
-          </h1>
-        </div>
-      )}
-      <div className={currentStep === 1 ? "mt-5" : "mt-4"}>
-        <ProgressBar current={currentStep - 1} />
       </div>
-    </div>
-  );
+    );
+  };
 
   if (authLoading || identityLoading || identityResolvedUserId !== user?.id)
     return (
@@ -1558,20 +1568,26 @@ export default function OnboardingPage() {
       </div>
     );
 
+  const PRIMARY_CTA_CLASS =
+    "w-full py-3.5 rounded-full border-2 border-[#1d1135] bg-[#f3effa] text-[#1d1135] font-bold text-[15px] shadow-[2px_4px_0_#1d1135] transition-all hover:bg-[#ebe4f7] active:translate-x-[2px] active:translate-y-[3px] active:shadow-none disabled:opacity-40 disabled:shadow-none disabled:pointer-events-none flex items-center justify-center gap-2";
+
+  const CARD_CLASS =
+    "rounded-3xl bg-white border-2 border-[#1d1135] shadow-[3px_4px_0_#1d1135]";
+
   if (step === "debate")
     return (
-      <div className="min-h-screen w-full flex items-stretch justify-center bg-[#fbf8f5]">
-        <div className="w-full max-w-[430px] flex flex-col relative bg-[#fbf8f5]">
+      <div className="min-h-screen w-full flex items-stretch justify-center bg-[#fcfaf2]">
+        <div className="w-full max-w-[430px] flex flex-col relative bg-[#fcfaf2]">
           <OnboardingHero currentStep={1} />
 
-          <div className="flex-1 flex flex-col px-4 pt-5 pb-8">
-            <div className="rounded-2xl bg-white border border-gray-100 shadow-sm px-5 py-6">
-              <p className="text-[11px] tracking-[0.16em] font-bold uppercase text-[#55217f]">Question 1</p>
-              <h2 className="text-[24px] leading-[1.18] font-bold tracking-[-0.02em] text-[#171129] mt-1.5">
+          <div className="flex-1 flex flex-col px-4 pt-3 pb-7">
+            <div className={`${CARD_CLASS} px-5 py-5`}>
+              <p className="text-[11px] tracking-[0.16em] font-bold uppercase text-[#6f58c9]">Question 1</p>
+              <h2 className="text-[24px] leading-[1.15] font-extrabold tracking-[-0.025em] text-[#19112b] mt-1">
                 Settle the debate.
               </h2>
 
-              <div className="flex items-center justify-center gap-4 mt-5 relative">
+              <div className="flex items-center justify-center gap-4 mt-4 relative">
                 {[debate.left, debate.right].map((side) => {
                   const chosen = vote === side.name;
                   return (
@@ -1582,17 +1598,17 @@ export default function OnboardingPage() {
                       style={{
                         aspectRatio: "2/3",
                         boxShadow: chosen
-                          ? "0 10px 26px rgba(109,40,217,0.34)"
-                          : "0 8px 22px rgba(23,17,41,0.14)",
-                        outline: chosen ? "3px solid #6d28d9" : "none",
+                          ? "0 8px 22px rgba(29,17,53,0.28)"
+                          : "0 6px 18px rgba(23,17,41,0.12)",
+                        outline: chosen ? "3px solid #1d1135" : "none",
                       }}
                     >
                       <img src={side.poster} alt={side.name} className="w-full h-full object-cover" />
                       <div
                         className="absolute top-2 right-2 w-7 h-7 rounded-full border-2 flex items-center justify-center"
                         style={{
-                          borderColor: chosen ? "#6d28d9" : "rgba(255,255,255,0.85)",
-                          background: chosen ? "#6d28d9" : "rgba(0,0,0,0.25)",
+                          borderColor: chosen ? "#1d1135" : "rgba(255,255,255,0.85)",
+                          background: chosen ? "#1d1135" : "rgba(0,0,0,0.25)",
                         }}
                       >
                         {chosen && <Check size={15} className="text-white" />}
@@ -1600,28 +1616,28 @@ export default function OnboardingPage() {
                     </button>
                   );
                 })}
-                <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-[#5b3879] text-white border-4 border-white flex items-center justify-center text-xs font-bold shadow-md">
+                <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-[#dff748] text-[#19112b] border-2 border-[#1d1135] flex items-center justify-center text-xs font-extrabold shadow-[2px_2px_0_#1d1135]">
                   VS
                 </div>
               </div>
 
-              <div className="mt-5 space-y-2.5">
+              <div className="mt-4 space-y-2">
                 <button
                   onClick={() => setVote("both")}
-                  className={`w-full rounded-xl border px-4 py-3 text-[13px] font-semibold transition-colors ${
+                  className={`w-full rounded-xl border-[1.5px] px-4 py-2.5 text-[13px] font-semibold transition-colors ${
                     vote === "both"
-                      ? "border-[#7c3aed] bg-[#f6f3fd] text-[#55217f]"
-                      : "border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:bg-gray-50"
+                      ? "border-[#1d1135] bg-[#eae3fc] text-[#19112b]"
+                      : "border-[#e5e0d5] bg-[#fcfaf2]/60 text-[#4a4259] hover:border-[#1d1135]/40"
                   }`}
                 >
                   But how could I choose? I love them both!
                 </button>
                 <button
                   onClick={() => setVote(null)}
-                  className={`w-full rounded-xl border px-4 py-3 text-[13px] font-medium transition-colors ${
+                  className={`w-full rounded-xl border-[1.5px] px-4 py-2.5 text-[13px] font-medium transition-colors ${
                     vote === null
-                      ? "border-gray-400 bg-gray-50 text-gray-800"
-                      : "border-gray-200 bg-white text-gray-500 hover:border-gray-300 hover:bg-gray-50"
+                      ? "border-[#1d1135] bg-[#eae3fc] text-[#19112b]"
+                      : "border-[#e5e0d5] bg-[#fcfaf2]/60 text-[#4a4259] hover:border-[#1d1135]/40"
                   }`}
                 >
                   Neither / Haven't seen
@@ -1629,18 +1645,17 @@ export default function OnboardingPage() {
               </div>
             </div>
 
-            <div className="flex-1 min-h-5" />
+            <div className="flex-1 min-h-4" />
             <button
               onClick={() => {
                 setInterestsSlide("formats");
                 submitDebateStep();
               }}
               disabled={vote === undefined}
-              className="w-full py-3.5 rounded-full font-semibold text-[15px] text-white mt-5 shadow-md shadow-purple-900/15 transition-all active:scale-[0.98] disabled:opacity-40 flex items-center justify-center gap-2"
-              style={{ background: "linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)" }}
+              className={`${PRIMARY_CTA_CLASS} mt-4`}
             >
               Continue
-              <ArrowRight size={17} />
+              <ArrowRight size={17} strokeWidth={2.4} />
             </button>
           </div>
         </div>
@@ -1649,17 +1664,17 @@ export default function OnboardingPage() {
 
   if (step === "interests" && interestsSlide === "formats")
     return (
-      <div className="min-h-screen w-full flex items-stretch justify-center bg-[#fbf8f5]">
-        <div className="w-full max-w-[430px] flex flex-col relative bg-[#fbf8f5]">
+      <div className="min-h-screen w-full flex items-stretch justify-center bg-[#fcfaf2]">
+        <div className="w-full max-w-[430px] flex flex-col relative bg-[#fcfaf2]">
           <OnboardingHero currentStep={2} onBack={() => goToStep("debate")} />
 
-          <div className="flex-1 flex flex-col px-4 pt-5 pb-8">
-            <div className="rounded-2xl bg-white border border-gray-100 shadow-sm px-5 py-6">
-              <p className="text-[11px] tracking-[0.16em] font-bold uppercase text-[#55217f]">Question 2</p>
-              <h2 className="text-[24px] leading-[1.18] font-bold tracking-[-0.02em] text-[#171129] mt-1.5">
+          <div className="flex-1 flex flex-col px-4 pt-3 pb-7">
+            <div className={`${CARD_CLASS} px-5 py-6`}>
+              <p className="text-[11px] tracking-[0.16em] font-bold uppercase text-[#6f58c9]">Question 2</p>
+              <h2 className="text-[24px] leading-[1.15] font-extrabold tracking-[-0.025em] text-[#19112b] mt-1">
                 What’s in your rotation?
               </h2>
-              <p className="text-[13px] text-gray-500 mt-1.5">
+              <p className="text-[13px] text-[#4a4259] mt-1.5">
                 Pick all the ways you like to unwind, obsess, and keep up.
               </p>
               <div className="flex flex-wrap gap-2.5 mt-5">
@@ -1670,15 +1685,14 @@ export default function OnboardingPage() {
                     <button
                       key={type.id}
                       onClick={() => toggleMediaType(type.id)}
-                      className="flex items-center gap-2 px-4 py-2.5 rounded-full text-[13px] font-semibold border transition-all active:scale-95"
+                      className="flex items-center gap-2 px-4 py-2.5 rounded-full text-[13px] font-semibold border-[1.5px] transition-all active:scale-95"
                       style={{
-                        borderColor: on ? "#6d28d9" : "#e5e7eb",
-                        background: on ? "#6d28d9" : "white",
-                        color: on ? "white" : "#374151",
-                        boxShadow: on ? "0 4px 12px rgba(109,40,217,0.22)" : "none",
+                        borderColor: on ? "#1d1135" : "#e5e0d5",
+                        background: on ? "#eae3fc" : "#fcfaf2",
+                        color: on ? "#19112b" : "#374151",
                       }}
                     >
-                      <Icon size={15} className={on ? "text-white" : "text-[#6d28d9]"} />
+                      <Icon size={15} className={on ? "text-[#19112b]" : "text-[#6f58c9]"} />
                       {type.name}
                     </button>
                   );
@@ -1686,7 +1700,7 @@ export default function OnboardingPage() {
               </div>
             </div>
 
-            <div className="flex-1 min-h-5" />
+            <div className="flex-1 min-h-4" />
             <button
               type="button"
               onClick={() => {
@@ -1694,11 +1708,10 @@ export default function OnboardingPage() {
                 window.scrollTo({ top: 0, behavior: "smooth" });
               }}
               disabled={mediaTypes.length === 0}
-              className="w-full py-3.5 rounded-full font-semibold text-[15px] text-white mt-5 shadow-md shadow-purple-900/15 transition-all active:scale-[0.98] disabled:opacity-40 flex items-center justify-center gap-2"
-              style={{ background: "linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)" }}
+              className={`${PRIMARY_CTA_CLASS} mt-4`}
             >
               Continue
-              <ArrowRight size={17} />
+              <ArrowRight size={17} strokeWidth={2.4} />
             </button>
           </div>
         </div>
@@ -1707,8 +1720,8 @@ export default function OnboardingPage() {
 
   if (step === "interests")
     return (
-      <div className="min-h-screen w-full flex items-stretch justify-center bg-[#fbf8f5]">
-        <div className="w-full max-w-[430px] flex flex-col relative bg-[#fbf8f5]">
+      <div className="min-h-screen w-full flex items-stretch justify-center bg-[#fcfaf2]">
+        <div className="w-full max-w-[430px] flex flex-col relative bg-[#fcfaf2]">
           <OnboardingHero
             currentStep={3}
             onBack={() => {
@@ -1717,13 +1730,13 @@ export default function OnboardingPage() {
             }}
           />
 
-          <div className="flex-1 flex flex-col px-4 pt-5 pb-8">
-            <div className="rounded-2xl bg-white border border-gray-100 shadow-sm px-5 py-6">
-              <p className="text-[11px] tracking-[0.16em] font-bold uppercase text-[#55217f]">Question 3</p>
-              <h2 className="text-[24px] leading-[1.18] font-bold tracking-[-0.02em] text-[#171129] mt-1.5">
+          <div className="flex-1 flex flex-col px-4 pt-3 pb-7">
+            <div className={`${CARD_CLASS} px-5 py-6`}>
+              <p className="text-[11px] tracking-[0.16em] font-bold uppercase text-[#6f58c9]">Question 3</p>
+              <h2 className="text-[24px] leading-[1.15] font-extrabold tracking-[-0.025em] text-[#19112b] mt-1">
                 And what pulls you in?
               </h2>
-              <p className="text-[13px] text-gray-500 mt-1.5">
+              <p className="text-[13px] text-[#4a4259] mt-1.5">
                 Pick the topics that pull you in — choose as many as you like.
               </p>
               <div className="flex flex-wrap gap-2 mt-5">
@@ -1733,21 +1746,21 @@ export default function OnboardingPage() {
                     <button
                       key={topic.id}
                       onClick={() => toggleTopic(topic.id)}
-                      className="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[13px] font-medium border transition-all active:scale-95"
+                      className="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[13px] font-semibold border-[1.5px] transition-all active:scale-95"
                       style={{
-                        borderColor: on ? "#7c3aed" : "#e5e7eb",
-                        background: on ? "#f6f3fd" : "#ffffff",
-                        color: on ? "#55217f" : "#4b5563",
+                        borderColor: on ? "#1d1135" : "#e5e0d5",
+                        background: on ? "#eae3fc" : "#fcfaf2",
+                        color: on ? "#19112b" : "#4a4259",
                       }}
                     >
-                      {on && <Check size={13} strokeWidth={3} className="text-[#6d28d9]" />}
+                      {on && <Check size={13} strokeWidth={3} className="text-[#19112b]" />}
                       {topic.name}
                     </button>
                   );
                 })}
               </div>
               {selectedTopics.length > 0 && !hasSelectedGenre && (
-                <p className="mt-3 text-[12px] font-medium text-[#55217f]">
+                <p className="mt-3 text-[12px] font-medium text-[#6f58c9]">
                   Add one more topic to help shape your Entertainment DNA™ Profile. Sports can stay selected.
                 </p>
               )}
@@ -1758,15 +1771,14 @@ export default function OnboardingPage() {
               )}
             </div>
 
-            <div className="flex-1 min-h-5" />
+            <div className="flex-1 min-h-4" />
             <button
               onClick={submitInterestsStep}
               disabled={mediaTypes.length === 0 || !hasSelectedGenre || saving}
-              className="w-full py-3.5 rounded-full font-semibold text-[15px] text-white mt-5 shadow-md shadow-purple-900/15 transition-all active:scale-[0.98] disabled:opacity-40 flex items-center justify-center gap-2"
-              style={{ background: "linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)" }}
+              className={`${PRIMARY_CTA_CLASS} mt-4`}
             >
               {saving ? "Saving..." : "Continue"}
-              {!saving && <ArrowRight size={17} />}
+              {!saving && <ArrowRight size={17} strokeWidth={2.4} />}
             </button>
           </div>
         </div>
@@ -1775,8 +1787,8 @@ export default function OnboardingPage() {
 
   if (step === "loved")
     return (
-      <div className="min-h-screen w-full flex items-stretch justify-center bg-[#fbf8f5]">
-        <div className="w-full max-w-[430px] flex flex-col relative bg-[#fbf8f5]">
+      <div className="min-h-screen w-full flex items-stretch justify-center bg-[#fcfaf2]">
+        <div className="w-full max-w-[430px] flex flex-col relative bg-[#fcfaf2]">
           <OnboardingHero
             currentStep={4}
             onBack={() => {
@@ -1785,20 +1797,20 @@ export default function OnboardingPage() {
             }}
           />
 
-          <div className="flex-1 flex flex-col px-4 pt-4 pb-8">
-            <div className="rounded-2xl bg-white border border-gray-100 shadow-sm px-5 py-5">
-              <p className="text-[11px] tracking-[0.16em] font-bold uppercase text-[#55217f]">Question 4</p>
-              <h2 className="text-[22px] leading-[1.18] font-bold tracking-[-0.02em] text-[#171129] mt-1">
+          <div className="flex-1 flex flex-col px-4 pt-3 pb-7">
+            <div className={`${CARD_CLASS} px-5 py-5`}>
+              <p className="text-[11px] tracking-[0.16em] font-bold uppercase text-[#6f58c9]">Question 4</p>
+              <h2 className="text-[22px] leading-[1.15] font-extrabold tracking-[-0.025em] text-[#19112b] mt-1">
                 Tap at least 3 you love.
               </h2>
               <button
                 type="button"
                 onClick={submitLoved}
                 disabled={loved.length < 3 || saving}
-                className={`mt-3 flex w-full items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-[13px] font-semibold transition-all active:scale-[0.98] disabled:cursor-not-allowed ${
+                className={`mt-3 flex w-full items-center justify-center gap-2 rounded-full px-4 py-2.5 text-[13px] transition-all disabled:cursor-not-allowed ${
                   loved.length >= 3
-                    ? "border-[#6d28d9] bg-[#6d28d9] text-white shadow-sm"
-                    : "border-gray-200 bg-[#fbf8f5] text-gray-600"
+                    ? "border-2 border-[#1d1135] bg-[#f3effa] text-[#1d1135] font-bold shadow-[2px_3px_0_#1d1135] hover:bg-[#ebe4f7] active:translate-x-[1px] active:translate-y-[2px] active:shadow-none"
+                    : "border-[1.5px] border-[#e5e0d5] bg-[#fcfaf2] text-[#4a4259] font-medium"
                 }`}
               >
                 {loved.length >= 3 ? (
@@ -1835,9 +1847,9 @@ export default function OnboardingPage() {
                             style={{
                               width: 104,
                               aspectRatio: "2/3",
-                              borderColor: added ? "#6d28d9" : "#e5e7eb",
-                              boxShadow: added ? "0 0 14px rgba(109,40,217,0.35)" : "none",
-                              opacity: added ? 0.9 : 1,
+                              borderColor: added ? "#1d1135" : "#e5e7eb",
+                              boxShadow: added ? "0 0 12px rgba(29,17,53,0.28)" : "none",
+                              opacity: added ? 0.92 : 1,
                             }}
                           >
                             <img src={item.poster} alt={item.title} className="w-full h-full object-cover" loading="lazy" />
@@ -1852,7 +1864,7 @@ export default function OnboardingPage() {
                               <div className="absolute inset-0 pointer-events-none transition-opacity" style={{ background: "rgba(20,10,40,0.42)" }}>
                                 <span
                                   className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full flex items-center justify-center text-white shadow-lg"
-                                  style={{ background: "#6d28d9" }}
+                                  style={{ background: "#1d1135" }}
                                 >
                                   <Check size={14} strokeWidth={3} />
                                 </span>
@@ -1867,7 +1879,7 @@ export default function OnboardingPage() {
                         className="pointer-events-none absolute inset-y-0 right-0 w-10 flex items-center justify-end pr-1"
                         style={{ background: "linear-gradient(to left, rgba(255,255,255,0.98), rgba(255,255,255,0))" }}
                       >
-                        <ChevronRight size={18} className="text-[#6d28d9]" />
+                        <ChevronRight size={18} className="text-[#5b3879]" />
                       </div>
                     </div>
                   </div>
@@ -2019,8 +2031,8 @@ export default function OnboardingPage() {
 
   if (step === "love")
     return (
-      <div className="min-h-screen w-full flex items-stretch justify-center bg-[#fbf8f5]">
-        <div className="w-full max-w-[430px] flex flex-col relative bg-[#fbf8f5]">
+      <div className="min-h-screen w-full flex items-stretch justify-center bg-[#fcfaf2]">
+        <div className="w-full max-w-[430px] flex flex-col relative bg-[#fcfaf2]">
           <OnboardingHero
             currentStep={5}
             onBack={() => {
@@ -2028,13 +2040,13 @@ export default function OnboardingPage() {
               else goToStep("loved");
             }}
           />
-          <div className="flex-1 flex flex-col px-4 pt-5 pb-8">
-            <div className="rounded-2xl bg-white border border-gray-100 shadow-sm px-5 py-5">
-              <p className="text-[11px] tracking-[0.16em] font-bold uppercase text-[#55217f]">Question 5</p>
-              <h2 className="text-[24px] leading-[1.18] font-bold tracking-[-0.02em] text-[#171129] mt-1.5">
+          <div className="flex-1 flex flex-col px-4 pt-3 pb-7">
+            <div className={`${CARD_CLASS} px-5 py-5`}>
+              <p className="text-[11px] tracking-[0.16em] font-bold uppercase text-[#6f58c9]">Question 5</p>
+              <h2 className="text-[24px] leading-[1.15] font-extrabold tracking-[-0.025em] text-[#19112b] mt-1">
                 What do you love?
               </h2>
-              <p className="mt-1.5 text-[13px] text-gray-500">
+              <p className="mt-1.5 text-[13px] text-[#4a4259]">
                 Optional — a comfort show, a favorite movie, or a current obsession.
               </p>
               <div className="relative mt-4">
@@ -2043,7 +2055,7 @@ export default function OnboardingPage() {
                   onChange={(event) => setLoveNote(event.target.value)}
                   placeholder="Share anything you love..."
                   rows={3}
-                  className="w-full p-3.5 bg-[#fbf8f5]/60 border border-gray-200 rounded-2xl focus:border-[#7c3aed] focus:bg-white focus:outline-none min-h-[96px] resize-none text-gray-900 placeholder:text-gray-400 text-[15px] transition-colors"
+                  className="w-full p-3.5 bg-[#fcfaf2]/70 border-[1.5px] border-[#e5e0d5] rounded-2xl focus:border-[#1d1135] focus:bg-white focus:outline-none min-h-[96px] resize-none text-[#19112b] placeholder:text-gray-400 text-[15px] transition-colors"
                   data-testid="dna-love-input"
                 />
                 <Feather size={15} className="absolute bottom-3.5 right-3.5 text-gray-400 pointer-events-none" />
@@ -2055,15 +2067,14 @@ export default function OnboardingPage() {
               )}
             </div>
 
-            <div className="flex-1 min-h-5" />
+            <div className="flex-1 min-h-4" />
             <button
               onClick={submitLoveStep}
               disabled={saving}
-              className="w-full text-white font-semibold rounded-full py-3.5 text-[15px] mt-5 shadow-md shadow-purple-900/15 transition-all active:scale-[0.98] flex items-center justify-center gap-2"
-              style={{ background: "linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)" }}
+              className={`${PRIMARY_CTA_CLASS} mt-4`}
             >
               {saving ? "Saving..." : "Continue"}
-              <ArrowRight size={17} />
+              <ArrowRight size={17} strokeWidth={2.4} />
             </button>
           </div>
         </div>
@@ -2072,16 +2083,16 @@ export default function OnboardingPage() {
 
   if (step === "drivers")
     return (
-      <div className="min-h-screen w-full flex items-stretch justify-center bg-[#fbf8f5]">
-        <div className="w-full max-w-[430px] flex flex-col relative bg-[#fbf8f5]">
+      <div className="min-h-screen w-full flex items-stretch justify-center bg-[#fcfaf2]">
+        <div className="w-full max-w-[430px] flex flex-col relative bg-[#fcfaf2]">
           <OnboardingHero currentStep={6} onBack={() => goToStep("love")} />
-          <div className="flex-1 flex flex-col px-4 pt-3.5 pb-6">
-            <div className="rounded-2xl bg-white border border-gray-100 shadow-sm px-4 py-4">
-              <p className="text-[10px] tracking-[0.16em] font-bold uppercase text-[#55217f]">Final Question</p>
-              <h2 className="text-[20px] leading-[1.18] font-bold tracking-[-0.02em] text-[#171129] mt-1">
+          <div className="flex-1 flex flex-col px-4 pt-3 pb-6">
+            <div className={`${CARD_CLASS} px-4 py-4`}>
+              <p className="text-[10px] tracking-[0.16em] font-bold uppercase text-[#6f58c9]">Final Question</p>
+              <h2 className="text-[20px] leading-[1.15] font-extrabold tracking-[-0.025em] text-[#19112b] mt-1">
                 What do you love most about entertainment?
               </h2>
-              <p className="text-[12px] text-gray-500 mt-1 mb-3">Select as many as you want.</p>
+              <p className="text-[12px] text-[#4a4259] mt-1 mb-3">Select as many as you want.</p>
               {generationError && (
                 <div className="mb-3 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
                   {generationError}
@@ -2095,19 +2106,19 @@ export default function OnboardingPage() {
                     <button
                       key={option}
                       onClick={() => toggleDriver(option)}
-                      className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border text-left transition-all active:scale-[0.99]"
+                      className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border-[1.5px] text-left transition-all active:scale-[0.99]"
                       style={{
-                        borderColor: on ? "#7c3aed" : "#e5e7eb",
-                        background: on ? "#f6f3fd" : "white",
+                        borderColor: on ? "#1d1135" : "#e5e0d5",
+                        background: on ? "#eae3fc" : "#fcfaf2",
                       }}
                     >
-                      {Icon && <Icon size={17} className="text-[#6d28d9] shrink-0" />}
-                      <span className="flex-1 text-[13px] font-medium text-[#171129] leading-snug">{option}</span>
+                      {Icon && <Icon size={17} className={on ? "text-[#19112b] shrink-0" : "text-[#6f58c9] shrink-0"} />}
+                      <span className="flex-1 text-[13px] font-semibold text-[#19112b] leading-snug">{option}</span>
                       <span
-                        className="w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition-colors"
+                        className="w-4 h-4 rounded-full border-[1.5px] flex items-center justify-center shrink-0 transition-colors"
                         style={{
-                          borderColor: on ? "#6d28d9" : "#d1d5db",
-                          background: on ? "#6d28d9" : "transparent",
+                          borderColor: on ? "#1d1135" : "#c9c3b8",
+                          background: on ? "#1d1135" : "white",
                         }}
                       >
                         {on && <Check size={10} className="text-white" strokeWidth={3} />}
@@ -2122,10 +2133,10 @@ export default function OnboardingPage() {
             <button
               onClick={generateDNA}
               disabled={drivers.length === 0 || isGenerating}
-              className="w-full text-white font-semibold rounded-full py-3.5 text-[15px] mt-3.5 shadow-md shadow-purple-900/15 transition-all active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-              style={{ background: "linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)" }}
+              className={`${PRIMARY_CTA_CLASS} mt-3.5`}
             >
               Discover Your DNA
+              <ArrowRight size={17} strokeWidth={2.4} />
             </button>
           </div>
         </div>
