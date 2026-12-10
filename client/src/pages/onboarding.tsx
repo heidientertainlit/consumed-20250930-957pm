@@ -2029,54 +2029,25 @@ export default function OnboardingPage() {
             }}
           />
           <div className="flex-1 flex flex-col px-4 pt-5 pb-8">
-            <div className="rounded-2xl bg-white border border-gray-100 shadow-sm px-5 py-6">
+            <div className="rounded-2xl bg-white border border-gray-100 shadow-sm px-5 py-5">
               <p className="text-[11px] tracking-[0.16em] font-bold uppercase text-[#55217f]">Question 5</p>
               <h2 className="text-[24px] leading-[1.18] font-bold tracking-[-0.02em] text-[#171129] mt-1.5">
                 What do you love?
               </h2>
-              <div className="mt-4 flex items-center gap-3 rounded-xl bg-[#f6f3fd] border border-purple-100 px-3.5 py-3">
-                <Dna size={17} className="shrink-0 text-[#6d28d9]" />
-                <p className="text-[13px] text-[#3a3347]">This makes your DNA even more accurate and personalized.</p>
-              </div>
+              <p className="mt-1.5 text-[13px] text-gray-500">
+                Optional — a comfort show, a favorite movie, or a current obsession.
+              </p>
               <div className="relative mt-4">
                 <textarea
                   value={loveNote}
                   onChange={(event) => setLoveNote(event.target.value)}
                   placeholder="Share anything you love..."
-                  className="w-full p-4 bg-[#fbf8f5]/60 border border-gray-200 rounded-2xl focus:border-[#7c3aed] focus:bg-white focus:outline-none min-h-[150px] resize-none text-gray-900 placeholder:text-gray-400 text-[15px] transition-colors"
+                  rows={3}
+                  className="w-full p-3.5 bg-[#fbf8f5]/60 border border-gray-200 rounded-2xl focus:border-[#7c3aed] focus:bg-white focus:outline-none min-h-[96px] resize-none text-gray-900 placeholder:text-gray-400 text-[15px] transition-colors"
                   data-testid="dna-love-input"
                 />
-                <Feather size={16} className="absolute bottom-4 right-4 text-gray-400 pointer-events-none" />
+                <Feather size={15} className="absolute bottom-3.5 right-3.5 text-gray-400 pointer-events-none" />
               </div>
-              <p className="mt-2.5 text-[12px] leading-relaxed text-gray-400">
-                <span className="font-semibold text-gray-500">Need ideas?</span> Your comfort show. A movie you&apos;ll defend forever. A book you couldn&apos;t put down. An album on repeat. Your team. Your current obsession.
-              </p>
-              {mediaTitleSuggestions.length > 0 && (
-                <div className="mt-4">
-                  <p className="text-[12px] font-semibold text-gray-500 mb-2">Suggestions based on your picks</p>
-                  <div className="flex flex-wrap gap-2">
-                    {mediaTitleSuggestions.map((suggestion) => (
-                      <button
-                        key={`${suggestion.format}-${suggestion.title}`}
-                        type="button"
-                        onClick={() => {
-                          setLoveNote((current) => {
-                            if (current.toLowerCase().includes(suggestion.title.toLowerCase())) return current;
-                            const trimmed = current.trimEnd();
-                            return trimmed
-                              ? `${trimmed}${/[.!?]$/.test(trimmed) ? " " : ", "}${suggestion.title}`
-                              : suggestion.title;
-                          });
-                        }}
-                        className="rounded-full border border-gray-200 bg-[#fbf8f5] px-3 py-1.5 text-[12px] font-medium text-gray-600 transition-colors hover:border-purple-200 hover:bg-[#f6f3fd] hover:text-[#55217f] active:scale-95"
-                        data-testid="dna-title-suggestion"
-                      >
-                        + {suggestion.title}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
               {saveError && (
                 <p className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[12px] font-medium text-red-700">
                   {saveError}
