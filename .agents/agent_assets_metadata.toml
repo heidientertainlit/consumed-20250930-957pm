@@ -818,3 +818,17 @@ mtime_ms = 1796666307281
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:b8e97142-1e2f-4984-85d7-841fe132d810/075e7b34-0c3f-44f1-a4bd-27265cc33da8/44badf42-ca00-41a9-a745-40c7126f5ace"
 storage_version_token = "1796666387048902"
 content_type = "image/png"
+
+[[outputs]]
+id = "x-GoAOQndf7uabDvYxiE_"
+uri = "file://generated-artifacts/dna-share-preview.jpg"
+type = "image"
+title = "Updated Entertainment DNA Share Card Preview"
+description = "Side-by-side preview of the in-app Share your DNA modal (left) and the saved 1080x1920 image (right) with Arthur Conan Doyle, Sarah Bernhardt, and their speech bubbles."
+logical_id = "cb327aca-8f70-468c-9428-b60033595047"
+content_hash = "sha256:d3078760d733f03ef4c941cfa4b75cf37ccff6ba4c47c5070bbc3ee843d90331"
+size = 98233
+mtime_ms = 1796937576962
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:b8e97142-1e2f-4984-85d7-841fe132d810/cb327aca-8f70-468c-9428-b60033595047/fdde4ca3-e211-4cf2-b021-c65bd9bde951"
+storage_version_token = "1796937593340779"
+content_type = "image/jpeg"
