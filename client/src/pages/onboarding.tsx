@@ -1222,8 +1222,11 @@ export default function OnboardingPage() {
   }) => {
     const progress = ONBOARDING_PROGRESS[currentStep - 1] || ONBOARDING_PROGRESS[0];
     const stepHeading = DNA_HEADER_PARTS[currentStep];
+    const hasExtraRoom = currentStep === 2 || currentStep === 3 || currentStep === 5;
     return (
-      <div className="px-5 pt-6 pb-3 text-[#19112b] bg-[#fcfaf2]">
+      <div
+        className={hasExtraRoom ? "px-5 pt-11 pb-4 text-[#19112b] bg-[#fcfaf2]" : "px-5 pt-8 pb-3 text-[#19112b] bg-[#fcfaf2]"}
+      >
         <div className="flex items-center justify-between">
           {onBack ? (
             <button
@@ -1248,7 +1251,7 @@ export default function OnboardingPage() {
           </button>
         </div>
 
-        <div className="mt-3">
+        <div className="mt-3.5">
           <ProgressBar current={currentStep - 1} tone="light" />
           {onBack && (
             <p className="mt-1.5 text-[11px] font-semibold text-[#6f58c9]">
@@ -1273,7 +1276,7 @@ export default function OnboardingPage() {
             </p>
           </div>
         ) : (
-          <div className="mt-4 flex flex-col items-center text-center">
+          <div className={hasExtraRoom ? "mt-6 flex flex-col items-center text-center" : "mt-4 flex flex-col items-center text-center"}>
             <h1
               className="max-w-[320px] text-[25px] leading-[1.15] font-extrabold tracking-[-0.025em] text-[#19112b]"
               style={{ fontFamily: "Poppins, sans-serif" }}
