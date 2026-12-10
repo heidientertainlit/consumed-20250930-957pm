@@ -5,7 +5,7 @@ import { useLocation } from "wouter";
 import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { Eye, EyeOff, Mail, Lock, User, AtSign } from "lucide-react";
+import { Eye, EyeOff, Mail, Lock, User, AtSign, ArrowRight } from "lucide-react";
 import { SiApple, SiGoogle } from "react-icons/si";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { authNavigationIntent, NAVIGATION_ATTEMPT_PARAM } from "@/lib/auth-navigation-intent";
@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { getLastLoginMethod, lastLoginMethodLabels } from "@/lib/last-login-method";
 import { TermsConsentCheckbox } from "@/components/terms-consent";
 import { subscribeToNativeOAuthBrowserOutcomes } from "@/lib/legal-terms-consent";
+import consumedPurpleLogo from "@/assets/consumed_logo_purple_trimmed.png";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -248,10 +249,10 @@ export default function LoginPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-[#171028] to-[#241740] flex items-center justify-center">
+      <div className="min-h-screen bg-[#fcfaf2] flex items-center justify-center">
         <div className="text-center">
-          <div className="w-8 h-8 border-4 border-purple-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
-          <div className="text-gray-300 text-sm mt-4">Loading...</div>
+          <div className="w-8 h-8 border-4 border-[#6f58c9] border-t-transparent rounded-full animate-spin mx-auto"></div>
+          <div className="text-[#4a4259] text-sm font-medium mt-4">Loading...</div>
         </div>
       </div>
     );
@@ -259,17 +260,17 @@ export default function LoginPage() {
 
   if (user) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-[#171028] to-[#241740] flex items-center justify-center">
+      <div className="min-h-screen bg-[#fcfaf2] flex items-center justify-center">
         <div className="text-center">
-          <div className="w-8 h-8 border-4 border-purple-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
-          <div className="text-gray-200 text-xl mt-4">Redirecting to Feed...</div>
+          <div className="w-8 h-8 border-4 border-[#6f58c9] border-t-transparent rounded-full animate-spin mx-auto"></div>
+          <div className="text-[#19112b] text-lg font-bold mt-4">Redirecting to Feed...</div>
         </div>
       </div>
     );
   }
 
-  const inputClasses = "w-full h-12 bg-gray-100/80 border-0 rounded-full px-12 text-gray-900 text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-400/50 focus:bg-white transition-all";
-  const labelClasses = "text-sm font-medium text-gray-600 ml-1";
+  const inputClasses = "w-full h-12 bg-[#fcfaf2] border-[1.5px] border-[#e5e0d5] rounded-full px-12 text-[#19112b] text-sm placeholder:text-[#8b8299] focus:outline-none focus:border-[#1d1135] focus:bg-white transition-all";
+  const primaryButtonClasses = "w-full h-12 rounded-full border-2 border-[#1d1135] bg-[#f3effa] text-[#1d1135] text-[15px] font-bold shadow-[2px_4px_0_#1d1135] hover:bg-[#eae3fc] active:translate-x-[2px] active:translate-y-[3px] active:shadow-none disabled:opacity-40 disabled:shadow-none transition-all flex items-center justify-center gap-2";
 
   const handleOAuth = async (provider: 'apple' | 'google', context: 'signin' | 'signup') => {
     if (context === "signup" && !signUpTermsAccepted) {
@@ -300,10 +301,10 @@ export default function LoginPage() {
     <div className="space-y-3 mt-5">
       <div className="relative py-1">
         <div className="absolute inset-0 flex items-center">
-          <span className="w-full border-t border-gray-200" />
+          <span className="w-full border-t border-[#e8e2d5]" />
         </div>
         <div className="relative flex justify-center text-xs">
-          <span className="bg-white px-3 text-gray-400">or continue with</span>
+          <span className="bg-white px-3 text-[#6d647c] font-medium">or continue with</span>
         </div>
       </div>
       <button
@@ -312,7 +313,7 @@ export default function LoginPage() {
           void handleOAuth('apple', context);
         }}
         disabled={submitting}
-        className="w-full h-12 flex items-center justify-center gap-2 bg-black text-white rounded-full text-sm font-semibold hover:bg-black/90 transition-all"
+        className="w-full h-12 flex items-center justify-center gap-2 bg-[#19112b] text-white rounded-full text-sm font-semibold hover:bg-[#2a1d47] transition-all"
         data-testid={`button-${context}-apple`}
       >
         <SiApple className="h-4 w-4" />
@@ -324,7 +325,7 @@ export default function LoginPage() {
           void handleOAuth('google', context);
         }}
         disabled={submitting}
-        className="w-full h-12 flex items-center justify-center gap-2 bg-white text-gray-700 border border-gray-300 rounded-full text-sm font-semibold hover:bg-gray-50 transition-all"
+        className="w-full h-12 flex items-center justify-center gap-2 bg-white text-[#19112b] border-[1.5px] border-[#1d1135]/25 rounded-full text-sm font-semibold hover:border-[#1d1135] hover:bg-[#fcfaf2] transition-all"
         data-testid={`button-${context}-google`}
       >
         <SiGoogle className="h-4 w-4 text-[#4285F4]" />
@@ -343,45 +344,48 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#09060f] via-[#180d2d] to-[#32194f] overflow-y-auto flex flex-col">
-      <div className="max-w-md w-full mx-auto px-4 flex-1 pb-10">
-        <div className="text-center mb-6 mt-10">
-          <div className="flex items-center justify-center gap-2 mb-2">
+    <div className="min-h-screen bg-[#fcfaf2] overflow-y-auto flex flex-col">
+      <div className="max-w-md w-full mx-auto px-5 flex-1 pb-10">
+        <div className="text-center mb-7 mt-12">
+          <div className="flex items-center justify-center gap-2.5 mb-2">
             <img
-              src="/consumed-logo-new.png"
+              src={consumedPurpleLogo}
               alt="Consumed"
-              className="h-14 w-auto max-w-[calc(100%-3rem)] object-contain"
+              className="h-10 w-auto max-w-[calc(100%-3rem)] object-contain"
             />
             <svg
               aria-hidden="true"
               focusable="false"
               viewBox="0 0 36 30"
-              className="h-9 w-11 shrink-0"
+              className="h-7 w-9 shrink-0"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
               data-testid="login-brand-face"
             >
-              <path d="M3 8Q8.5 1 14 8" stroke="#c084fc" strokeWidth="3.2" strokeLinecap="round" style={{ filter: "drop-shadow(0 0 1px rgba(192,132,252,0.9))" }} />
-              <path d="M22 8Q27.5 1 33 8" stroke="#c084fc" strokeWidth="3.2" strokeLinecap="round" style={{ filter: "drop-shadow(0 0 1px rgba(192,132,252,0.9))" }} />
-              <path d="M8 19Q18 30 28 19" stroke="#c084fc" strokeWidth="3.5" strokeLinecap="round" style={{ filter: "drop-shadow(0 0 1px rgba(192,132,252,0.9))" }} />
+              <path d="M3 8Q8.5 1 14 8" stroke="#6f58c9" strokeWidth="3.2" strokeLinecap="round" />
+              <path d="M22 8Q27.5 1 33 8" stroke="#6f58c9" strokeWidth="3.2" strokeLinecap="round" />
+              <path d="M8 19Q18 30 28 19" stroke="#6f58c9" strokeWidth="3.5" strokeLinecap="round" />
             </svg>
           </div>
+          <p className="text-[13px] font-medium text-[#4a4259]">
+            Entertainment’s official after party.
+          </p>
         </div>
 
-        <div className="bg-white rounded-3xl p-8 shadow-2xl">
+        <div className="bg-white rounded-3xl border-2 border-[#1d1135] shadow-[4px_5px_0_#1d1135] p-7">
           <Tabs defaultValue={new URLSearchParams(window.location.search).get('tab') === 'signup' ? 'signup' : 'signin'} className="w-full">
-            <TabsList className="grid w-full grid-cols-2 mb-8 bg-gray-100 rounded-full p-1 h-12">
+            <TabsList className="grid w-full grid-cols-2 mb-7 bg-[#fcfaf2] border-[1.5px] border-[#e5e0d5] rounded-full p-1 h-12">
               <TabsTrigger 
                 value="signin" 
                 data-testid="tab-signin"
-                className="data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:shadow-md data-[state=inactive]:text-gray-400 rounded-full transition-all text-sm font-medium h-10"
+                className="data-[state=active]:bg-[#eae3fc] data-[state=active]:text-[#19112b] data-[state=active]:border data-[state=active]:border-[#1d1135] data-[state=active]:shadow-none data-[state=inactive]:text-[#6d647c] rounded-full transition-all text-sm font-bold h-10"
               >
                 Sign In
               </TabsTrigger>
               <TabsTrigger 
                 value="signup" 
                 data-testid="tab-signup"
-                className="data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:shadow-md data-[state=inactive]:text-gray-400 rounded-full transition-all text-sm font-medium h-10"
+                className="data-[state=active]:bg-[#eae3fc] data-[state=active]:text-[#19112b] data-[state=active]:border data-[state=active]:border-[#1d1135] data-[state=active]:shadow-none data-[state=inactive]:text-[#6d647c] rounded-full transition-all text-sm font-bold h-10"
               >
                 Sign Up
               </TabsTrigger>
@@ -390,7 +394,7 @@ export default function LoginPage() {
             <TabsContent value="signin">
               {lastLoginMethod && (
                 <div
-                  className="mb-4 rounded-full bg-purple-50 px-4 py-2 text-center text-xs font-medium text-purple-700"
+                  className="mb-4 rounded-full border border-[#1d1135]/20 bg-[#f3effa] px-4 py-2 text-center text-xs font-semibold text-[#19112b]"
                   data-testid="last-login-method"
                 >
                   Last time, you signed in with {lastLoginMethodLabels[lastLoginMethod]}
@@ -399,7 +403,7 @@ export default function LoginPage() {
               <form onSubmit={handleSignIn} className="space-y-4">
                 <div className="space-y-1.5">
                   <div className="relative">
-                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6d647c]" />
                     <input
                       id="signin-email"
                       type="email"
@@ -414,7 +418,7 @@ export default function LoginPage() {
                 </div>
                 <div className="space-y-1.5">
                   <div className="relative">
-                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6d647c]" />
                     <input
                       id="signin-password"
                       type={showSignInPassword ? "text" : "password"}
@@ -428,7 +432,7 @@ export default function LoginPage() {
                     <button
                       type="button"
                       onClick={() => setShowSignInPassword(!showSignInPassword)}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-[#6d647c] hover:text-[#19112b] transition-colors"
                       data-testid="button-toggle-signin-password"
                       aria-label={showSignInPassword ? "Hide password" : "Show password"}
                     >
@@ -439,7 +443,7 @@ export default function LoginPage() {
                     <button
                       type="button"
                       onClick={() => setIsForgotPasswordOpen(true)}
-                      className="text-xs text-purple-500 hover:text-purple-700 font-medium transition-colors"
+                      className="text-xs text-[#6f58c9] hover:text-[#19112b] font-semibold transition-colors"
                       data-testid="link-forgot-password"
                     >
                       Forgot password
@@ -448,15 +452,15 @@ export default function LoginPage() {
                 </div>
                 <Button
                   type="submit"
-                  className="w-full h-12 bg-[linear-gradient(135deg,#7c3aed_0%,#4f46e5_55%,#2563eb_100%)] text-white rounded-full text-sm font-bold shadow-[0_7px_20px_rgba(50,42,180,.38)] transition active:scale-[.98] active:brightness-95"
+                  className={primaryButtonClasses}
                   disabled={submitting}
                   data-testid="button-signin"
                 >
                   {submitting
                     ? "Signing in..."
                     : lastLoginMethod === "email"
-                      ? "Sign In with Email (last used)"
-                      : "Sign In"}
+                      ? <>Sign In with Email (last used) <ArrowRight size={16} strokeWidth={2.4} /></>
+                      : <>Sign In <ArrowRight size={16} strokeWidth={2.4} /></>}
                 </Button>
               </form>
               {renderSocialButtons('signin')}
@@ -466,7 +470,7 @@ export default function LoginPage() {
               <form onSubmit={handleSignUp} noValidate className="space-y-3">
                 <div className="grid grid-cols-1 gap-3">
                   <div className="relative">
-                    <User className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <User className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6d647c]" />
                     <input
                       id="signup-firstname"
                       type="text"
@@ -480,7 +484,7 @@ export default function LoginPage() {
                     />
                   </div>
                   <div className="relative">
-                    <User className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <User className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6d647c]" />
                     <input
                       id="signup-lastname"
                       type="text"
@@ -495,7 +499,7 @@ export default function LoginPage() {
                   </div>
                 </div>
                 <div className="relative">
-                  <AtSign className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                  <AtSign className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6d647c]" />
                   <input
                     id="signup-username"
                     type="text"
@@ -508,9 +512,9 @@ export default function LoginPage() {
                     className={inputClasses}
                   />
                 </div>
-                <p className="text-[11px] text-gray-400 ml-4 -mt-1">3-20 characters, letters, numbers, underscores</p>
+                <p className="text-[11px] text-[#6d647c] ml-4 -mt-1">3-20 characters, letters, numbers, underscores</p>
                 <div className="relative">
-                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6d647c]" />
                   <input
                     id="signup-email"
                     type="email"
@@ -524,7 +528,7 @@ export default function LoginPage() {
                   />
                 </div>
                 <div className="relative">
-                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6d647c]" />
                   <input
                     id="signup-password"
                     type={showSignUpPassword ? "text" : "password"}
@@ -539,7 +543,7 @@ export default function LoginPage() {
                   <button
                     type="button"
                     onClick={() => setShowSignUpPassword(!showSignUpPassword)}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-[#6d647c] hover:text-[#19112b] transition-colors"
                     data-testid="button-toggle-signup-password"
                     aria-label={showSignUpPassword ? "Hide password" : "Show password"}
                   >
@@ -548,11 +552,11 @@ export default function LoginPage() {
                 </div>
                 <Button
                   type="submit"
-                  className="w-full h-12 bg-gradient-to-r from-purple-600 to-purple-500 hover:from-purple-700 hover:to-purple-600 text-white rounded-full text-sm font-semibold shadow-lg shadow-purple-500/25 transition-all"
+                  className={primaryButtonClasses}
                   disabled={submitting}
                   data-testid="button-signup"
                 >
-                  {submitting ? "Creating account..." : "Sign Up"}
+                  {submitting ? "Creating account..." : <>Sign Up <ArrowRight size={16} strokeWidth={2.4} /></>}
                 </Button>
               </form>
               {renderSocialButtons('signup')}
@@ -569,18 +573,18 @@ export default function LoginPage() {
           setResetEmail("");
         }
       }}>
-        <DialogContent className="sm:max-w-md bg-white rounded-3xl border-0 shadow-2xl">
+        <DialogContent className="sm:max-w-md bg-white rounded-3xl border-2 border-[#1d1135] shadow-[4px_5px_0_#1d1135]">
           {!resetSent ? (
             <>
               <DialogHeader>
-                <DialogTitle className="text-gray-900 text-xl font-bold text-center">Reset Password</DialogTitle>
-                <DialogDescription className="text-gray-500 text-center text-sm">
+                <DialogTitle className="text-[#19112b] text-xl font-extrabold text-center">Reset Password</DialogTitle>
+                <DialogDescription className="text-[#4a4259] text-center text-sm">
                   Enter your email and we'll send you a reset link.
                 </DialogDescription>
               </DialogHeader>
               <form onSubmit={handleForgotPassword} className="space-y-4 py-2">
                 <div className="relative">
-                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6d647c]" />
                   <input
                     id="reset-email"
                     type="email"
@@ -594,29 +598,29 @@ export default function LoginPage() {
                 </div>
                 <Button
                   type="submit"
-                  className="w-full h-12 bg-gradient-to-r from-purple-600 to-purple-500 hover:from-purple-700 hover:to-purple-600 text-white rounded-full text-sm font-semibold shadow-lg shadow-purple-500/25 transition-all"
+                  className={primaryButtonClasses}
                   disabled={resetting}
                   data-testid="button-send-reset-link"
                 >
-                  {resetting ? "Sending..." : "Send Reset Link"}
+                  {resetting ? "Sending..." : <>Send Reset Link <ArrowRight size={16} strokeWidth={2.4} /></>}
                 </Button>
               </form>
             </>
           ) : (
             <div className="text-center py-4">
-              <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Mail className="h-8 w-8 text-green-600" />
+              <div className="w-16 h-16 bg-[#eae3fc] border-2 border-[#1d1135] rounded-full flex items-center justify-center mx-auto mb-4">
+                <Mail className="h-7 w-7 text-[#6f58c9]" />
               </div>
-              <h3 className="text-xl font-bold text-gray-900 mb-2">Check Your Email</h3>
-              <p className="text-gray-500 text-sm mb-5">
+              <h3 className="text-xl font-extrabold text-[#19112b] mb-2">Check Your Email</h3>
+              <p className="text-[#4a4259] text-sm mb-5">
                 We sent a reset link to<br />
-                <span className="font-semibold text-gray-800">{resetEmail}</span>
+                <span className="font-semibold text-[#19112b]">{resetEmail}</span>
               </p>
-              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 mb-5">
-                <p className="text-amber-800 font-bold text-base mb-1">
+              <div className="bg-[#fcfaf2] border-[1.5px] border-[#1d1135] rounded-2xl p-4 mb-5">
+                <p className="text-[#19112b] font-bold text-base mb-1">
                   Don't see it? Check your spam!
                 </p>
-                <p className="text-amber-700 text-xs">
+                <p className="text-[#4a4259] text-xs">
                   The email often lands in your spam or junk folder. Look for an email from Supabase or noreply.
                 </p>
               </div>
@@ -626,7 +630,7 @@ export default function LoginPage() {
                   setResetSent(false);
                   setResetEmail("");
                 }}
-                className="w-full h-12 bg-gradient-to-r from-purple-600 to-purple-500 hover:from-purple-700 hover:to-purple-600 text-white rounded-full text-sm font-semibold shadow-lg shadow-purple-500/25 transition-all"
+                className={primaryButtonClasses}
               >
                 Got it, back to Sign In
               </Button>

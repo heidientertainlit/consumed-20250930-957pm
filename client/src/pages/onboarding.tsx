@@ -1754,14 +1754,13 @@ export default function OnboardingPage() {
                     <button
                       key={topic.id}
                       onClick={() => toggleTopic(topic.id)}
-                      className="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[13px] font-semibold border-[1.5px] transition-all active:scale-95"
+                      className="px-3.5 py-2 rounded-full text-[13px] font-semibold border-[1.5px] transition-colors active:scale-95"
                       style={{
                         borderColor: on ? "#1d1135" : "#e5e0d5",
                         background: on ? "#eae3fc" : "#fcfaf2",
                         color: on ? "#19112b" : "#4a4259",
                       }}
                     >
-                      {on && <Check size={13} strokeWidth={3} className="text-[#19112b]" />}
                       {topic.name}
                     </button>
                   );
