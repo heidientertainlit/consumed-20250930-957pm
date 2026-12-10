@@ -888,11 +888,9 @@ export default function OnboardingPage() {
   const toggleMediaType = (id: string) =>
     setMediaTypes((types) => (types.includes(id) ? types.filter((type) => type !== id) : [...types, id]));
   const toggleDriver = (driver: string) =>
-    setDrivers((current) => {
-      if (current.includes(driver)) return current.filter((item) => item !== driver);
-      if (current.length >= 3) return current;
-      return [...current, driver];
-    });
+    setDrivers((current) =>
+      current.includes(driver) ? current.filter((item) => item !== driver) : [...current, driver],
+    );
   const titleRows = mediaTypes.length > 0
     ? [...lovedRows].sort((left, right) => {
         const leftRank = mediaTypes.indexOf(left.label);
@@ -2112,7 +2110,7 @@ export default function OnboardingPage() {
               <h2 className="text-[20px] leading-[1.18] font-bold tracking-[-0.02em] text-[#171129] mt-1">
                 What do you love most about entertainment?
               </h2>
-              <p className="text-[12px] text-gray-500 mt-1 mb-3">Pick up to 3 that feel most like you.</p>
+              <p className="text-[12px] text-gray-500 mt-1 mb-3">Select as many as you want.</p>
               {generationError && (
                 <div className="mb-3 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
                   {generationError}
@@ -2121,14 +2119,12 @@ export default function OnboardingPage() {
               <div className="space-y-2">
                 {(driversQuestion?.options || []).map((option) => {
                   const on = drivers.includes(option);
-                  const atCap = !on && drivers.length >= 3;
                   const Icon = driverIcon(option);
                   return (
                     <button
                       key={option}
                       onClick={() => toggleDriver(option)}
-                      disabled={atCap}
-                      className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border text-left transition-all active:scale-[0.99] ${atCap ? "opacity-50 cursor-not-allowed" : ""}`}
+                      className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border text-left transition-all active:scale-[0.99]"
                       style={{
                         borderColor: on ? "#7c3aed" : "#e5e7eb",
                         background: on ? "#f6f3fd" : "white",
@@ -2149,9 +2145,6 @@ export default function OnboardingPage() {
                   );
                 })}
               </div>
-              <p className="mt-3 text-[12px] font-medium text-gray-500">
-                {drivers.length} of 3 selected
-              </p>
             </div>
 
             <div className="flex-1 min-h-3" />
