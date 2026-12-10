@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent } from "react";
 import { useLocation } from "wouter";
-import { ArrowRight, Camera, Check, ChevronRight, CircleUser, Dna, Eye, Feather, Forward, Gamepad2, Heart, HeartHandshake, HelpCircle, Home, Leaf, Loader2, Mic, Music, Palette, Plane, Rocket, Search, Sparkles, Trophy, Tv, Users, Video, Wand2, Youtube, Zap, Clapperboard, Smile, Skull, Crown, Drama, BookOpen } from "lucide-react";
+import { ArrowLeft, ArrowRight, Camera, Check, ChevronRight, CircleUser, Dna, Eye, Feather, Forward, Gamepad2, Heart, HeartHandshake, HelpCircle, Home, Leaf, Loader2, Mic, Music, Palette, Plane, Rocket, Search, Sparkles, Trophy, Tv, Users, Video, Wand2, Youtube, Zap, Clapperboard, Smile, Skull, Crown, Drama, BookOpen } from "lucide-react";
 import {
   dismissOnboardingPrompt,
   loadOnboardingProgress,
@@ -393,9 +393,10 @@ type Step = "debate" | "interests" | "loved" | "love" | "drivers" | "generating"
 
 const DNA_HEADER_MESSAGES: Record<number, string> = {
   2: "Great! Your DNA is taking shape.",
-  3: "Getting closer to your DNA.",
-  4: "Your DNA is coming into focus.",
-  5: "Your DNA is almost ready.",
+  3: "Starting to see your patterns.",
+  4: "Getting closer to your DNA.",
+  5: "Your DNA is coming into focus.",
+  6: "Your DNA is almost ready.",
 };
 
 export default function OnboardingPage() {
@@ -404,6 +405,7 @@ export default function OnboardingPage() {
   const { markDNA } = useFirstSessionHooks();
   const resumeDNA = useRef(new URLSearchParams(window.location.search).get("resume") === "dna").current;
   const [step, setStep] = useState<Step>("debate");
+  const [interestsSlide, setInterestsSlide] = useState<"formats" | "topics">("formats");
   const [vote, setVote] = useState<string | null | undefined>(undefined);
   const [selectedTopics, setSelectedTopics] = useState<string[]>([]);
   const [mediaTypes, setMediaTypes] = useState<string[]>([]);
@@ -1173,37 +1175,42 @@ export default function OnboardingPage() {
   };
 
   const ONBOARDING_PROGRESS: Array<{ lead: string; detail?: string }> = [
-    { lead: "Step 1 of 5" },
-    { lead: "Step 2 of 5" },
-    {
-      lead: "Step 3 of 5 — Pick at least 3 favorites",
-    },
+    { lead: "Step 1 of 6" },
+    { lead: "Step 2 of 6" },
+    { lead: "Step 3 of 6" },
+    { lead: "Step 4 of 6", detail: "— Pick at least 3 favorites" },
+    { lead: "Step 5 of 6" },
+    { lead: "Step 6 of 6", detail: "— Almost ready" },
   ];
 
   const ProgressBar = ({ current, tone = "dark" }: { current: number; tone?: "dark" | "light" }) => {
-    const progress = ONBOARDING_PROGRESS[current];
+    const progress = ONBOARDING_PROGRESS[current] || ONBOARDING_PROGRESS[0];
     const light = tone === "light";
     const progressLabel = [progress.lead, progress.detail].filter(Boolean).join(" ");
     return (
-      <div className="flex flex-col items-center">
-        <p className={light ? "text-center text-[13px] text-gray-500" : "text-center text-[13px] text-white/55"}>
-          <span className={current === 2 ? (light ? "font-bold text-gray-700" : "font-bold text-white/80") : undefined}>
-            {progress.lead}
-          </span>
-          {progress.detail && <> {progress.detail}</>}
-        </p>
-        <div className="flex items-center gap-2 mt-3" aria-label={`Onboarding ${progressLabel}`}>
-          {[0, 1, 2, 3, 4].map((index) => (
+      <div className="flex flex-col items-center w-full">
+        <div className="flex w-full items-center gap-1.5" aria-label={`Onboarding ${progressLabel}`}>
+          {[0, 1, 2, 3, 4, 5].map((index) => (
             <span
               key={index}
-              className="h-2 w-2 rounded-full transition-all"
+              className="h-1.5 flex-1 rounded-full transition-all duration-300"
               style={{
-                background: index <= current ? "#c026d3" : light ? "#e5e7eb" : "rgba(255,255,255,0.2)",
-                boxShadow: index <= current ? "0 0 8px rgba(232,121,249,0.65)" : "none",
+                background:
+                  index <= current
+                    ? "linear-gradient(90deg, #9333ea, #a855f7)"
+                    : light
+                    ? "#e5e7eb"
+                    : "rgba(255,255,255,0.16)",
               }}
             />
           ))}
         </div>
+        <p className={light ? "mt-2.5 text-center text-[12px] text-gray-500" : "mt-2.5 text-center text-[12px] text-white/60"}>
+          <span className={light ? "font-semibold text-gray-700" : "font-semibold text-white/85"}>
+            {progress.lead}
+          </span>
+          {progress.detail && <> {progress.detail}</>}
+        </p>
       </div>
     );
   };
@@ -1212,43 +1219,50 @@ export default function OnboardingPage() {
     currentStep,
     onBack,
   }: {
-    currentStep: 1 | 2 | 3;
+    currentStep: 1 | 2 | 3 | 4 | 5 | 6;
     onBack?: () => void;
   }) => (
     <div
       className="px-5 pt-5 pb-6 text-white"
-      style={{ background: "linear-gradient(to right, #0a0a0f, #12121f, #2d1f4e)" }}
+      style={{ background: "linear-gradient(135deg, #0a0a0f 0%, #12121f 45%, #2d1f4e 100%)" }}
     >
       <div className="flex items-center justify-between mb-4">
         {onBack ? (
-          <button onClick={onBack} className="text-sm text-white/60 hover:text-white transition-colors">
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex items-center gap-1 text-sm text-white/65 hover:text-white transition-colors"
+          >
+            <ArrowLeft size={16} />
             Back
           </button>
         ) : (
           <span aria-hidden="true" />
         )}
-        <button onClick={() => leaveForNow()} className="text-xs text-white/70 hover:text-white">
+        <button type="button" onClick={() => leaveForNow()} className="text-xs text-white/65 hover:text-white transition-colors">
           Skip for now
         </button>
       </div>
       {currentStep === 1 ? (
         <div className="flex flex-col items-center text-center">
-          <Dna className="text-purple-200 mb-3" size={28} />
-          <h1 className="text-[26px] leading-[1.15] font-bold" style={{ fontFamily: "Poppins, sans-serif" }}>
+          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 border border-white/15">
+            <Dna className="text-purple-200" size={20} />
+          </div>
+          <h1 className="text-[24px] leading-[1.18] font-bold tracking-[-0.02em]">
             Discover Your
             <br />
             Entertainment DNA™ Profile
           </h1>
-          <p className="max-w-[310px] mt-3 text-[13px] leading-relaxed text-white/70">
-            What you consume tells a story about you.
-            <br />
-            Ready to see yours?
+          <p className="max-w-[300px] mt-2.5 text-[13px] leading-relaxed text-white/70">
+            What you consume tells a story about you. Ready to see yours?
           </p>
         </div>
       ) : (
         <div className="flex flex-col items-center text-center">
-          <Dna className="text-purple-200 mb-3" size={28} />
-          <h1 className="max-w-[340px] text-[26px] leading-[1.15] font-bold" style={{ fontFamily: "Poppins, sans-serif" }}>
+          <div className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 border border-white/15">
+            <Dna className="text-purple-200" size={18} />
+          </div>
+          <h1 className="max-w-[330px] text-[22px] leading-[1.2] font-bold tracking-[-0.02em]">
             {DNA_HEADER_MESSAGES[currentStep]}
           </h1>
         </div>
@@ -1542,85 +1556,145 @@ export default function OnboardingPage() {
 
   if (step === "debate")
     return (
-      <div className="min-h-screen w-full flex items-stretch justify-center bg-white">
-        <div className="w-full max-w-[430px] flex flex-col relative bg-white">
+      <div className="min-h-screen w-full flex items-stretch justify-center bg-[#fbf8f5]">
+        <div className="w-full max-w-[430px] flex flex-col relative bg-[#fbf8f5]">
           <OnboardingHero currentStep={1} />
 
-          {/* White body */}
-          <div className="flex-1 flex flex-col px-6 pt-8 pb-10">
-            <p className="text-[11px] tracking-[0.18em] font-bold text-purple-600">STEP ONE</p>
-            <h2
-              className="text-[26px] leading-[1.15] font-black text-gray-900 mt-1.5"
-              style={{ fontFamily: "Poppins, sans-serif" }}
-            >
-              Settle the debate.
-            </h2>
+          <div className="flex-1 flex flex-col px-4 pt-5 pb-8">
+            <div className="rounded-2xl bg-white border border-gray-100 shadow-sm px-5 py-6">
+              <p className="text-[11px] tracking-[0.16em] font-bold uppercase text-[#55217f]">Question 1</p>
+              <h2 className="text-[24px] leading-[1.18] font-bold tracking-[-0.02em] text-[#171129] mt-1.5">
+                Settle the debate.
+              </h2>
 
-            <div className="flex items-center justify-center gap-4 mt-5 relative">
-              {[debate.left, debate.right].map((side) => {
-                const chosen = vote === side.name;
-                return (
-                  <button
-                    key={side.name}
-                    onClick={() => setVote(side.name)}
-                    className="w-[44%] rounded-2xl overflow-hidden relative active:scale-95 transition-all"
-                    style={{
-                      aspectRatio: "2/3",
-                      boxShadow: chosen
-                        ? "0 10px 30px rgba(124,58,237,0.4)"
-                        : "0 10px 30px rgba(0,0,0,0.18)",
-                      outline: chosen ? "3px solid #7c3aed" : "none",
-                    }}
-                  >
-                    <img src={side.poster} alt={side.name} className="w-full h-full object-cover" />
-                    <div
-                      className="absolute top-2 right-2 w-7 h-7 rounded-full border-2 flex items-center justify-center"
+              <div className="flex items-center justify-center gap-4 mt-5 relative">
+                {[debate.left, debate.right].map((side) => {
+                  const chosen = vote === side.name;
+                  return (
+                    <button
+                      key={side.name}
+                      onClick={() => setVote(side.name)}
+                      className="w-[45%] rounded-2xl overflow-hidden relative active:scale-95 transition-all"
                       style={{
-                        borderColor: chosen ? "#7c3aed" : "rgba(255,255,255,0.85)",
-                        background: chosen ? "#7c3aed" : "rgba(0,0,0,0.25)",
+                        aspectRatio: "2/3",
+                        boxShadow: chosen
+                          ? "0 10px 26px rgba(109,40,217,0.34)"
+                          : "0 8px 22px rgba(23,17,41,0.14)",
+                        outline: chosen ? "3px solid #6d28d9" : "none",
                       }}
                     >
-                      {chosen && <Check size={15} className="text-white" />}
-                    </div>
-                  </button>
-                );
-              })}
-              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-12 h-12 rounded-full bg-purple-700 text-white border-4 border-white flex items-center justify-center text-sm font-black shadow-lg">
-                VS
+                      <img src={side.poster} alt={side.name} className="w-full h-full object-cover" />
+                      <div
+                        className="absolute top-2 right-2 w-7 h-7 rounded-full border-2 flex items-center justify-center"
+                        style={{
+                          borderColor: chosen ? "#6d28d9" : "rgba(255,255,255,0.85)",
+                          background: chosen ? "#6d28d9" : "rgba(0,0,0,0.25)",
+                        }}
+                      >
+                        {chosen && <Check size={15} className="text-white" />}
+                      </div>
+                    </button>
+                  );
+                })}
+                <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-[#5b3879] text-white border-4 border-white flex items-center justify-center text-xs font-bold shadow-md">
+                  VS
+                </div>
+              </div>
+
+              <div className="mt-5 space-y-2.5">
+                <button
+                  onClick={() => setVote("both")}
+                  className={`w-full rounded-xl border px-4 py-3 text-[13px] font-semibold transition-colors ${
+                    vote === "both"
+                      ? "border-[#7c3aed] bg-[#f6f3fd] text-[#55217f]"
+                      : "border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:bg-gray-50"
+                  }`}
+                >
+                  But how could I choose? I love them both!
+                </button>
+                <button
+                  onClick={() => setVote(null)}
+                  className={`w-full rounded-xl border px-4 py-3 text-[13px] font-medium transition-colors ${
+                    vote === null
+                      ? "border-gray-400 bg-gray-50 text-gray-800"
+                      : "border-gray-200 bg-white text-gray-500 hover:border-gray-300 hover:bg-gray-50"
+                  }`}
+                >
+                  Neither / Haven't seen
+                </button>
               </div>
             </div>
 
-            <div className="mt-5 space-y-2.5">
-              <button
-                onClick={() => setVote("both")}
-                className={`w-full rounded-xl border px-4 py-3 text-[13px] font-semibold transition-colors ${
-                  vote === "both"
-                    ? "border-purple-500 bg-purple-50 text-purple-700"
-                    : "border-gray-200 bg-white text-gray-500 hover:border-gray-300 hover:bg-gray-50"
-                }`}
-              >
-                But how could I choose? I love them both!
-              </button>
-              <button
-                onClick={() => setVote(null)}
-                className={`w-full rounded-xl border px-4 py-3 text-[13px] font-medium transition-colors ${
-                  vote === null
-                    ? "border-gray-300 bg-gray-50 text-gray-700"
-                    : "border-gray-200 bg-white text-gray-500 hover:border-gray-300 hover:bg-gray-50"
-                }`}
-              >
-                Neither / Haven't seen
-              </button>
-            </div>
-
-            <div className="min-h-6" />
+            <div className="flex-1 min-h-5" />
             <button
-              onClick={submitDebateStep}
+              onClick={() => {
+                setInterestsSlide("formats");
+                submitDebateStep();
+              }}
               disabled={vote === undefined}
-              className="w-full py-3.5 rounded-full font-bold text-[15px] text-white mt-6 transition-all active:scale-95 disabled:opacity-40"
-              style={{ background: "linear-gradient(90deg, #7c3aed, #a855f7)" }}
+              className="w-full py-3.5 rounded-full font-semibold text-[15px] text-white mt-5 shadow-md shadow-purple-900/15 transition-all active:scale-[0.98] disabled:opacity-40 flex items-center justify-center gap-2"
+              style={{ background: "linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)" }}
             >
               Continue
+              <ArrowRight size={17} />
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+
+  if (step === "interests" && interestsSlide === "formats")
+    return (
+      <div className="min-h-screen w-full flex items-stretch justify-center bg-[#fbf8f5]">
+        <div className="w-full max-w-[430px] flex flex-col relative bg-[#fbf8f5]">
+          <OnboardingHero currentStep={2} onBack={() => goToStep("debate")} />
+
+          <div className="flex-1 flex flex-col px-4 pt-5 pb-8">
+            <div className="rounded-2xl bg-white border border-gray-100 shadow-sm px-5 py-6">
+              <p className="text-[11px] tracking-[0.16em] font-bold uppercase text-[#55217f]">Question 2</p>
+              <h2 className="text-[24px] leading-[1.18] font-bold tracking-[-0.02em] text-[#171129] mt-1.5">
+                What’s in your rotation?
+              </h2>
+              <p className="text-[13px] text-gray-500 mt-1.5">
+                Pick all the ways you like to unwind, obsess, and keep up.
+              </p>
+              <div className="flex flex-wrap gap-2.5 mt-5">
+                {mediaTypeOptions.map((type) => {
+                  const on = mediaTypes.includes(type.id);
+                  const Icon = type.Icon;
+                  return (
+                    <button
+                      key={type.id}
+                      onClick={() => toggleMediaType(type.id)}
+                      className="flex items-center gap-2 px-4 py-2.5 rounded-full text-[13px] font-semibold border transition-all active:scale-95"
+                      style={{
+                        borderColor: on ? "#6d28d9" : "#e5e7eb",
+                        background: on ? "#6d28d9" : "white",
+                        color: on ? "white" : "#374151",
+                        boxShadow: on ? "0 4px 12px rgba(109,40,217,0.22)" : "none",
+                      }}
+                    >
+                      <Icon size={15} className={on ? "text-white" : "text-[#6d28d9]"} />
+                      {type.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex-1 min-h-5" />
+            <button
+              type="button"
+              onClick={() => {
+                setInterestsSlide("topics");
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+              disabled={mediaTypes.length === 0}
+              className="w-full py-3.5 rounded-full font-semibold text-[15px] text-white mt-5 shadow-md shadow-purple-900/15 transition-all active:scale-[0.98] disabled:opacity-40 flex items-center justify-center gap-2"
+              style={{ background: "linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)" }}
+            >
+              Continue
+              <ArrowRight size={17} />
             </button>
           </div>
         </div>
@@ -1629,89 +1703,66 @@ export default function OnboardingPage() {
 
   if (step === "interests")
     return (
-      <div className="min-h-screen w-full flex items-stretch justify-center bg-white">
-        <div className="w-full max-w-[430px] flex flex-col relative bg-white">
-          <OnboardingHero currentStep={2} onBack={() => goToStep("debate")} />
+      <div className="min-h-screen w-full flex items-stretch justify-center bg-[#fbf8f5]">
+        <div className="w-full max-w-[430px] flex flex-col relative bg-[#fbf8f5]">
+          <OnboardingHero
+            currentStep={3}
+            onBack={() => {
+              setInterestsSlide("formats");
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+          />
 
-          <div className="flex-1 flex flex-col px-6 pt-8 pb-10">
-            <p className="text-[11px] tracking-[0.18em] font-bold text-purple-600">STEP TWO</p>
-            <h2 className="text-[26px] leading-[1.15] font-black text-gray-900 mt-1.5" style={{ fontFamily: "Poppins, sans-serif" }}>
-              What’s in your rotation?
-            </h2>
-            <p className="text-[13px] text-gray-400 mt-2">
-              Pick all the ways you like to unwind, obsess, and keep up.
-            </p>
-            <div className="flex flex-wrap gap-2.5 mt-5">
-              {mediaTypeOptions.map((type) => {
-                const on = mediaTypes.includes(type.id);
-                const Icon = type.Icon;
-                return (
-                  <button
-                    key={type.id}
-                    onClick={() => toggleMediaType(type.id)}
-                    className="flex items-center gap-2 px-4 py-2.5 rounded-full text-[13px] font-semibold border transition-all active:scale-95"
-                    style={{
-                      borderColor: on ? "#7c3aed" : "rgb(229,231,235)",
-                      background: on ? "linear-gradient(135deg,#6d28d9,#9333ea 45%,#d946ef)" : "white",
-                      color: on ? "white" : "rgb(55,65,81)",
-                      boxShadow: on ? "0 4px 14px rgba(124,58,237,0.3)" : "none",
-                    }}
-                  >
-                    <Icon size={15} className={on ? "text-white" : "text-purple-600"} />
-                    {type.name}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="mt-8">
-              <p className="text-[11px] tracking-[0.18em] font-bold text-purple-600">STEP THREE</p>
-              <h3 className="text-[26px] leading-[1.15] font-black text-gray-900 mt-1.5" style={{ fontFamily: "Poppins, sans-serif" }}>
+          <div className="flex-1 flex flex-col px-4 pt-5 pb-8">
+            <div className="rounded-2xl bg-white border border-gray-100 shadow-sm px-5 py-6">
+              <p className="text-[11px] tracking-[0.16em] font-bold uppercase text-[#55217f]">Question 3</p>
+              <h2 className="text-[24px] leading-[1.18] font-bold tracking-[-0.02em] text-[#171129] mt-1.5">
                 And what pulls you in?
-              </h3>
-              <p className="text-[13px] text-gray-400 mt-2">
+              </h2>
+              <p className="text-[13px] text-gray-500 mt-1.5">
                 Pick the topics that pull you in — choose as many as you like.
               </p>
+              <div className="flex flex-wrap gap-2 mt-5">
+                {topicOptions.map((topic) => {
+                  const on = selectedTopics.includes(topic.id);
+                  return (
+                    <button
+                      key={topic.id}
+                      onClick={() => toggleTopic(topic.id)}
+                      className="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[13px] font-medium border transition-all active:scale-95"
+                      style={{
+                        borderColor: on ? "#7c3aed" : "#e5e7eb",
+                        background: on ? "#f6f3fd" : "#ffffff",
+                        color: on ? "#55217f" : "#4b5563",
+                      }}
+                    >
+                      {on && <Check size={13} strokeWidth={3} className="text-[#6d28d9]" />}
+                      {topic.name}
+                    </button>
+                  );
+                })}
+              </div>
+              {selectedTopics.length > 0 && !hasSelectedGenre && (
+                <p className="mt-3 text-[12px] font-medium text-[#55217f]">
+                  Add one more topic to help shape your Entertainment DNA™ Profile. Sports can stay selected.
+                </p>
+              )}
+              {saveError && (
+                <p className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[12px] font-medium text-red-700">
+                  {saveError}
+                </p>
+              )}
             </div>
-            <div className="flex flex-wrap gap-2.5 mt-4">
-              {topicOptions.map((topic) => {
-                const on = selectedTopics.includes(topic.id);
-                return (
-                  <button
-                    key={topic.id}
-                    onClick={() => toggleTopic(topic.id)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium transition-all active:scale-95"
-                    style={{
-                      border: on ? "1px solid #ddd6fe" : "1px solid transparent",
-                      background: on ? "#f5f3ff" : "#f8fafc",
-                      color: on ? "#6d28d9" : "#4b5563",
-                    }}
-                  >
-                    {on && <Check size={12} strokeWidth={3} />}
-                    {topic.name}
-                  </button>
-                );
-              })}
-            </div>
-            {selectedTopics.length > 0 && !hasSelectedGenre && (
-              <p className="mt-3 text-[12px] font-medium text-purple-600">
-                Add one more topic to help shape your Entertainment DNA™ Profile. Sports can stay selected.
-              </p>
-            )}
-            {saveError && (
-              <p className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[12px] font-medium text-red-700">
-                {saveError}
-              </p>
-            )}
 
-            <div className="flex-1" />
+            <div className="flex-1 min-h-5" />
             <button
               onClick={submitInterestsStep}
               disabled={mediaTypes.length === 0 || !hasSelectedGenre || saving}
-              className="w-full py-3.5 rounded-full font-bold text-[15px] text-white mt-10 transition-all active:scale-95 disabled:opacity-40"
-              style={{ background: "linear-gradient(90deg, #7c3aed, #a855f7)" }}
+              className="w-full py-3.5 rounded-full font-semibold text-[15px] text-white mt-5 shadow-md shadow-purple-900/15 transition-all active:scale-[0.98] disabled:opacity-40 flex items-center justify-center gap-2"
+              style={{ background: "linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)" }}
             >
               {saving ? "Saving..." : "Continue"}
+              {!saving && <ArrowRight size={17} />}
             </button>
           </div>
         </div>
@@ -1721,106 +1772,118 @@ export default function OnboardingPage() {
   if (step === "loved")
     return (
       <div className="min-h-screen w-full flex items-stretch justify-center bg-[#fbf8f5]">
-        <div className="w-full max-w-[430px] flex flex-col relative bg-white">
-          <OnboardingHero currentStep={3} onBack={() => goToStep("interests")} />
+        <div className="w-full max-w-[430px] flex flex-col relative bg-[#fbf8f5]">
+          <OnboardingHero
+            currentStep={4}
+            onBack={() => {
+              setInterestsSlide("topics");
+              goToStep("interests");
+            }}
+          />
 
-          <div className="flex-1 flex flex-col px-5 pt-3 pb-8 bg-white">
-            <button
-              type="button"
-              onClick={submitLoved}
-              disabled={loved.length < 3 || saving}
-              className={`mx-auto mt-1 flex w-fit items-center gap-2 rounded-full border px-4 py-2 text-[13px] font-semibold transition-all active:scale-95 disabled:cursor-not-allowed ${
-                loved.length >= 3
-                  ? "border-purple-200 bg-purple-50 text-purple-700"
-                  : "border-gray-200 bg-gray-50 text-gray-600"
-              }`}
-            >
-              {loved.length >= 3 ? (
-                <>
-                  <span>{saving ? "Saving..." : `Continue with ${loved.length} picks`}</span>
-                  {!saving && <ArrowRight size={15} strokeWidth={2.5} />}
-                </>
-              ) : (
-                <span>{loved.length} of 3 picks — keep choosing</span>
-              )}
-            </button>
+          <div className="flex-1 flex flex-col px-4 pt-4 pb-8">
+            <div className="rounded-2xl bg-white border border-gray-100 shadow-sm px-5 py-5">
+              <p className="text-[11px] tracking-[0.16em] font-bold uppercase text-[#55217f]">Question 4</p>
+              <h2 className="text-[22px] leading-[1.18] font-bold tracking-[-0.02em] text-[#171129] mt-1">
+                Tap at least 3 you love.
+              </h2>
+              <button
+                type="button"
+                onClick={submitLoved}
+                disabled={loved.length < 3 || saving}
+                className={`mt-3 flex w-full items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-[13px] font-semibold transition-all active:scale-[0.98] disabled:cursor-not-allowed ${
+                  loved.length >= 3
+                    ? "border-[#6d28d9] bg-[#6d28d9] text-white shadow-sm"
+                    : "border-gray-200 bg-[#fbf8f5] text-gray-600"
+                }`}
+              >
+                {loved.length >= 3 ? (
+                  <>
+                    <span>{saving ? "Saving..." : `Continue with ${loved.length} picks`}</span>
+                    {!saving && <ArrowRight size={15} strokeWidth={2.5} />}
+                  </>
+                ) : (
+                  <span>{loved.length} of 3 picks — keep choosing</span>
+                )}
+              </button>
 
-            <div className="mt-2 space-y-4">
-            {titleRows.map((row) => {
-              const visible = row.items;
-              return (
-                <div key={row.label}>
-                  <p className="text-[12px] font-bold tracking-wide text-gray-500 uppercase mb-2">
-                    {row.label}
-                  </p>
-                  <div className="relative -mx-5">
-                    <div
-                      className="flex gap-2.5 overflow-x-auto pb-1 px-5"
-                      style={{ scrollbarWidth: "none" }}
-                    >
-                    {visible.map((item) => {
-                      const added = loved.includes(item.title);
-                      return (
-                        <button
-                          key={item.title}
-                          onMouseDown={(e) => e.preventDefault()}
-                          onClick={() => addLoved(item.title)}
-                          className="relative rounded-xl overflow-hidden border transition-all active:scale-95 flex-shrink-0"
-                          style={{
-                            width: 104,
-                            aspectRatio: "2/3",
-                            borderColor: added ? "#a855f7" : "#e5e7eb",
-                            boxShadow: added ? "0 0 16px rgba(168,85,247,0.45)" : "none",
-                            opacity: added ? 0.85 : 1,
-                          }}
-                        >
-                          <img src={item.poster} alt={item.title} className="w-full h-full object-cover" loading="lazy" />
-                          {(row.label === "Gaming" || row.label === "YouTube") && (
-                            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/55 to-transparent px-2 pt-7 pb-2 text-left">
-                              <span className="block text-[10px] leading-tight font-semibold text-white line-clamp-2">
-                                {item.title}
-                              </span>
-                            </div>
-                          )}
-                          {added && (
-                            <div className="absolute inset-0 pointer-events-none transition-opacity" style={{ background: "rgba(20,10,40,0.45)" }}>
-                              <span
-                                className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full flex items-center justify-center text-white shadow-lg"
-                                style={{ background: "#a855f7" }}
-                              >
-                                <Check size={14} strokeWidth={3} />
-                              </span>
-                            </div>
-                          )}
-                        </button>
-                      );
-                    })}
-                    </div>
-                    {/* Swipe hint: right-edge fade + chevron */}
-                    <div
-                      className="pointer-events-none absolute inset-y-0 right-0 w-12 flex items-center justify-end pr-1"
-                       style={{ background: "linear-gradient(to left, rgba(255,255,255,0.98), rgba(255,255,255,0))" }}
-                    >
-                      <ChevronRight size={18} className="text-purple-500" />
+              <div className="mt-4 space-y-4">
+              {titleRows.map((row) => {
+                const visible = row.items;
+                return (
+                  <div key={row.label}>
+                    <p className="text-[11px] font-bold tracking-[0.14em] text-[#685873] uppercase mb-2">
+                      {row.label}
+                    </p>
+                    <div className="relative -mx-5">
+                      <div
+                        className="flex gap-2.5 overflow-x-auto pb-1 px-5"
+                        style={{ scrollbarWidth: "none" }}
+                      >
+                      {visible.map((item) => {
+                        const added = loved.includes(item.title);
+                        return (
+                          <button
+                            key={item.title}
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => addLoved(item.title)}
+                            className="relative rounded-xl overflow-hidden border transition-all active:scale-95 flex-shrink-0"
+                            style={{
+                              width: 104,
+                              aspectRatio: "2/3",
+                              borderColor: added ? "#6d28d9" : "#e5e7eb",
+                              boxShadow: added ? "0 0 14px rgba(109,40,217,0.35)" : "none",
+                              opacity: added ? 0.9 : 1,
+                            }}
+                          >
+                            <img src={item.poster} alt={item.title} className="w-full h-full object-cover" loading="lazy" />
+                            {(row.label === "Gaming" || row.label === "YouTube") && (
+                              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/55 to-transparent px-2 pt-7 pb-2 text-left">
+                                <span className="block text-[10px] leading-tight font-semibold text-white line-clamp-2">
+                                  {item.title}
+                                </span>
+                              </div>
+                            )}
+                            {added && (
+                              <div className="absolute inset-0 pointer-events-none transition-opacity" style={{ background: "rgba(20,10,40,0.42)" }}>
+                                <span
+                                  className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full flex items-center justify-center text-white shadow-lg"
+                                  style={{ background: "#6d28d9" }}
+                                >
+                                  <Check size={14} strokeWidth={3} />
+                                </span>
+                              </div>
+                            )}
+                          </button>
+                        );
+                      })}
+                      </div>
+                      {/* Swipe hint: right-edge fade + chevron */}
+                      <div
+                        className="pointer-events-none absolute inset-y-0 right-0 w-10 flex items-center justify-end pr-1"
+                        style={{ background: "linear-gradient(to left, rgba(255,255,255,0.98), rgba(255,255,255,0))" }}
+                      >
+                        <ChevronRight size={18} className="text-[#6d28d9]" />
+                      </div>
                     </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+              </div>
+            </div>
 
-          <button
-            onClick={() => {
-              setLoved([]);
-              goToStep("love");
-            }}
-            className="mx-auto text-sm text-gray-500 font-medium mt-4"
-          >
-            None of these — I'll do it later
-          </button>
-          <p className="text-center text-[12px] text-gray-400 mt-2">
-            Pick at least 3. You can always add more later.
-          </p>
+            <button
+              onClick={() => {
+                setLoved([]);
+                goToStep("love");
+              }}
+              className="mx-auto text-sm text-gray-500 font-medium mt-4 hover:text-gray-700"
+            >
+              None of these — I'll do it later
+            </button>
+            <p className="text-center text-[12px] text-gray-400 mt-1.5">
+              Pick at least 3. You can always add more later.
+            </p>
           </div>
 
         {showTenPrompt && (
@@ -1953,74 +2016,79 @@ export default function OnboardingPage() {
   if (step === "love")
     return (
       <div className="min-h-screen w-full flex items-stretch justify-center bg-[#fbf8f5]">
-        <div className="w-full max-w-[430px] flex flex-col relative bg-white">
-          {dnaHeader(4, "Step 4 of 5", () => {
-            if (resumeDNA && hasExistingProfile) leaveForNow();
-            else goToStep("loved");
-          })}
-          <div className="flex-1 px-6 pt-6 pb-4 bg-white">
-            <p className="text-[11px] tracking-[0.18em] font-bold text-purple-600 mb-1.5">TELL US ANYTHING</p>
-            <h2 className="text-[26px] leading-[1.15] font-black text-gray-900 mb-1" style={{ fontFamily: "Poppins, sans-serif" }}>
-              What do you love?
-            </h2>
-            <div className="mt-4 flex items-center gap-3 rounded-2xl bg-purple-50 px-4 py-3.5">
-              <Dna size={18} className="shrink-0 text-purple-600" />
-              <p className="text-[14px] text-gray-800">This makes your DNA even more accurate and personalized.</p>
-            </div>
-            <div className="relative mt-4">
-              <textarea
-                value={loveNote}
-                onChange={(event) => setLoveNote(event.target.value)}
-                placeholder="Share anything you love..."
-                className="w-full p-4 bg-white border border-gray-200 rounded-2xl focus:border-purple-400 focus:outline-none min-h-[160px] resize-none text-gray-900 placeholder:text-gray-400 text-[15px]"
-                data-testid="dna-love-input"
-              />
-              <Feather size={16} className="absolute bottom-4 right-4 text-gray-400 pointer-events-none" />
-            </div>
-            <p className="ml-2 mt-2 text-[12px] leading-relaxed text-gray-400">
-              <span className="font-semibold text-gray-500">Need ideas?</span> Your comfort show. A movie you&apos;ll defend forever. A book you couldn&apos;t put down. An album on repeat. Your team. Your current obsession.
-            </p>
-            {mediaTitleSuggestions.length > 0 && (
-              <div className="mt-4">
-                <p className="ml-2 text-[12px] font-semibold text-gray-500 mb-2">Suggestions based on your picks</p>
-                <div className="flex flex-wrap gap-2">
-                  {mediaTitleSuggestions.map((suggestion) => (
-                    <button
-                      key={`${suggestion.format}-${suggestion.title}`}
-                      type="button"
-                      onClick={() => {
-                        setLoveNote((current) => {
-                          if (current.toLowerCase().includes(suggestion.title.toLowerCase())) return current;
-                          const trimmed = current.trimEnd();
-                          return trimmed
-                            ? `${trimmed}${/[.!?]$/.test(trimmed) ? " " : ", "}${suggestion.title}`
-                            : suggestion.title;
-                        });
-                      }}
-                      className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1.5 text-[12px] font-medium text-gray-600 transition-colors hover:bg-gray-100 active:scale-95"
-                      data-testid="dna-title-suggestion"
-                    >
-                      + {suggestion.title}
-                    </button>
-                  ))}
-                </div>
+        <div className="w-full max-w-[430px] flex flex-col relative bg-[#fbf8f5]">
+          <OnboardingHero
+            currentStep={5}
+            onBack={() => {
+              if (resumeDNA && hasExistingProfile) leaveForNow();
+              else goToStep("loved");
+            }}
+          />
+          <div className="flex-1 flex flex-col px-4 pt-5 pb-8">
+            <div className="rounded-2xl bg-white border border-gray-100 shadow-sm px-5 py-6">
+              <p className="text-[11px] tracking-[0.16em] font-bold uppercase text-[#55217f]">Question 5</p>
+              <h2 className="text-[24px] leading-[1.18] font-bold tracking-[-0.02em] text-[#171129] mt-1.5">
+                What do you love?
+              </h2>
+              <div className="mt-4 flex items-center gap-3 rounded-xl bg-[#f6f3fd] border border-purple-100 px-3.5 py-3">
+                <Dna size={17} className="shrink-0 text-[#6d28d9]" />
+                <p className="text-[13px] text-[#3a3347]">This makes your DNA even more accurate and personalized.</p>
               </div>
-            )}
-            {saveError && (
-              <p className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[12px] font-medium text-red-700">
-                {saveError}
+              <div className="relative mt-4">
+                <textarea
+                  value={loveNote}
+                  onChange={(event) => setLoveNote(event.target.value)}
+                  placeholder="Share anything you love..."
+                  className="w-full p-4 bg-[#fbf8f5]/60 border border-gray-200 rounded-2xl focus:border-[#7c3aed] focus:bg-white focus:outline-none min-h-[150px] resize-none text-gray-900 placeholder:text-gray-400 text-[15px] transition-colors"
+                  data-testid="dna-love-input"
+                />
+                <Feather size={16} className="absolute bottom-4 right-4 text-gray-400 pointer-events-none" />
+              </div>
+              <p className="mt-2.5 text-[12px] leading-relaxed text-gray-400">
+                <span className="font-semibold text-gray-500">Need ideas?</span> Your comfort show. A movie you&apos;ll defend forever. A book you couldn&apos;t put down. An album on repeat. Your team. Your current obsession.
               </p>
-            )}
-          </div>
-          <div className="px-6 pb-10 bg-white">
+              {mediaTitleSuggestions.length > 0 && (
+                <div className="mt-4">
+                  <p className="text-[12px] font-semibold text-gray-500 mb-2">Suggestions based on your picks</p>
+                  <div className="flex flex-wrap gap-2">
+                    {mediaTitleSuggestions.map((suggestion) => (
+                      <button
+                        key={`${suggestion.format}-${suggestion.title}`}
+                        type="button"
+                        onClick={() => {
+                          setLoveNote((current) => {
+                            if (current.toLowerCase().includes(suggestion.title.toLowerCase())) return current;
+                            const trimmed = current.trimEnd();
+                            return trimmed
+                              ? `${trimmed}${/[.!?]$/.test(trimmed) ? " " : ", "}${suggestion.title}`
+                              : suggestion.title;
+                          });
+                        }}
+                        className="rounded-full border border-gray-200 bg-[#fbf8f5] px-3 py-1.5 text-[12px] font-medium text-gray-600 transition-colors hover:border-purple-200 hover:bg-[#f6f3fd] hover:text-[#55217f] active:scale-95"
+                        data-testid="dna-title-suggestion"
+                      >
+                        + {suggestion.title}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {saveError && (
+                <p className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[12px] font-medium text-red-700">
+                  {saveError}
+                </p>
+              )}
+            </div>
+
+            <div className="flex-1 min-h-5" />
             <button
               onClick={submitLoveStep}
               disabled={saving}
-              className="w-full text-white font-semibold rounded-full py-3.5 text-base shadow-lg shadow-purple-500/25 flex items-center justify-center gap-2"
-              style={{ background: "linear-gradient(90deg, #7c3aed, #a855f7)" }}
+              className="w-full text-white font-semibold rounded-full py-3.5 text-[15px] mt-5 shadow-md shadow-purple-900/15 transition-all active:scale-[0.98] flex items-center justify-center gap-2"
+              style={{ background: "linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)" }}
             >
               {saving ? "Saving..." : "Continue"}
-              <ArrowRight size={18} />
+              <ArrowRight size={17} />
             </button>
           </div>
         </div>
@@ -2030,52 +2098,54 @@ export default function OnboardingPage() {
   if (step === "drivers")
     return (
       <div className="min-h-screen w-full flex items-stretch justify-center bg-[#fbf8f5]">
-        <div className="w-full max-w-[430px] flex flex-col relative bg-white">
-          {dnaHeader(5, "Step 5 of 5 — Almost ready", () => goToStep("love"))}
-          <div className="flex-1 px-5 pt-6 pb-4 bg-white">
-            <p className="text-[11px] tracking-[0.18em] font-bold text-purple-600 mb-1.5">LAST QUESTION — ALMOST DONE</p>
-            <h2 className="text-[22px] leading-[1.15] font-black text-gray-900 mb-1" style={{ fontFamily: "Poppins, sans-serif" }}>
-              When you press play, what are you hoping for?
-            </h2>
-            <p className="text-[13px] text-gray-400 mt-1 mb-4">Select as many as you want.</p>
-            {generationError && (
-              <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                {generationError}
+        <div className="w-full max-w-[430px] flex flex-col relative bg-[#fbf8f5]">
+          <OnboardingHero currentStep={6} onBack={() => goToStep("love")} />
+          <div className="flex-1 flex flex-col px-4 pt-5 pb-8">
+            <div className="rounded-2xl bg-white border border-gray-100 shadow-sm px-5 py-6">
+              <p className="text-[11px] tracking-[0.16em] font-bold uppercase text-[#55217f]">Final Question</p>
+              <h2 className="text-[22px] leading-[1.18] font-bold tracking-[-0.02em] text-[#171129] mt-1.5">
+                When you press play, what are you hoping for?
+              </h2>
+              <p className="text-[13px] text-gray-500 mt-1.5 mb-5">Select as many as you want.</p>
+              {generationError && (
+                <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                  {generationError}
+                </div>
+              )}
+              <div className="grid grid-cols-2 gap-2.5">
+                {(driversQuestion?.options || []).map((option, index) => {
+                  const on = drivers.includes(option);
+                  const Icon = driverIcon(option);
+                  const isLastOdd = index === (driversQuestion?.options?.length || 0) - 1 && (driversQuestion?.options?.length || 0) % 2 === 1;
+                  return (
+                    <button
+                      key={option}
+                      onClick={() => toggleDriver(option)}
+                      className={`relative flex items-center gap-2.5 px-3.5 py-3.5 rounded-2xl border text-left transition-all active:scale-95 ${isLastOdd ? "col-span-2" : ""}`}
+                      style={{
+                        borderColor: on ? "#7c3aed" : "#e5e7eb",
+                        background: on ? "#f6f3fd" : "white",
+                      }}
+                    >
+                      {Icon && <Icon size={18} className="text-[#6d28d9] shrink-0" />}
+                      <span className="text-[13px] font-medium text-[#171129] leading-snug pr-4">{option}</span>
+                      {on && (
+                        <span className="absolute right-2.5 top-2.5 w-5 h-5 rounded-full flex items-center justify-center" style={{ background: "#6d28d9" }}>
+                          <Check size={12} className="text-white" strokeWidth={3} />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
-            )}
-            <div className="grid grid-cols-2 gap-2.5">
-              {(driversQuestion?.options || []).map((option, index) => {
-                const on = drivers.includes(option);
-                const Icon = driverIcon(option);
-                const isLastOdd = index === (driversQuestion?.options?.length || 0) - 1 && (driversQuestion?.options?.length || 0) % 2 === 1;
-                return (
-                  <button
-                    key={option}
-                    onClick={() => toggleDriver(option)}
-                    className={`relative flex items-center gap-3 px-3.5 py-3.5 rounded-2xl border text-left transition-all active:scale-95 ${isLastOdd ? "col-span-2" : ""}`}
-                    style={{
-                      borderColor: on ? "#7c3aed" : "rgb(229,231,235)",
-                      background: on ? "#f6f3fd" : "white",
-                    }}
-                  >
-                    {Icon && <Icon size={20} className="text-purple-600 shrink-0" />}
-                    <span className="text-[13px] font-medium text-gray-900 leading-snug">{option}</span>
-                    {on && (
-                      <span className="absolute right-3 top-3 w-5 h-5 rounded-full flex items-center justify-center" style={{ background: "#6d28d9" }}>
-                        <Check size={12} className="text-white" strokeWidth={3} />
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
             </div>
-          </div>
-          <div className="px-5 pb-10 bg-white">
+
+            <div className="flex-1 min-h-5" />
             <button
               onClick={generateDNA}
               disabled={drivers.length === 0 || isGenerating}
-              className="w-full text-white font-semibold rounded-full py-4 text-base shadow-lg shadow-purple-500/25 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-              style={{ background: "linear-gradient(90deg, #7c3aed, #a855f7)" }}
+              className="w-full text-white font-semibold rounded-full py-3.5 text-[15px] mt-5 shadow-md shadow-purple-900/15 transition-all active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              style={{ background: "linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)" }}
             >
               Discover Your DNA
             </button>
