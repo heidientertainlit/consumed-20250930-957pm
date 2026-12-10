@@ -799,13 +799,32 @@ export default function FeedComposerBar({
   } : {};
 
   const handleComposeSubmit = async ({ title, body, tag }: { title: string; body: string; tag: string }): Promise<boolean> => {
-    if (!session?.access_token || postingRef.current) return false;
+    if (postingRef.current) return false;
     const text = [title, body].map((s) => s.trim()).filter(Boolean).join("\n\n");
     if (requireMedia && (!selectedMedia || (!text && !(ratingValue > 0 && !postAddFollowUp)))) return false;
     postingRef.current = true;
     setIsPosting(true);
     setPostError(null);
     const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "https://mahpgcogwpawvviapqza.supabase.co";
+    const postWithFreshToken = async (payload: Record<string, unknown>) => {
+      const { data: { session: liveSession } } = await supabase.auth.getSession();
+      let token = liveSession?.access_token || session?.access_token;
+      if (!token) throw new Error("Please sign in again to post");
+      const doPost = (authToken: string) =>
+        fetch(`${supabaseUrl}/functions/v1/inline-post`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${authToken}`, "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+      let res = await doPost(token);
+      if (res.status === 401) {
+        const { data: { session: refreshed } } = await supabase.auth.refreshSession();
+        if (refreshed?.access_token) {
+          res = await doPost(refreshed.access_token);
+        }
+      }
+      return res;
+    };
     try {
       if (tag === "rate" || (ratingValue > 0 && !postAddFollowUp)) {
         if (!selectedMedia) {
@@ -813,11 +832,12 @@ export default function FeedComposerBar({
           setIsPosting(false);
           return false;
         }
-        const content = text || (ratingValue > 0 ? `Rated ${selectedMedia.title}` : `Reviewed ${selectedMedia.title}`);
-        const res = await fetch(`${supabaseUrl}/functions/v1/inline-post`, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ content, type: "rate-review", rating: ratingValue > 0 ? ratingValue : undefined, visibility: "public", ...buildMediaFields() }),
+        const res = await postWithFreshToken({
+          content: text || null,
+          type: "rate-review",
+          rating: ratingValue > 0 ? ratingValue : undefined,
+          visibility: "public",
+          ...buildMediaFields(),
         });
         if (!res.ok) throw new Error("Failed to post review");
         toast({ title: "Review posted!" });
@@ -830,16 +850,12 @@ export default function FeedComposerBar({
           return false;
         }
         if (!text) { setIsPosting(false); return false; }
-        const res = await fetch(`${supabaseUrl}/functions/v1/inline-post`, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
-          body: JSON.stringify({
-            content: text,
-            type: tag || "thought",
-            visibility: "public",
-            ...(postAddFollowUp ? { contains_spoilers: containsSpoilers } : {}),
-            ...buildMediaFields(),
-          }),
+        const res = await postWithFreshToken({
+          content: text,
+          type: tag || "thought",
+          visibility: "public",
+          ...(postAddFollowUp ? { contains_spoilers: containsSpoilers } : {}),
+          ...buildMediaFields(),
         });
         if (!res.ok) throw new Error("Failed to post");
         if (!postAddFollowUp) toast({ title: "Posted!" });
