@@ -8,9 +8,17 @@ import { renderDnaShareCard } from "@/lib/render-dna-share-card";
 import { useLocation } from "wouter";
 import consumedPurpleLogo from "@/assets/consumed_logo_purple_trimmed.png";
 
+interface InitialDnaShareProfile {
+  label?: string;
+  tagline?: string;
+  flavor_notes?: string[];
+  profile_text?: string;
+}
+
 interface DnaShareExperienceProps {
   userId: string;
   onClose: () => void;
+  initialProfile?: InitialDnaShareProfile | null;
 }
 
 interface ProfileBits {
@@ -22,19 +30,33 @@ interface ProfileBits {
 
 /**
  * The exact post-survey "share your DNA" experience, reusable anywhere.
- * Full-screen overlay with the Instagram-story style white card,
- * Save to Share + Share buttons, and the in-app share sheet fallback.
+ * Full-screen overlay with the Instagram-story style card,
+ * Save to Photos + Share buttons, and the in-app share sheet fallback.
  */
-export function DnaShareExperience({ userId, onClose }: DnaShareExperienceProps) {
+export function DnaShareExperience({ userId, onClose, initialProfile }: DnaShareExperienceProps) {
   const [, setLocation] = useLocation();
   const cardRef = useRef<HTMLDivElement>(null);
-  const [profile, setProfile] = useState<ProfileBits | null>(null);
-  const [loading, setLoading] = useState(true);
+  const initialBits: ProfileBits | null = initialProfile?.label
+    ? {
+        title: initialProfile.label,
+        description: initialProfile.tagline || "",
+        superpowers: initialProfile.flavor_notes || [],
+        meaning: initialProfile.profile_text || "",
+      }
+    : null;
+  const [profile, setProfile] = useState<ProfileBits | null>(initialBits);
+  const [loading, setLoading] = useState(!initialBits);
   const [loadError, setLoadError] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
 
   useEffect(() => {
+    if (initialBits) {
+      setProfile(initialBits);
+      setLoading(false);
+      setLoadError(false);
+      return;
+    }
     let cancelled = false;
     (async () => {
       try {
@@ -64,7 +86,7 @@ export function DnaShareExperience({ userId, onClose }: DnaShareExperienceProps)
       }
     })();
     return () => { cancelled = true; };
-  }, [userId]);
+  }, [userId, initialProfile?.label, initialProfile?.tagline, initialProfile?.profile_text]);
 
   useEffect(() => {
     const scrollY = window.scrollY;
@@ -169,32 +191,35 @@ export function DnaShareExperience({ userId, onClose }: DnaShareExperienceProps)
             <div className="mx-auto mb-5 flex justify-center">
             <div
               ref={cardRef}
-              className="w-[320px] max-w-full shrink-0 bg-white rounded-3xl overflow-hidden shadow-2xl"
+              className="w-[320px] max-w-full shrink-0 bg-[#fcfaf2] rounded-3xl border-2 border-[#1d1135] shadow-[4px_5px_0_#1d1135] overflow-hidden"
               style={{ minHeight: "568px" }}
             >
               <div className="p-5 flex flex-col h-full">
                 <div className="text-center mb-3">
                   <img src={consumedPurpleLogo} alt="Consumed" className="mx-auto mb-3 h-auto w-28" />
-                  <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-pink-500 rounded-full flex items-center justify-center mx-auto mb-2">
-                    <Dna className="text-white" size={24} />
+                  <div className="w-12 h-12 rounded-full bg-[#eae3fc] border-2 border-[#1d1135] shadow-[2px_2px_0_#1d1135] flex items-center justify-center mx-auto mb-2">
+                    <Dna className="text-[#6f58c9]" size={22} />
                   </div>
                 </div>
 
                 <div className="text-center mb-3">
-                  <p className="mb-1 text-[10px] font-normal uppercase tracking-[.18em] text-purple-700">
+                  <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#6f58c9]">
                     Your Entertainment DNA
                   </p>
-                  <h2 className="bg-gradient-to-r from-purple-950 to-purple-700 bg-clip-text pb-1 font-serif text-[24px] font-medium leading-[1.2] tracking-[-.035em] text-transparent">
+                  <h2
+                    className="pb-1 text-[23px] font-extrabold leading-[1.15] tracking-[-0.025em] text-[#19112b]"
+                    style={{ fontFamily: "Poppins, sans-serif" }}
+                  >
                     {profile.title}
                   </h2>
                 </div>
 
                 {profile.superpowers.length > 0 && (
-                  <div className="mb-3 flex flex-wrap justify-center gap-1.5">
+                  <div className="mb-3.5 flex flex-wrap justify-center gap-1.5">
                     {profile.superpowers.slice(0, 3).map((power, index) => (
                       <span
                         key={index}
-                        className="rounded-full border border-purple-100 bg-purple-50 px-2.5 py-1 text-[11px] font-medium leading-tight text-purple-800"
+                        className="rounded-full border-[1.5px] border-[#1d1135] bg-[#eae3fc] px-2.5 py-1 text-[11px] font-semibold leading-tight text-[#19112b]"
                       >
                         {power}
                       </span>
@@ -203,38 +228,38 @@ export function DnaShareExperience({ userId, onClose }: DnaShareExperienceProps)
                 )}
 
                 {profile.meaning && (
-                  <div className="bg-gradient-to-r from-blue-50 to-purple-50 rounded-xl p-3 flex-1">
-                    <h3 className="text-sm font-semibold text-gray-900 mb-1">Your Entertainment DNA Profile:</h3>
-                    <p className="text-gray-700 text-xs leading-relaxed">{profile.meaning}</p>
+                  <div className="bg-white rounded-2xl border-[1.5px] border-[#1d1135] shadow-[2px_3px_0_#1d1135] p-3.5 flex-1">
+                    <h3 className="text-[13px] font-bold text-[#19112b] mb-1.5">Your Entertainment DNA Profile</h3>
+                    <p className="text-[#374151] text-xs leading-relaxed">{profile.meaning}</p>
                   </div>
                 )}
 
-                <div className="text-center mt-3 pt-2 border-t border-gray-100">
-                  <p className="text-purple-600 text-xs font-medium">@consumedapp</p>
+                <div className="text-center mt-3.5 pt-2.5 border-t border-[#e8e2d5]">
+                  <p className="text-[#6f58c9] text-xs font-bold">@consumedapp</p>
                 </div>
               </div>
             </div>
             </div>
 
             {/* Action Buttons */}
-            <div className="flex flex-col gap-2.5 px-1">
+            <div className="flex flex-col gap-3 px-1">
               <Button
                 onClick={handleDownload}
                 disabled={isDownloading}
-                className="w-full rounded-full border border-white/20 bg-white/5 px-6 py-3 text-[15px] font-medium text-white/90 hover:bg-white/10 flex items-center justify-center gap-2"
+                className="w-full h-auto rounded-full border-2 border-[#1d1135] bg-[#fcfaf2] px-6 py-3 text-[15px] font-bold text-[#1d1135] shadow-[2px_4px_0_#1d1135] hover:bg-[#f3effa] active:translate-x-[2px] active:translate-y-[3px] active:shadow-none flex items-center justify-center gap-2 transition-all"
                 data-testid="download-dna-button"
               >
-                <Download size={18} />
+                <Download size={18} strokeWidth={2.3} />
                 {isDownloading ? "Saving..." : "Save to Photos"}
               </Button>
 
               <Button
                 onClick={handleShare}
                 disabled={isSharing}
-                className="w-full rounded-full border border-white/20 bg-white/5 px-6 py-3 text-[15px] font-medium text-white/90 hover:bg-white/10 flex items-center justify-center gap-2"
+                className="w-full h-auto rounded-full border-2 border-[#1d1135] bg-[#f3effa] px-6 py-3 text-[15px] font-bold text-[#1d1135] shadow-[2px_4px_0_#1d1135] hover:bg-[#eae3fc] active:translate-x-[2px] active:translate-y-[3px] active:shadow-none flex items-center justify-center gap-2 transition-all"
                 data-testid="share-dna-button"
               >
-                <Share2 size={18} />
+                <Share2 size={18} strokeWidth={2.3} />
                 {isSharing ? "Preparing..." : "Share with a Friend"}
               </Button>
             </div>

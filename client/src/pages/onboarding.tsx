@@ -22,6 +22,7 @@ import {
   loadProfileIdentity,
 } from "@/lib/profile-identity-resolver";
 import { loadProfilePhoto, renderProfilePhoto, validateProfilePhoto } from "@/lib/profile-photo";
+import consumedPurpleLogo from "@/assets/consumed_logo_purple_trimmed.png";
 
 const DEBATE_POOL_ID = "9d861d7f-2afc-40a8-b132-a78626739347";
 
@@ -1327,40 +1328,40 @@ export default function OnboardingPage() {
       ? fullName.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()
       : "?";
     return (
-      <div
-        className="min-h-[100dvh] w-full flex items-center justify-center px-5 py-4"
-        style={{ background: "linear-gradient(to right, #0a0a0f, #12121f, #2d1f4e)" }}
-      >
+      <div className="min-h-[100dvh] w-full flex items-center justify-center px-5 py-8 bg-[#fcfaf2]">
         <div className="w-full max-w-[430px]">
-          <div className="text-center text-white">
-            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-purple-200">Make it yours</p>
-            <h1 className="mt-1 text-[24px] leading-tight font-bold" style={{ fontFamily: "Poppins, sans-serif" }}>
-              Put your name to your DNA.
+          <div className="text-center">
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#6f58c9]">Make it yours</p>
+            <h1
+              className="mt-1 text-[26px] leading-[1.15] font-extrabold tracking-[-0.025em] text-[#19112b]"
+              style={{ fontFamily: "Poppins, sans-serif" }}
+            >
+              Put your name to <span className="text-[#6f58c9]">your DNA.</span>
             </h1>
           </div>
 
-          <div className="mt-3 rounded-3xl border border-white/10 bg-white p-4 text-gray-900 shadow-2xl">
-            <div className="flex items-center gap-3 rounded-2xl border border-purple-100 bg-gradient-to-br from-purple-50 to-white p-3 shadow-sm">
-              <div className="h-14 w-14 shrink-0 overflow-hidden rounded-full bg-gradient-to-br from-violet-600 to-fuchsia-500 text-white shadow-md">
+          <div className="mt-4 rounded-3xl border-2 border-[#1d1135] bg-white p-5 text-[#19112b] shadow-[3px_4px_0_#1d1135]">
+            <div className="flex items-center gap-3 rounded-2xl border-[1.5px] border-[#1d1135] bg-[#fcfaf2] p-3">
+              <div className="h-14 w-14 shrink-0 overflow-hidden rounded-full bg-[#eae3fc] border-2 border-[#1d1135] text-[#19112b]">
                 {identityAvatarUrl ? (
                   <img src={identityAvatarUrl} alt="" className="h-full w-full object-cover" />
                 ) : (
-                  <span className="flex h-full w-full items-center justify-center text-lg font-black">{cardInitials}</span>
+                  <span className="flex h-full w-full items-center justify-center text-lg font-extrabold">{cardInitials}</span>
                 )}
               </div>
               <div className="min-w-0">
-                <p className="truncate text-lg font-black text-gray-900">{cardName}</p>
-                <p className="mt-0.5 truncate text-sm font-semibold text-purple-600">
+                <p className="truncate text-lg font-extrabold text-[#19112b]">{cardName}</p>
+                <p className="mt-0.5 truncate text-sm font-semibold text-[#6f58c9]">
                   {generatedProfile?.label || "Your Entertainment DNA™ Profile"}
                 </p>
-                <p className="mt-1 truncate text-xs text-gray-400">
+                <p className="mt-0.5 truncate text-xs text-[#6d647c]">
                   @{normalizeUsername(identityUsername) || "yourusername"}
                 </p>
               </div>
             </div>
 
             <div className="mt-4 grid grid-cols-2 gap-3">
-              <label className="block text-sm font-semibold text-gray-700">
+              <label className="block text-sm font-semibold text-[#19112b]">
               First name
               <input
                 value={identityFirstName}
@@ -1371,11 +1372,11 @@ export default function OnboardingPage() {
                 autoComplete="given-name"
                 maxLength={50}
                 placeholder="First name"
-                className="mt-1.5 w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-base text-gray-900 outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
+                className="mt-1.5 w-full rounded-xl border-[1.5px] border-[#e5e0d5] bg-[#fcfaf2]/60 px-3 py-2.5 text-base text-[#19112b] outline-none focus:border-[#1d1135] focus:bg-white transition-colors"
                 data-testid="onboarding-first-name"
               />
               </label>
-              <label className="block text-sm font-semibold text-gray-700">
+              <label className="block text-sm font-semibold text-[#19112b]">
               Last name
                 <input
                   value={identityLastName}
@@ -1386,16 +1387,16 @@ export default function OnboardingPage() {
                   autoComplete="family-name"
                   maxLength={50}
                   placeholder="Last name"
-                  className="mt-1.5 w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-base text-gray-900 outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
+                  className="mt-1.5 w-full rounded-xl border-[1.5px] border-[#e5e0d5] bg-[#fcfaf2]/60 px-3 py-2.5 text-base text-[#19112b] outline-none focus:border-[#1d1135] focus:bg-white transition-colors"
                   data-testid="onboarding-last-name"
                 />
               </label>
             </div>
 
-            <label className="mt-3.5 block text-sm font-semibold text-gray-700">
+            <label className="mt-3.5 block text-sm font-semibold text-[#19112b]">
               Choose a username
               <div className="relative mt-1.5">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">@</span>
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6d647c]">@</span>
                 <input
                   value={identityUsername}
                   onChange={(event) => {
@@ -1406,22 +1407,22 @@ export default function OnboardingPage() {
                   autoCapitalize="none"
                   spellCheck={false}
                   maxLength={20}
-                  className="w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-8 pr-3 text-base text-gray-900 outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
+                  className="w-full rounded-xl border-[1.5px] border-[#e5e0d5] bg-[#fcfaf2]/60 py-2.5 pl-8 pr-3 text-base text-[#19112b] outline-none focus:border-[#1d1135] focus:bg-white transition-colors"
                   data-testid="onboarding-username"
                 />
               </div>
             </label>
             <div className="mt-1 min-h-4 text-xs">
-              {identityUsernameStatus === "checking" && <span className="text-gray-500">Checking availability…</span>}
+              {identityUsernameStatus === "checking" && <span className="text-[#6d647c]">Checking availability…</span>}
               {identityUsernameStatus === "available" && <span className="font-semibold text-green-600">@{normalizeUsername(identityUsername)} is available</span>}
               {identityUsernameStatus === "taken" && <span className="font-semibold text-red-600">That username is already taken</span>}
               {identityUsernameStatus === "idle" && (
-                <span className="text-gray-400">3–20 letters, numbers, or underscores</span>
+                <span className="text-[#6d647c]">3–20 letters, numbers, or underscores</span>
               )}
             </div>
 
-            <label className="mt-3.5 block min-w-0 overflow-hidden text-sm font-semibold text-gray-700">
-              Birthday <span className="font-normal text-gray-400">(optional)</span>
+            <label className="mt-3.5 block min-w-0 overflow-hidden text-sm font-semibold text-[#19112b]">
+              Birthday <span className="font-normal text-[#6d647c]">(optional)</span>
               <input
                 type="date"
                 value={identityBirthDate}
@@ -1431,13 +1432,13 @@ export default function OnboardingPage() {
                   setIdentityError(null);
                 }}
                 autoComplete="bday"
-                className="mt-1.5 block w-full min-w-0 max-w-full box-border overflow-hidden rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-base text-gray-900 outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
+                className="mt-1.5 block w-full min-w-0 max-w-full box-border overflow-hidden rounded-xl border-[1.5px] border-[#e5e0d5] bg-[#fcfaf2]/60 px-3 py-2.5 text-base text-[#19112b] outline-none focus:border-[#1d1135] focus:bg-white transition-colors"
                 data-testid="onboarding-birthday"
               />
             </label>
 
             <fieldset className="mt-3.5">
-              <legend className="text-sm font-semibold text-gray-700">Gender <span className="font-normal text-gray-400">(optional)</span></legend>
+              <legend className="text-sm font-semibold text-[#19112b]">Gender <span className="font-normal text-[#6d647c]">(optional)</span></legend>
               <div className="mt-1.5 grid grid-cols-2 gap-3">
                 {(["female", "male"] as const).map((gender) => (
                   <button
@@ -1447,10 +1448,10 @@ export default function OnboardingPage() {
                       setIdentityGender(gender);
                       setIdentityError(null);
                     }}
-                    className={`rounded-xl border px-3 py-2.5 text-sm font-semibold capitalize transition-colors ${
+                    className={`rounded-xl border-[1.5px] px-3 py-2.5 text-sm font-semibold capitalize transition-colors ${
                       identityGender === gender
-                        ? "border-purple-500 bg-purple-50 text-purple-700 ring-2 ring-purple-100"
-                        : "border-gray-200 bg-white text-gray-700"
+                        ? "border-[#1d1135] bg-[#eae3fc] text-[#19112b]"
+                        : "border-[#e5e0d5] bg-[#fcfaf2]/60 text-[#4a4259] hover:border-[#1d1135]/40"
                     }`}
                     aria-pressed={identityGender === gender}
                     data-testid={`onboarding-gender-${gender}`}
@@ -1462,12 +1463,12 @@ export default function OnboardingPage() {
             </fieldset>
 
             <div className="mt-3.5 flex items-center justify-between gap-3">
-              <p className="text-sm font-semibold text-gray-700">Profile photo <span className="font-normal text-gray-400">(optional)</span></p>
+              <p className="text-sm font-semibold text-[#19112b]">Profile photo <span className="font-normal text-[#6d647c]">(optional)</span></p>
               <button
                 type="button"
                 onClick={() => identityPhotoInputRef.current?.click()}
                 disabled={identityPhotoPreparing || identitySaving}
-                className="inline-flex shrink-0 items-center gap-2 rounded-full border border-purple-200 bg-purple-50 px-4 py-2 text-sm font-semibold text-purple-700 disabled:opacity-50"
+                className="inline-flex shrink-0 items-center gap-2 rounded-full border-[1.5px] border-[#1d1135] bg-[#f3effa] px-4 py-2 text-sm font-bold text-[#19112b] hover:bg-[#eae3fc] disabled:opacity-50 transition-colors"
               >
                 {identityPhotoPreparing ? <Loader2 size={16} className="animate-spin" /> : <Camera size={16} />}
                 {identityAvatarUrl ? "Change photo" : "Add photo"}
@@ -1497,16 +1498,15 @@ export default function OnboardingPage() {
                 || (identityNeedsUsername && identityUsernameStatus === "checking")
                 || (identityNeedsUsername && identityUsernameStatus === "taken")
               }
-              className="mt-5 w-full rounded-full py-3 text-[15px] font-bold text-white transition-all active:scale-95 disabled:opacity-40"
-              style={{ background: "linear-gradient(90deg, #7c3aed, #a855f7)" }}
+              className="mt-5 w-full rounded-full border-2 border-[#1d1135] bg-[#f3effa] py-3.5 text-[15px] font-bold text-[#1d1135] shadow-[2px_4px_0_#1d1135] transition-all hover:bg-[#ebe4f7] active:translate-x-[2px] active:translate-y-[3px] active:shadow-none disabled:opacity-40 disabled:shadow-none disabled:pointer-events-none flex items-center justify-center gap-2"
               data-testid="save-onboarding-identity"
             >
-              {identitySaving ? "Making it yours…" : <>See what everyone’s consuming <ArrowRight size={17} className="inline" /></>}
+              {identitySaving ? "Making it yours…" : <>See what everyone’s consuming <ArrowRight size={17} strokeWidth={2.4} /></>}
             </button>
             <button
               type="button"
               onClick={() => identityRequired ? submitIdentity("/activity", false) : completeAndNavigate("/activity")}
-              className="mx-auto mt-2 block text-xs font-medium text-gray-400 hover:text-gray-600"
+              className="mx-auto mt-3 block text-xs font-semibold text-[#6d647c] hover:text-[#19112b] transition-colors"
             >
               Skip for now
             </button>
@@ -2186,8 +2186,9 @@ export default function OnboardingPage() {
         >
           <Forward size={17} strokeWidth={2.2} />
         </button>
-        <div className="w-14 h-14 rounded-full bg-[#eae3fc] border-2 border-[#1d1135] shadow-[2px_2px_0_#1d1135] flex items-center justify-center mx-auto mb-3.5">
-          <Dna className="text-[#6f58c9]" size={26} />
+        <img src={consumedPurpleLogo} alt="Consumed" className="mx-auto mb-3.5 h-auto w-28" />
+        <div className="w-12 h-12 rounded-full bg-[#eae3fc] border-2 border-[#1d1135] shadow-[2px_2px_0_#1d1135] flex items-center justify-center mx-auto mb-3">
+          <Dna className="text-[#6f58c9]" size={22} />
         </div>
         <p className="text-[11px] tracking-[0.16em] font-bold text-[#6f58c9] uppercase">
           Your Entertainment DNA™ Profile
@@ -2226,7 +2227,11 @@ export default function OnboardingPage() {
         </div>
       </div>
       {showDnaShare && user?.id && (
-        <DnaShareExperience userId={user.id} onClose={() => setShowDnaShare(false)} />
+        <DnaShareExperience
+          userId={user.id}
+          initialProfile={generatedProfile}
+          onClose={() => setShowDnaShare(false)}
+        />
       )}
     </div>
   );
