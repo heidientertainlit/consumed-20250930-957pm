@@ -1147,7 +1147,8 @@ export default function OnboardingPage() {
         .upsert(responseRows, { onConflict: "user_id,question_id" });
       if (responseError) throw responseError;
 
-      const response = await fetch(`${SUPABASE_URL}/functions/v1/generate-dna-profile`, {
+      const loadingStartedAt = Date.now();
+      const response = await fetch(`${SUPABASE_URL}/functions/v1/generate-dna-profile-v2`, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${session.access_token}`,
@@ -1169,6 +1170,10 @@ export default function OnboardingPage() {
         method: "GET",
         headers: { Authorization: `Bearer ${session.access_token}` },
       }).catch(() => {});
+      const remainingReadMs = Math.max(0, 4500 - (Date.now() - loadingStartedAt));
+      if (remainingReadMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, remainingReadMs));
+      }
       setStep("reveal");
     } catch (error) {
       console.error("[onboarding DNA generation]", error);
@@ -2149,28 +2154,35 @@ export default function OnboardingPage() {
   if (step === "generating")
     return (
       <div className="min-h-screen w-full bg-[#fcfaf2] flex items-center justify-center p-5">
-        <div className={`max-w-[430px] w-full ${CARD_CLASS} p-8 text-center`}>
-          <div className="w-[72px] h-[72px] rounded-full bg-[#eae3fc] border-2 border-[#1d1135] shadow-[2px_3px_0_#1d1135] flex items-center justify-center mx-auto mb-6">
+        <div className={`max-w-[430px] w-full ${CARD_CLASS} p-7 text-center`}>
+          <div className="w-[72px] h-[72px] rounded-full bg-[#eae3fc] border-2 border-[#1d1135] shadow-[2px_3px_0_#1d1135] flex items-center justify-center mx-auto mb-5">
             <Dna className="text-[#6f58c9] animate-spin" size={34} style={{ animationDuration: "3s" }} />
           </div>
           <h1
-            className="text-[26px] leading-[1.15] font-extrabold tracking-[-0.025em] text-[#19112b] mb-2.5"
+            className="text-[26px] leading-[1.15] font-extrabold tracking-[-0.025em] text-[#19112b] mb-2"
             style={{ fontFamily: "Poppins, sans-serif" }}
           >
             Discovering your
             <br />
             <span className="text-[#6f58c9]">Entertainment DNA™</span>
           </h1>
-          <p className="text-[#4a4259] mb-6 text-[15px] font-medium animate-pulse">
+          <p className="text-[#4a4259] mb-5 text-[15px] font-medium animate-pulse">
             Crafting your DNA profile...
           </p>
-          <div className="w-full bg-[#e8e2d5] rounded-full h-2.5 mb-3.5 overflow-hidden">
+          <div className="w-full bg-[#e8e2d5] rounded-full h-2.5 mb-5 overflow-hidden">
             <div
               className="bg-[#6f58c9] h-2.5 rounded-full transition-all duration-700"
               style={{ width: `${generationProgress}%` }}
             />
           </div>
-          <p className="text-xs font-medium text-[#6d647c]">This usually takes 30–60 seconds</p>
+          <div className="rounded-2xl bg-[#fcfaf2] border-[1.5px] border-[#1d1135] px-4 py-3.5 text-center">
+            <p className="text-[13px] font-bold text-[#19112b]">
+              This is just your starting read.
+            </p>
+            <p className="mt-1 text-[12.5px] leading-relaxed text-[#4a4259]">
+              Your Entertainment DNA™ updates and sharpens every time you track and rate what you consume.
+            </p>
+          </div>
         </div>
       </div>
     );
