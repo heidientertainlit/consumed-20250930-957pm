@@ -2148,64 +2148,80 @@ export default function OnboardingPage() {
 
   if (step === "generating")
     return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-950 to-black flex items-center justify-center p-4">
-        <div className="max-w-[430px] w-full bg-white rounded-3xl p-8 shadow-2xl text-center">
-          <div className="w-20 h-20 bg-gradient-to-br from-purple-600 to-pink-600 rounded-full flex items-center justify-center mx-auto mb-6 animate-pulse">
-            <Dna className="text-white animate-spin" size={40} style={{ animationDuration: "3s" }} />
+      <div className="min-h-screen w-full bg-[#fcfaf2] flex items-center justify-center p-5">
+        <div className={`max-w-[430px] w-full ${CARD_CLASS} p-8 text-center`}>
+          <div className="w-[72px] h-[72px] rounded-full bg-[#eae3fc] border-2 border-[#1d1135] shadow-[2px_3px_0_#1d1135] flex items-center justify-center mx-auto mb-6">
+            <Dna className="text-[#6f58c9] animate-spin" size={34} style={{ animationDuration: "3s" }} />
           </div>
-          <h1 className="text-2xl font-bold text-gray-900 mb-3">Discovering Your Entertainment DNA™ Profile</h1>
-          <p className="text-gray-700 mb-6 text-lg font-medium animate-pulse">Crafting your DNA profile...</p>
-          <div className="w-full bg-gray-200 rounded-full h-2.5 mb-4 overflow-hidden">
+          <h1
+            className="text-[26px] leading-[1.15] font-extrabold tracking-[-0.025em] text-[#19112b] mb-2.5"
+            style={{ fontFamily: "Poppins, sans-serif" }}
+          >
+            Discovering your
+            <br />
+            <span className="text-[#6f58c9]">Entertainment DNA™</span>
+          </h1>
+          <p className="text-[#4a4259] mb-6 text-[15px] font-medium animate-pulse">
+            Crafting your DNA profile...
+          </p>
+          <div className="w-full bg-[#e8e2d5] rounded-full h-2.5 mb-3.5 overflow-hidden">
             <div
-              className="bg-gradient-to-r from-purple-600 via-pink-600 to-indigo-600 h-2.5 rounded-full transition-all duration-700"
+              className="bg-[#6f58c9] h-2.5 rounded-full transition-all duration-700"
               style={{ width: `${generationProgress}%` }}
             />
           </div>
-          <p className="text-sm text-gray-600">This usually takes 30–60 seconds</p>
+          <p className="text-xs font-medium text-[#6d647c]">This usually takes 30–60 seconds</p>
         </div>
       </div>
     );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-950 to-black flex items-center justify-center p-4">
-      <div className="relative max-w-[430px] w-full bg-white rounded-3xl p-5 shadow-2xl text-center">
+    <div className="min-h-screen w-full bg-[#fcfaf2] flex items-center justify-center px-4 py-8">
+      <div className={`relative max-w-[430px] w-full ${CARD_CLASS} p-6 text-center`}>
         <button
           type="button"
           onClick={() => setShowDnaShare(true)}
-          className="absolute right-5 top-5 flex h-9 w-9 items-center justify-center rounded-full bg-purple-50 text-purple-600 transition-colors hover:bg-purple-100"
+          className="absolute right-5 top-5 flex h-9 w-9 items-center justify-center rounded-full bg-[#f3effa] border-[1.5px] border-[#1d1135] text-[#19112b] transition-colors hover:bg-[#eae3fc]"
           aria-label="Share your DNA"
         >
-          <Forward size={18} strokeWidth={2.2} />
+          <Forward size={17} strokeWidth={2.2} />
         </button>
-        <div className="w-16 h-16 bg-gradient-to-br from-purple-600 to-pink-600 rounded-full flex items-center justify-center mx-auto mb-3">
-          <Dna className="text-white" size={32} />
+        <div className="w-14 h-14 rounded-full bg-[#eae3fc] border-2 border-[#1d1135] shadow-[2px_2px_0_#1d1135] flex items-center justify-center mx-auto mb-3.5">
+          <Dna className="text-[#6f58c9]" size={26} />
         </div>
-        <p className="text-[11px] tracking-[0.18em] font-bold text-purple-600 uppercase">Your Entertainment DNA™ Profile</p>
-        <h1 className="text-[28px] leading-tight font-black text-gray-900 mt-1.5" style={{ fontFamily: "Poppins, sans-serif" }}>
+        <p className="text-[11px] tracking-[0.16em] font-bold text-[#6f58c9] uppercase">
+          Your Entertainment DNA™ Profile
+        </p>
+        <h1
+          className="text-[28px] leading-[1.12] font-extrabold tracking-[-0.025em] text-[#19112b] mt-1.5"
+          style={{ fontFamily: "Poppins, sans-serif" }}
+        >
           {generatedProfile?.label || "Your DNA is ready"}
         </h1>
-        {generatedProfile?.tagline && <p className="text-gray-600 mt-2 text-sm">{generatedProfile.tagline}</p>}
+        {generatedProfile?.tagline && (
+          <p className="text-[#4a4259] mt-2 text-sm">{generatedProfile.tagline}</p>
+        )}
         {generatedProfile?.flavor_notes && generatedProfile.flavor_notes.length > 0 && (
-          <div className="mt-4 rounded-2xl bg-purple-50 p-3 text-left">
-            <p className="text-sm font-bold text-gray-900 flex items-center gap-2">
-              <Sparkles size={16} className="text-purple-600" />
+          <div className="mt-4 rounded-2xl bg-[#fcfaf2] border-[1.5px] border-[#1d1135] p-3.5 text-left">
+            <p className="text-sm font-bold text-[#19112b] flex items-center gap-2">
+              <Sparkles size={15} className="text-[#6f58c9]" />
               Your Flavor Notes
             </p>
-            <ul className="mt-2 space-y-1 text-sm text-gray-700">
+            <ul className="mt-2 space-y-1 text-sm text-[#374151]">
               {generatedProfile.flavor_notes.slice(0, 3).map((note) => <li key={note}>• {note}</li>)}
             </ul>
           </div>
         )}
         {generatedProfile?.profile_text && (
-          <p className="mt-3 text-left text-sm leading-relaxed text-gray-700">{generatedProfile.profile_text}</p>
+          <p className="mt-4 text-left text-[14px] leading-relaxed text-[#374151]">{generatedProfile.profile_text}</p>
         )}
-        <div className="mt-4">
+        <div className="mt-5">
           <button
             onClick={() => setStep("customize")}
-            className="w-full py-3.5 rounded-full font-bold text-[15px] text-white transition-all active:scale-95"
-            style={{ background: "linear-gradient(90deg, #7c3aed, #a855f7)" }}
+            className={PRIMARY_CTA_CLASS}
           >
-            Make your DNA yours <ArrowRight size={17} className="ml-1 inline" />
+            Make your DNA yours
+            <ArrowRight size={17} strokeWidth={2.4} />
           </button>
         </div>
       </div>
