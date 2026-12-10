@@ -801,13 +801,13 @@ export default function FeedComposerBar({
   const handleComposeSubmit = async ({ title, body, tag }: { title: string; body: string; tag: string }): Promise<boolean> => {
     if (!session?.access_token || postingRef.current) return false;
     const text = [title, body].map((s) => s.trim()).filter(Boolean).join("\n\n");
-    if (requireMedia && (!selectedMedia || !text)) return false;
+    if (requireMedia && (!selectedMedia || (!text && !(ratingValue > 0 && !postAddFollowUp)))) return false;
     postingRef.current = true;
     setIsPosting(true);
     setPostError(null);
     const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "https://mahpgcogwpawvviapqza.supabase.co";
     try {
-      if (tag === "rate") {
+      if (tag === "rate" || (ratingValue > 0 && !postAddFollowUp)) {
         if (!selectedMedia) {
           toast({ title: "Pick something to rate first", variant: "destructive" });
           setIsPosting(false);
@@ -872,7 +872,7 @@ export default function FeedComposerBar({
             <p className="text-[10px] text-gray-400">{typeLabel(selectedMedia.type)}{selectedMedia.year ? ` · ${selectedMedia.year}` : ""}</p>
           </div>
           {!postAddFollowUp && (
-            <button onClick={() => setSelectedMedia(null)} className="text-gray-300 hover:text-red-400 p-1">
+            <button onClick={() => { setSelectedMedia(null); setRatingValue(0); }} className="text-gray-300 hover:text-red-400 p-1">
               <X className="w-3.5 h-3.5" />
             </button>
           )}
@@ -1017,7 +1017,7 @@ export default function FeedComposerBar({
               onSubmit={handleComposeSubmit}
               canSubmit={({ title, body }) => {
                 const hasText = !!(title.trim() || body.trim());
-                if (requireMedia) return !!selectedMedia && hasText;
+                if (requireMedia) return !!selectedMedia && (hasText || (!postAddFollowUp && ratingValue > 0));
                 if (selectedMedia) return hasText || ratingValue > 0;
                 if (ratingValue > 0) return false;
                 return hasText;
@@ -1037,7 +1037,9 @@ export default function FeedComposerBar({
                     </label>
                     {postError && <p role="alert" className="w-full text-xs text-red-600">{postError}</p>}
                   </>
-                ) : <p className="text-xs text-gray-500">{selectedMedia ? "Talk about it anytime — no need to finish it." : "Attach media to share what’s on your mind."}</p>
+                ) : selectedMedia
+                  ? <StarRater value={ratingValue} onChange={setRatingValue} />
+                  : <p className="text-xs text-gray-500">Attach media to share what’s on your mind.</p>
                 : <StarRater value={ratingValue} onChange={setRatingValue} />}
               renderExtra={() => {
                 return (
