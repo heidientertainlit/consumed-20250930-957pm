@@ -293,7 +293,6 @@ serve(async (req) => {
           media_season_number,
           media_episode_number,
           media_episode_title,
-          media_volume_number,
           media_description,
           contains_spoilers,
           fire_votes,
