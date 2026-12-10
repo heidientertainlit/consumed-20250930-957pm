@@ -1223,10 +1223,10 @@ export default function OnboardingPage() {
     onBack?: () => void;
   }) => (
     <div
-      className="px-5 pt-5 pb-6 text-white"
+      className={currentStep === 1 ? "px-5 pt-5 pb-6 text-white" : "px-5 pt-3.5 pb-4 text-white"}
       style={{ background: "linear-gradient(135deg, #0a0a0f 0%, #12121f 45%, #2d1f4e 100%)" }}
     >
-      <div className="flex items-center justify-between mb-4">
+      <div className={currentStep === 1 ? "flex items-center justify-between mb-4" : "flex items-center justify-between mb-2.5"}>
         {onBack ? (
           <button
             type="button"
@@ -1258,16 +1258,16 @@ export default function OnboardingPage() {
           </p>
         </div>
       ) : (
-        <div className="flex flex-col items-center text-center">
-          <div className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 border border-white/15">
-            <Dna className="text-purple-200" size={18} />
+        <div className="flex items-center justify-center gap-2.5 text-center">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 border border-white/15">
+            <Dna className="text-purple-200" size={15} />
           </div>
-          <h1 className="max-w-[330px] text-[22px] leading-[1.2] font-bold tracking-[-0.02em]">
+          <h1 className="text-[19px] leading-[1.2] font-bold tracking-[-0.02em]">
             {DNA_HEADER_MESSAGES[currentStep]}
           </h1>
         </div>
       )}
-      <div className="mt-5">
+      <div className={currentStep === 1 ? "mt-5" : "mt-3.5"}>
         <ProgressBar current={currentStep - 1} />
       </div>
     </div>
@@ -2100,51 +2100,54 @@ export default function OnboardingPage() {
       <div className="min-h-screen w-full flex items-stretch justify-center bg-[#fbf8f5]">
         <div className="w-full max-w-[430px] flex flex-col relative bg-[#fbf8f5]">
           <OnboardingHero currentStep={6} onBack={() => goToStep("love")} />
-          <div className="flex-1 flex flex-col px-4 pt-5 pb-8">
-            <div className="rounded-2xl bg-white border border-gray-100 shadow-sm px-5 py-6">
-              <p className="text-[11px] tracking-[0.16em] font-bold uppercase text-[#55217f]">Final Question</p>
-              <h2 className="text-[22px] leading-[1.18] font-bold tracking-[-0.02em] text-[#171129] mt-1.5">
+          <div className="flex-1 flex flex-col px-4 pt-3.5 pb-6">
+            <div className="rounded-2xl bg-white border border-gray-100 shadow-sm px-4 py-4">
+              <p className="text-[10px] tracking-[0.16em] font-bold uppercase text-[#55217f]">Final Question</p>
+              <h2 className="text-[20px] leading-[1.18] font-bold tracking-[-0.02em] text-[#171129] mt-1">
                 When you press play, what are you hoping for?
               </h2>
-              <p className="text-[13px] text-gray-500 mt-1.5 mb-5">Select as many as you want.</p>
+              <p className="text-[12px] text-gray-500 mt-1 mb-3">Select as many as you want.</p>
               {generationError && (
-                <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                <div className="mb-3 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
                   {generationError}
                 </div>
               )}
-              <div className="grid grid-cols-2 gap-2.5">
-                {(driversQuestion?.options || []).map((option, index) => {
+              <div className="space-y-1.5">
+                {(driversQuestion?.options || []).map((option) => {
                   const on = drivers.includes(option);
                   const Icon = driverIcon(option);
-                  const isLastOdd = index === (driversQuestion?.options?.length || 0) - 1 && (driversQuestion?.options?.length || 0) % 2 === 1;
                   return (
                     <button
                       key={option}
                       onClick={() => toggleDriver(option)}
-                      className={`relative flex items-center gap-2.5 px-3.5 py-3.5 rounded-2xl border text-left transition-all active:scale-95 ${isLastOdd ? "col-span-2" : ""}`}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl border text-left transition-all active:scale-[0.99]"
                       style={{
                         borderColor: on ? "#7c3aed" : "#e5e7eb",
                         background: on ? "#f6f3fd" : "white",
                       }}
                     >
-                      {Icon && <Icon size={18} className="text-[#6d28d9] shrink-0" />}
-                      <span className="text-[13px] font-medium text-[#171129] leading-snug pr-4">{option}</span>
-                      {on && (
-                        <span className="absolute right-2.5 top-2.5 w-5 h-5 rounded-full flex items-center justify-center" style={{ background: "#6d28d9" }}>
-                          <Check size={12} className="text-white" strokeWidth={3} />
-                        </span>
-                      )}
+                      {Icon && <Icon size={16} className="text-[#6d28d9] shrink-0" />}
+                      <span className="flex-1 text-[12.5px] font-medium text-[#171129] leading-snug">{option}</span>
+                      <span
+                        className="w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition-colors"
+                        style={{
+                          borderColor: on ? "#6d28d9" : "#d1d5db",
+                          background: on ? "#6d28d9" : "transparent",
+                        }}
+                      >
+                        {on && <Check size={10} className="text-white" strokeWidth={3} />}
+                      </span>
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            <div className="flex-1 min-h-5" />
+            <div className="flex-1 min-h-3" />
             <button
               onClick={generateDNA}
               disabled={drivers.length === 0 || isGenerating}
-              className="w-full text-white font-semibold rounded-full py-3.5 text-[15px] mt-5 shadow-md shadow-purple-900/15 transition-all active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              className="w-full text-white font-semibold rounded-full py-3.5 text-[15px] mt-3.5 shadow-md shadow-purple-900/15 transition-all active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               style={{ background: "linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)" }}
             >
               Discover Your DNA
