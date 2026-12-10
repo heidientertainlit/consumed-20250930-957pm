@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent } from "react";
 import { useLocation } from "wouter";
-import { ArrowLeft, ArrowRight, Camera, Check, ChevronRight, CircleUser, Dna, Eye, Feather, Forward, Gamepad2, Heart, HeartHandshake, HelpCircle, Home, Leaf, Loader2, Mic, Music, Palette, Plane, Rocket, Search, Sparkles, Trophy, Tv, Users, Video, Wand2, Youtube, Zap, Clapperboard, Smile, Skull, Crown, Drama, BookOpen } from "lucide-react";
+import { ArrowLeft, ArrowRight, Brain, Camera, Check, ChevronRight, CircleUser, Dna, Eye, Feather, Forward, Gamepad2, Heart, HeartHandshake, HelpCircle, Home, Leaf, Loader2, Mic, Music, Palette, Plane, Rocket, Search, Sparkles, Trophy, Tv, Users, Video, Wand2, Youtube, Zap, Clapperboard, Smile, Skull, Crown, Drama, BookOpen } from "lucide-react";
 import {
   dismissOnboardingPrompt,
   loadOnboardingProgress,
@@ -220,10 +220,12 @@ const addTitleContext = (answer: string, titles: string[]) => {
 const DRIVER_ICONS: { match: string; Icon: typeof Tv }[] = [
   { match: "feel something", Icon: Heart },
   { match: "escape", Icon: Plane },
-  { match: "connect over", Icon: Users },
+  { match: "connect", Icon: Users },
+  { match: "figure things out", Icon: Search },
+  { match: "learn", Icon: Brain },
+  { match: "have fun", Icon: Smile },
   { match: "visuals", Icon: Eye },
   { match: "unwind", Icon: Leaf },
-  { match: "figure things out", Icon: Search },
   { match: "curious about people", Icon: CircleUser },
   { match: "fun or action", Icon: Zap },
   { match: "depends on the day", Icon: Sparkles },
@@ -886,7 +888,11 @@ export default function OnboardingPage() {
   const toggleMediaType = (id: string) =>
     setMediaTypes((types) => (types.includes(id) ? types.filter((type) => type !== id) : [...types, id]));
   const toggleDriver = (driver: string) =>
-    setDrivers((current) => (current.includes(driver) ? current.filter((item) => item !== driver) : [...current, driver]));
+    setDrivers((current) => {
+      if (current.includes(driver)) return current.filter((item) => item !== driver);
+      if (current.length >= 3) return current;
+      return [...current, driver];
+    });
   const titleRows = mediaTypes.length > 0
     ? [...lovedRows].sort((left, right) => {
         const leftRank = mediaTypes.indexOf(left.label);
@@ -2104,30 +2110,32 @@ export default function OnboardingPage() {
             <div className="rounded-2xl bg-white border border-gray-100 shadow-sm px-4 py-4">
               <p className="text-[10px] tracking-[0.16em] font-bold uppercase text-[#55217f]">Final Question</p>
               <h2 className="text-[20px] leading-[1.18] font-bold tracking-[-0.02em] text-[#171129] mt-1">
-                When you press play, what are you hoping for?
+                What do you love most about entertainment?
               </h2>
-              <p className="text-[12px] text-gray-500 mt-1 mb-3">Select as many as you want.</p>
+              <p className="text-[12px] text-gray-500 mt-1 mb-3">Pick up to 3 that feel most like you.</p>
               {generationError && (
                 <div className="mb-3 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
                   {generationError}
                 </div>
               )}
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 {(driversQuestion?.options || []).map((option) => {
                   const on = drivers.includes(option);
+                  const atCap = !on && drivers.length >= 3;
                   const Icon = driverIcon(option);
                   return (
                     <button
                       key={option}
                       onClick={() => toggleDriver(option)}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl border text-left transition-all active:scale-[0.99]"
+                      disabled={atCap}
+                      className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border text-left transition-all active:scale-[0.99] ${atCap ? "opacity-50 cursor-not-allowed" : ""}`}
                       style={{
                         borderColor: on ? "#7c3aed" : "#e5e7eb",
                         background: on ? "#f6f3fd" : "white",
                       }}
                     >
-                      {Icon && <Icon size={16} className="text-[#6d28d9] shrink-0" />}
-                      <span className="flex-1 text-[12.5px] font-medium text-[#171129] leading-snug">{option}</span>
+                      {Icon && <Icon size={17} className="text-[#6d28d9] shrink-0" />}
+                      <span className="flex-1 text-[13px] font-medium text-[#171129] leading-snug">{option}</span>
                       <span
                         className="w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition-colors"
                         style={{
@@ -2141,6 +2149,9 @@ export default function OnboardingPage() {
                   );
                 })}
               </div>
+              <p className="mt-3 text-[12px] font-medium text-gray-500">
+                {drivers.length} of 3 selected
+              </p>
             </div>
 
             <div className="flex-1 min-h-3" />
