@@ -1227,10 +1227,10 @@ export default function OnboardingPage() {
     onBack?: () => void;
   }) => (
     <div
-      className={currentStep === 1 ? "px-5 pt-5 pb-6 text-white" : "px-5 pt-3.5 pb-4 text-white"}
+      className="px-5 pt-5 pb-6 text-white"
       style={{ background: "linear-gradient(135deg, #0a0a0f 0%, #12121f 45%, #2d1f4e 100%)" }}
     >
-      <div className={currentStep === 1 ? "flex items-center justify-between mb-4" : "flex items-center justify-between mb-2.5"}>
+      <div className={currentStep === 1 ? "flex items-center justify-between mb-4" : "flex items-center justify-between mb-3.5"}>
         {onBack ? (
           <button
             type="button"
@@ -1262,16 +1262,16 @@ export default function OnboardingPage() {
           </p>
         </div>
       ) : (
-        <div className="flex items-center justify-center gap-2.5 text-center">
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 border border-white/15">
-            <Dna className="text-purple-200" size={15} />
+        <div className="flex flex-col items-center text-center">
+          <div className="mb-2.5 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 border border-white/15">
+            <Dna className="text-purple-200" size={20} />
           </div>
-          <h1 className="text-[19px] leading-[1.2] font-bold tracking-[-0.02em]">
+          <h1 className="max-w-[320px] text-[22px] leading-[1.2] font-bold tracking-[-0.02em]">
             {DNA_HEADER_MESSAGES[currentStep]}
           </h1>
         </div>
       )}
-      <div className={currentStep === 1 ? "mt-5" : "mt-3.5"}>
+      <div className={currentStep === 1 ? "mt-5" : "mt-4"}>
         <ProgressBar current={currentStep - 1} />
       </div>
     </div>
