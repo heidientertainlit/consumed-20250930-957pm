@@ -3796,47 +3796,41 @@ export default function UserProfile() {
           <div ref={dnaRef} className="px-4 py-4 space-y-4">
             {dnaProfileStatus === 'has_profile' && dnaProfile ? (
               <>
-                {dnaProfile.profile_text && (
-                  <div className="rounded-2xl bg-white px-5 py-5" data-testid="dna-full-description-card">
-                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#55217f]">
-                      Your Entertainment DNA<sup className="text-[0.65em] leading-none">™</sup> Profile
-                    </p>
-                    {dnaProfile.core_archetype && DNA_ARCHETYPE_MAP[dnaProfile.core_archetype]?.displayName && (
-                      <h4 className="mt-1.5 text-[20px] font-bold leading-snug tracking-[-0.02em] text-[#171129]">
-                        {DNA_ARCHETYPE_MAP[dnaProfile.core_archetype].displayName}
-                      </h4>
-                    )}
-                    <p className="mt-2.5 text-[14px] leading-[1.6] text-[#3a3347]">
-                      {dnaProfile.profile_text}
-                    </p>
-                  </div>
-                )}
-                <div className="relative min-h-[210px] overflow-hidden rounded-2xl bg-white px-5 py-5">
-                    <div className="relative z-10">
-                      <div className="max-w-full">
-                        <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#55217f]">Your DNA might be hinting at…</p>
-                        <h4 className="mt-4 max-w-[340px] text-[29px] font-bold leading-[1.16] tracking-[-0.035em] text-[#171129]">Easy answers just aren't that interesting.</h4>
-                      </div>
-                      <div className="mt-6 grid grid-cols-3 gap-3 border-t border-[#ded2e7] pt-4">
-                        <div>
-                          <p className="font-serif text-lg font-bold leading-none text-[#6f35a0]">{dominantRecentCount}/{recentDnaItems.length}</p>
-                          <p className="mt-1 text-[9px] leading-tight text-[#776982]">Recent picks that are {dominantRecentLabel}.</p>
-                        </div>
-                        <div>
-                          <p className="font-serif text-lg font-bold leading-none text-[#6f35a0]">{recentHighlyRatedCount}/{recentDnaItems.length}</p>
-                          <p className="mt-1 text-[9px] leading-tight text-[#776982]">Recent picks rated 4★+.</p>
-                        </div>
-                        <div>
-                          <p className="font-serif text-lg font-bold leading-none text-[#6f35a0]">
-                            {fiveStarDominantPercent !== null ? `${fiveStarDominantPercent}%` : recentDnaTypeVariety}
-                          </p>
-                          <p className="mt-1 text-[9px] leading-tight text-[#776982]">
-                            {fiveStarDominantPercent !== null ? `Share of 5★ picks that are ${dominantRecentLabel}.` : `Formats in the last ${recentDnaItems.length}.`}
-                          </p>
-                        </div>
-                      </div>
+                <div className="rounded-2xl bg-white px-5 py-5" data-testid="dna-full-description-card">
+                  {dnaProfile.profile_text && (
+                    <>
+                      <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#55217f]">
+                        Your Entertainment DNA<sup className="text-[0.65em] leading-none">™</sup> Profile
+                      </p>
+                      {dnaProfile.core_archetype && DNA_ARCHETYPE_MAP[dnaProfile.core_archetype]?.displayName && (
+                        <h4 className="mt-1.5 text-[20px] font-bold leading-snug tracking-[-0.02em] text-[#171129]">
+                          {DNA_ARCHETYPE_MAP[dnaProfile.core_archetype].displayName}
+                        </h4>
+                      )}
+                      <p className="mt-2.5 text-[14px] leading-[1.6] text-[#3a3347]">
+                        {dnaProfile.profile_text}
+                      </p>
+                    </>
+                  )}
+                  <div className={dnaProfile.profile_text ? "mt-5 grid grid-cols-3 gap-3 border-t border-[#ded2e7] pt-4" : "grid grid-cols-3 gap-3"}>
+                    <div>
+                      <p className="font-serif text-lg font-bold leading-none text-[#6f35a0]">{dominantRecentCount}/{recentDnaItems.length}</p>
+                      <p className="mt-1 text-[9px] leading-tight text-[#776982]">Recent picks that are {dominantRecentLabel}.</p>
+                    </div>
+                    <div>
+                      <p className="font-serif text-lg font-bold leading-none text-[#6f35a0]">{recentHighlyRatedCount}/{recentDnaItems.length}</p>
+                      <p className="mt-1 text-[9px] leading-tight text-[#776982]">Recent picks rated 4★+.</p>
+                    </div>
+                    <div>
+                      <p className="font-serif text-lg font-bold leading-none text-[#6f35a0]">
+                        {fiveStarDominantPercent !== null ? `${fiveStarDominantPercent}%` : recentDnaTypeVariety}
+                      </p>
+                      <p className="mt-1 text-[9px] leading-tight text-[#776982]">
+                        {fiveStarDominantPercent !== null ? `Share of 5★ picks that are ${dominantRecentLabel}.` : `Formats in the last ${recentDnaItems.length}.`}
+                      </p>
                     </div>
                   </div>
+                </div>
                 {/* Mostly Into + Loved Lately */}
                 <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
                   <div className="grid grid-cols-2 gap-4">
@@ -4211,47 +4205,41 @@ export default function UserProfile() {
 
             {dnaProfileStatus === 'has_profile' && dnaProfile && (
               <>
-                {dnaProfile.profile_text && (
-                  <div className="rounded-2xl bg-white px-5 py-5" data-testid="dna-full-description-card">
-                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#55217f]">
-                      Entertainment DNA<sup className="text-[0.65em] leading-none">™</sup> Profile
-                    </p>
-                    {dnaProfile.core_archetype && DNA_ARCHETYPE_MAP[dnaProfile.core_archetype]?.displayName && (
-                      <h4 className="mt-1.5 text-[20px] font-bold leading-snug tracking-[-0.02em] text-[#171129]">
-                        {DNA_ARCHETYPE_MAP[dnaProfile.core_archetype].displayName}
-                      </h4>
-                    )}
-                    <p className="mt-2.5 text-[14px] leading-[1.6] text-[#3a3347]">
-                      {dnaProfile.profile_text}
-                    </p>
-                  </div>
-                )}
-                <div className="relative min-h-[210px] overflow-hidden rounded-2xl bg-white px-5 py-5">
-                    <div className="relative z-10">
-                      <div className="max-w-full">
-                        <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#55217f]">Your DNA might be hinting at…</p>
-                        <h4 className="mt-4 max-w-[340px] text-[29px] font-bold leading-[1.16] tracking-[-0.035em] text-[#171129]">Easy answers just aren't that interesting.</h4>
-                      </div>
-                      <div className="mt-6 grid grid-cols-3 gap-3 border-t border-[#ded2e7] pt-4">
-                        <div>
-                          <p className="font-serif text-lg font-bold leading-none text-[#6f35a0]">{dominantRecentCount}/{recentDnaItems.length}</p>
-                          <p className="mt-1 text-[9px] leading-tight text-[#776982]">Recent picks that are {dominantRecentLabel}.</p>
-                        </div>
-                        <div>
-                          <p className="font-serif text-lg font-bold leading-none text-[#6f35a0]">{recentHighlyRatedCount}/{recentDnaItems.length}</p>
-                          <p className="mt-1 text-[9px] leading-tight text-[#776982]">Recent picks rated 4★+.</p>
-                        </div>
-                        <div>
-                          <p className="font-serif text-lg font-bold leading-none text-[#6f35a0]">
-                            {fiveStarDominantPercent !== null ? `${fiveStarDominantPercent}%` : recentDnaTypeVariety}
-                          </p>
-                          <p className="mt-1 text-[9px] leading-tight text-[#776982]">
-                            {fiveStarDominantPercent !== null ? `Share of their 5★ picks that are ${dominantRecentLabel}.` : `Formats in their last ${recentDnaItems.length}.`}
-                          </p>
-                        </div>
-                      </div>
+                <div className="rounded-2xl bg-white px-5 py-5" data-testid="dna-full-description-card">
+                  {dnaProfile.profile_text && (
+                    <>
+                      <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#55217f]">
+                        Entertainment DNA<sup className="text-[0.65em] leading-none">™</sup> Profile
+                      </p>
+                      {dnaProfile.core_archetype && DNA_ARCHETYPE_MAP[dnaProfile.core_archetype]?.displayName && (
+                        <h4 className="mt-1.5 text-[20px] font-bold leading-snug tracking-[-0.02em] text-[#171129]">
+                          {DNA_ARCHETYPE_MAP[dnaProfile.core_archetype].displayName}
+                        </h4>
+                      )}
+                      <p className="mt-2.5 text-[14px] leading-[1.6] text-[#3a3347]">
+                        {dnaProfile.profile_text}
+                      </p>
+                    </>
+                  )}
+                  <div className={dnaProfile.profile_text ? "mt-5 grid grid-cols-3 gap-3 border-t border-[#ded2e7] pt-4" : "grid grid-cols-3 gap-3"}>
+                    <div>
+                      <p className="font-serif text-lg font-bold leading-none text-[#6f35a0]">{dominantRecentCount}/{recentDnaItems.length}</p>
+                      <p className="mt-1 text-[9px] leading-tight text-[#776982]">Recent picks that are {dominantRecentLabel}.</p>
+                    </div>
+                    <div>
+                      <p className="font-serif text-lg font-bold leading-none text-[#6f35a0]">{recentHighlyRatedCount}/{recentDnaItems.length}</p>
+                      <p className="mt-1 text-[9px] leading-tight text-[#776982]">Recent picks rated 4★+.</p>
+                    </div>
+                    <div>
+                      <p className="font-serif text-lg font-bold leading-none text-[#6f35a0]">
+                        {fiveStarDominantPercent !== null ? `${fiveStarDominantPercent}%` : recentDnaTypeVariety}
+                      </p>
+                      <p className="mt-1 text-[9px] leading-tight text-[#776982]">
+                        {fiveStarDominantPercent !== null ? `Share of their 5★ picks that are ${dominantRecentLabel}.` : `Formats in their last ${recentDnaItems.length}.`}
+                      </p>
                     </div>
                   </div>
+                </div>
                 {/* Mostly Into + Loved Lately */}
                 <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
                   <div className="grid grid-cols-2 gap-4">
