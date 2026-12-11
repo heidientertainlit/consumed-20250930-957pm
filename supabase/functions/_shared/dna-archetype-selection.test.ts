@@ -194,3 +194,26 @@ test("20 diverse day-1 personas spread cleanly across families and display names
   assert.ok(families.size >= 14, `Expected >=14 families represented, got ${families.size}`);
   assert.ok(labels.size >= 16, `Expected >=16 unique labels, got ${labels.size}`);
 });
+
+test("picking Action/Comedy/Horror + Stranger Things (TMDB 'Sci-Fi & Fantasy') NEVER unlocks The Fantasy Worldbuilder", () => {
+  const userAnswersOnly = "TV Shows, Movies\nAction, Comedy, Horror\nStranger Things, The Last of Us, The Office, Severance";
+  const unlocked = getUnlockedEarnedVariants("lore_diver", `${userAnswersOnly}\nSci-Fi & Fantasy`);
+  assert.ok(
+    !unlocked.some((v) => v.label === "The Fantasy Worldbuilder"),
+    `Should not unlock Fantasy Worldbuilder without explicit Fantasy answer, got: ${unlocked.map((v) => v.label).join(", ")}`,
+  );
+
+  const scores = scoreArchetypesFromEvidence({
+    signals: [{ signal_type: "genre", signal_value: "Sci-Fi & Fantasy", strength: 1 }],
+    surveyText: userAnswersOnly,
+    loveNote: "",
+  });
+  const resolved = resolveArchetypeAndLabel({
+    userId: "user-stranger-things",
+    scores,
+    aiCoreArchetype: "lore_diver",
+    aiDisplayLabel: "The Fantasy Worldbuilder",
+    evidenceText: userAnswersOnly,
+  });
+  assert.notEqual(resolved.displayLabel, "The Fantasy Worldbuilder");
+});

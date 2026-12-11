@@ -392,8 +392,10 @@ export function getDisplayVariants(archetypeKey: string): ArchetypeDisplayVarian
   ];
 }
 
-export function getUnlockedEarnedVariants(archetypeKey: string, evidenceText: string): ArchetypeDisplayVariant[] {
-  const text = evidenceText || "";
+export function getUnlockedEarnedVariants(archetypeKey: string, explicitUserText: string): ArchetypeDisplayVariant[] {
+  // Strip TMDB's bundled "Sci-Fi & Fantasy" compound tag so sci-fi shows like Stranger Things
+  // never falsely unlock "The Fantasy Worldbuilder" when the user didn't pick Fantasy.
+  const text = (explicitUserText || "").replace(/\bsci[\s-]?fi\s*&\s*fantasy\b/gi, "sci-fi");
   return getDisplayVariants(archetypeKey).filter(
     (v) => v.tier === "earned" && (v.earnedPatterns || []).some((pattern) => pattern.test(text)),
   );

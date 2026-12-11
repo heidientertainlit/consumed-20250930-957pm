@@ -337,6 +337,12 @@ serve(async (req) => {
       ?.map((r: any) => `Q: ${r.edna_questions.question_text}\nA: ${r.answer_text}`)
       .join('\n\n') || 'No survey responses';
 
+    // Only the user's own answers (never question text or bundled TMDB tags) can unlock Earned Specifics.
+    const surveyAnswersOnly = (responses || [])
+      .map((r: any) => String(r.answer_text || ''))
+      .filter(Boolean)
+      .join('\n');
+
     const loveNote = (responses || [])
       .filter((r: any) => /love|enjoy|favorite|draw|obsess|anything else/i.test(String(r.edna_questions?.question_text || '')))
       .map((r: any) => String(r.answer_text || ''))
@@ -358,19 +364,17 @@ serve(async (req) => {
       .map(s => `${s.signal_type}: ${s.signal_value} (strength: ${Number(s.strength).toFixed(2)})`)
       .join('\n') || 'No behavioral signals';
 
+    // Earned Specifics unlock ONLY from explicit user declarations (survey answers,
+    // open paragraph, and "Not quite you?" feedback) — never from bundled TMDB tags on a single show.
     const evidenceText = [
       loveNote,
       userFeedback,
-      formattedResponses,
-      topShows,
-      formattedSignals,
-      followedCreatorsForAI,
-      topFiveForAI,
+      surveyAnswersOnly,
     ].filter(Boolean).join('\n');
 
     const archetypeScores = scoreArchetypesFromEvidence({
       signals: allSignals || [],
-      surveyText: formattedResponses,
+      surveyText: surveyAnswersOnly,
       loveNote,
       feedback: userFeedback,
     });
