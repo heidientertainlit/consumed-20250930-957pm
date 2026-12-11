@@ -3431,7 +3431,9 @@ export default function UserProfile() {
               <div className="flex-1 min-w-0">
                 {dnaProfile ? (() => {
                   const archetypeInfo = dnaProfile.core_archetype ? DNA_ARCHETYPE_MAP[dnaProfile.core_archetype] : null;
-                  const archetypeName = archetypeInfo?.displayName || null;
+                  const archetypeName = dnaProfile.core_archetype
+                    ? (dnaProfile.label?.trim() || archetypeInfo?.displayName || null)
+                    : null;
                   if (!archetypeName) return (
                     <div>
                       <p className="text-[11px]" style={{ color: 'rgba(255,255,255,0.4)' }}>DNA profile needs refresh</p>
@@ -3802,9 +3804,9 @@ export default function UserProfile() {
                       <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#55217f]">
                         Your Entertainment DNA<sup className="text-[0.65em] leading-none">™</sup> Profile
                       </p>
-                      {dnaProfile.core_archetype && DNA_ARCHETYPE_MAP[dnaProfile.core_archetype]?.displayName && (
+                      {(dnaProfile.label?.trim() || (dnaProfile.core_archetype && DNA_ARCHETYPE_MAP[dnaProfile.core_archetype]?.displayName)) && (
                         <h4 className="mt-1.5 text-[20px] font-bold leading-snug tracking-[-0.02em] text-[#171129]">
-                          {DNA_ARCHETYPE_MAP[dnaProfile.core_archetype].displayName}
+                          {dnaProfile.label?.trim() || (dnaProfile.core_archetype ? DNA_ARCHETYPE_MAP[dnaProfile.core_archetype]?.displayName : '')}
                         </h4>
                       )}
                       <p className="mt-2.5 text-[14px] leading-[1.6] text-[#3a3347]">
@@ -4211,9 +4213,9 @@ export default function UserProfile() {
                       <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#55217f]">
                         Entertainment DNA<sup className="text-[0.65em] leading-none">™</sup> Profile
                       </p>
-                      {dnaProfile.core_archetype && DNA_ARCHETYPE_MAP[dnaProfile.core_archetype]?.displayName && (
+                      {(dnaProfile.label?.trim() || (dnaProfile.core_archetype && DNA_ARCHETYPE_MAP[dnaProfile.core_archetype]?.displayName)) && (
                         <h4 className="mt-1.5 text-[20px] font-bold leading-snug tracking-[-0.02em] text-[#171129]">
-                          {DNA_ARCHETYPE_MAP[dnaProfile.core_archetype].displayName}
+                          {dnaProfile.label?.trim() || (dnaProfile.core_archetype ? DNA_ARCHETYPE_MAP[dnaProfile.core_archetype]?.displayName : '')}
                         </h4>
                       )}
                       <p className="mt-2.5 text-[14px] leading-[1.6] text-[#3a3347]">
