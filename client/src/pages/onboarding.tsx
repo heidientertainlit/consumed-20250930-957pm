@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent } from "react";
 import { useLocation } from "wouter";
-import { ArrowLeft, ArrowRight, Brain, Camera, Check, ChevronRight, CircleUser, Dna, Eye, Feather, Forward, Gamepad2, Heart, HeartHandshake, HelpCircle, Home, Leaf, Loader2, Mic, Music, Palette, Plane, Rocket, Search, Sparkles, Trophy, Tv, Users, Video, Wand2, Youtube, Zap, Clapperboard, Smile, Skull, Crown, Drama, BookOpen } from "lucide-react";
+import { ArrowLeft, ArrowRight, Brain, Camera, Check, ChevronRight, CircleUser, Dna, Download, Eye, Feather, Gamepad2, Heart, HeartHandshake, HelpCircle, Home, Leaf, Loader2, Mic, Music, Palette, Plane, Rocket, Search, Share2, Sparkles, Trophy, Tv, Users, Video, Wand2, Youtube, Zap, Clapperboard, Smile, Skull, Crown, Drama, BookOpen } from "lucide-react";
 import {
   dismissOnboardingPrompt,
   loadOnboardingProgress,
@@ -10,7 +10,6 @@ import {
   type OnboardingResumeStep,
 } from "@/components/route-guards";
 import { useFirstSessionHooks } from "@/components/first-session-hooks";
-import { DnaShareExperience } from "@/components/dna-share-experience";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import {
@@ -22,7 +21,11 @@ import {
   loadProfileIdentity,
 } from "@/lib/profile-identity-resolver";
 import { loadProfilePhoto, renderProfilePhoto, validateProfilePhoto } from "@/lib/profile-photo";
+import { renderDnaShareCard } from "@/lib/render-dna-share-card";
+import { shareImageBlob } from "@/lib/share-image-blob";
 import consumedPurpleLogo from "@/assets/consumed_logo_purple_trimmed.png";
+import arthurSticker from "@/assets/dna-share/arthur-conan-doyle-sticker.png";
+import sarahSticker from "@/assets/dna-share/sarah-bernhardt-sticker.png";
 
 const DEBATE_POOL_ID = "9d861d7f-2afc-40a8-b132-a78626739347";
 
@@ -437,7 +440,51 @@ export default function OnboardingPage() {
   } | null>(null);
   const [showTenPrompt, setShowTenPrompt] = useState(false);
   const [tenPromptShown, setTenPromptShown] = useState(false);
-  const [showDnaShare, setShowDnaShare] = useState(false);
+  const [isDownloadingDna, setIsDownloadingDna] = useState(false);
+  const [isSharingDna, setIsSharingDna] = useState(false);
+
+  const buildRevealShareProfile = () => ({
+    title: generatedProfile?.label || "Your Entertainment DNA",
+    superpowers: generatedProfile?.flavor_notes || [],
+    meaning: generatedProfile?.profile_text || "",
+  });
+
+  const handleDownloadRevealDna = async () => {
+    if (isDownloadingDna || !generatedProfile) return;
+    setIsDownloadingDna(true);
+    try {
+      const blob = await renderDnaShareCard(buildRevealShareProfile());
+      if (!blob) throw new Error("Could not generate DNA share image");
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.download = "my-entertainment-dna.png";
+      link.href = url;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch (error) {
+      console.error("Error downloading DNA image:", error);
+    } finally {
+      setIsDownloadingDna(false);
+    }
+  };
+
+  const handleShareRevealDna = async () => {
+    if (isSharingDna || !generatedProfile) return;
+    setIsSharingDna(true);
+    try {
+      const shareProfile = buildRevealShareProfile();
+      const blob = await renderDnaShareCard(shareProfile);
+      if (!blob) throw new Error("Could not generate DNA share image");
+      await shareImageBlob(blob, {
+        fileName: "my-entertainment-dna.png",
+        title: `I'm ${shareProfile.title} — what's your Entertainment DNA? (via Consumed)`,
+      });
+    } catch (error) {
+      console.error("Error sharing DNA image:", error);
+    } finally {
+      setIsSharingDna(false);
+    }
+  };
   const [identityLoading, setIdentityLoading] = useState(true);
   const [identityRequired, setIdentityRequired] = useState(false);
   const [identityFirstName, setIdentityFirstName] = useState("");
@@ -2187,47 +2234,100 @@ export default function OnboardingPage() {
     );
 
   return (
-    <div className="min-h-screen w-full bg-[#fcfaf2] flex items-center justify-center px-4 py-8">
-      <div className={`relative max-w-[430px] w-full ${CARD_CLASS} p-6 text-center`}>
-        <button
-          type="button"
-          onClick={() => setShowDnaShare(true)}
-          className="absolute right-5 top-5 flex h-9 w-9 items-center justify-center rounded-full bg-[#f3effa] border-[1.5px] border-[#1d1135] text-[#19112b] transition-colors hover:bg-[#eae3fc]"
-          aria-label="Share your DNA"
-        >
-          <Forward size={17} strokeWidth={2.2} />
-        </button>
-        <img src={consumedPurpleLogo} alt="Consumed" className="mx-auto mb-3.5 h-auto w-28" />
-        <div className="w-12 h-12 rounded-full bg-[#eae3fc] border-2 border-[#1d1135] shadow-[2px_2px_0_#1d1135] flex items-center justify-center mx-auto mb-3">
-          <Dna className="text-[#6f58c9]" size={22} />
+    <div className="relative min-h-[100dvh] w-full bg-[#f7f4f0] overflow-x-clip flex flex-col">
+      <div className="relative z-10 max-w-md w-full mx-auto my-auto px-5 pt-6 pb-32 sm:pb-36 text-center">
+        {/* Top brand lockup matching the login screen */}
+        <div className="flex items-center justify-center gap-2 mb-3.5">
+          <img
+            src={consumedPurpleLogo}
+            alt="Consumed"
+            className="h-7 w-auto max-w-[calc(100%-3rem)] object-contain"
+          />
+          <svg
+            aria-hidden="true"
+            focusable="false"
+            viewBox="0 0 36 30"
+            className="h-5 w-7 shrink-0"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path d="M3 8Q8.5 1 14 8" stroke="#6f58c9" strokeWidth="3.2" strokeLinecap="round" />
+            <path d="M22 8Q27.5 1 33 8" stroke="#6f58c9" strokeWidth="3.2" strokeLinecap="round" />
+            <path d="M8 19Q18 30 28 19" stroke="#6f58c9" strokeWidth="3.5" strokeLinecap="round" />
+          </svg>
         </div>
-        <p className="text-[11px] tracking-[0.16em] font-bold text-[#6f58c9] uppercase">
-          Your Entertainment DNA™ Profile
+
+        {/* DNA icon + archetype headline */}
+        <div className="w-11 h-11 rounded-full bg-[#eae3fc] border-2 border-[#1d1135] shadow-[2px_2px_0_#1d1135] flex items-center justify-center mx-auto mb-2.5">
+          <Dna className="text-[#6f58c9]" size={20} />
+        </div>
+        <p className="text-[10.5px] tracking-[0.16em] font-bold text-[#6f58c9] uppercase">
+          Your Entertainment DNA™
         </p>
         <h1
-          className="text-[28px] leading-[1.12] font-extrabold tracking-[-0.025em] text-[#19112b] mt-1.5"
-          style={{ fontFamily: "Poppins, sans-serif" }}
+          className="text-[28px] sm:text-[31px] leading-[1.12] font-semibold tracking-[-0.02em] text-[#19112b] mt-1"
+          style={{ fontFamily: "'Fraunces', 'Consumed Fraunces', Georgia, serif" }}
         >
           {generatedProfile?.label || "Your DNA is ready"}
         </h1>
         {generatedProfile?.tagline && (
-          <p className="text-[#4a4259] mt-2 text-sm">{generatedProfile.tagline}</p>
+          <p className="text-[#5c536b] mt-1.5 text-[13.5px] max-w-[320px] mx-auto leading-snug">
+            {generatedProfile.tagline}
+          </p>
         )}
+
+        {/* Flavor notes as clean lavender pills */}
         {generatedProfile?.flavor_notes && generatedProfile.flavor_notes.length > 0 && (
-          <div className="mt-4 rounded-2xl bg-[#fcfaf2] border-[1.5px] border-[#1d1135] p-3.5 text-left">
-            <p className="text-sm font-bold text-[#19112b] flex items-center gap-2">
-              <Sparkles size={15} className="text-[#6f58c9]" />
-              Your Flavor Notes
-            </p>
-            <ul className="mt-2 space-y-1 text-sm text-[#374151]">
-              {generatedProfile.flavor_notes.slice(0, 3).map((note) => <li key={note}>• {note}</li>)}
-            </ul>
+          <div className="mt-3.5 flex flex-wrap justify-center gap-1.5">
+            {generatedProfile.flavor_notes.slice(0, 3).map((note) => (
+              <span
+                key={note}
+                className="rounded-full border-[1.5px] border-[#1d1135] bg-[#eae3fc] px-3 py-1 text-[11.5px] font-semibold leading-tight text-[#19112b]"
+              >
+                {note}
+              </span>
+            ))}
           </div>
         )}
+
+        {/* Clean white profile description card */}
         {generatedProfile?.profile_text && (
-          <p className="mt-4 text-left text-[14px] leading-relaxed text-[#374151]">{generatedProfile.profile_text}</p>
+          <div className="mt-4 rounded-2xl bg-white border-[1.5px] border-[#1d1135] shadow-[3px_4px_0_#1d1135] p-4 text-left">
+            <h2 className="text-[13px] font-bold text-[#19112b] mb-1.5">
+              Your Entertainment DNA Profile
+            </h2>
+            <p className="text-[13.5px] leading-relaxed text-[#374151]">
+              {generatedProfile.profile_text}
+            </p>
+          </div>
         )}
-        <div className="mt-5">
+
+        {/* Direct Save & Share buttons right on the page */}
+        <div className="mt-4 grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={handleDownloadRevealDna}
+            disabled={isDownloadingDna || !generatedProfile}
+            className="h-11 rounded-full border-[1.5px] border-[#1d1135] bg-[#fcfbf9] px-3.5 text-[13.5px] font-bold text-[#1d1135] shadow-[2px_3px_0_#1d1135] hover:bg-white active:translate-x-[1px] active:translate-y-[2px] active:shadow-none disabled:opacity-50 transition-all flex items-center justify-center gap-1.5"
+            data-testid="reveal-download-dna-button"
+          >
+            <Download size={16} strokeWidth={2.3} />
+            {isDownloadingDna ? "Saving..." : "Save to Photos"}
+          </button>
+          <button
+            type="button"
+            onClick={handleShareRevealDna}
+            disabled={isSharingDna || !generatedProfile}
+            className="h-11 rounded-full border-[1.5px] border-[#1d1135] bg-[#fcfbf9] px-3.5 text-[13.5px] font-bold text-[#1d1135] shadow-[2px_3px_0_#1d1135] hover:bg-white active:translate-x-[1px] active:translate-y-[2px] active:shadow-none disabled:opacity-50 transition-all flex items-center justify-center gap-1.5"
+            data-testid="reveal-share-dna-button"
+          >
+            <Share2 size={16} strokeWidth={2.3} />
+            {isSharingDna ? "Preparing..." : "Share"}
+          </button>
+        </div>
+
+        {/* Primary continue CTA */}
+        <div className="mt-3">
           <button
             onClick={() => setStep("customize")}
             className={PRIMARY_CTA_CLASS}
@@ -2237,13 +2337,22 @@ export default function OnboardingPage() {
           </button>
         </div>
       </div>
-      {showDnaShare && user?.id && (
-        <DnaShareExperience
-          userId={user.id}
-          initialProfile={generatedProfile}
-          onClose={() => setShowDnaShare(false)}
+
+      {/* Subtle vintage characters peeking up from the bottom corners */}
+      <div className="pointer-events-none select-none absolute inset-x-0 bottom-0 mx-auto max-w-md z-0 overflow-hidden h-[126px]">
+        <img
+          src={arthurSticker}
+          alt=""
+          aria-hidden="true"
+          className="absolute left-4 -bottom-2 w-[98px] sm:w-[108px] h-auto"
         />
-      )}
+        <img
+          src={sarahSticker}
+          alt=""
+          aria-hidden="true"
+          className="absolute right-4 -bottom-2 w-[98px] sm:w-[108px] h-auto"
+        />
+      </div>
     </div>
   );
 }
