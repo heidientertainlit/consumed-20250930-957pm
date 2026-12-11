@@ -5,7 +5,7 @@ import { useLocation } from "wouter";
 import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { Eye, EyeOff, Mail, Lock, AtSign, ArrowRight } from "lucide-react";
+import { Eye, EyeOff, Mail, Lock, AtSign, ArrowRight, ArrowLeft } from "lucide-react";
 import { SiApple, SiGoogle } from "react-icons/si";
 import { authNavigationIntent, NAVIGATION_ATTEMPT_PARAM } from "@/lib/auth-navigation-intent";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -22,6 +22,7 @@ export default function LoginPage() {
   const [mode, setMode] = useState<'signin' | 'signup'>(() =>
     new URLSearchParams(window.location.search).get('tab') === 'signup' ? 'signup' : 'signin'
   );
+  const [signUpStep, setSignUpStep] = useState<1 | 2>(1);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [firstName, setFirstName] = useState("");
@@ -84,6 +85,40 @@ export default function LoginPage() {
     }
     
     setSubmitting(false);
+  };
+
+  const handleSignUpStepOne = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!signUpTermsAccepted) {
+      toast({
+        title: "Terms agreement required",
+        description: "Please review and agree to the Terms of Service before signing up.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const normalizedEmail = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      toast({
+        title: "Invalid Email",
+        description: "Please enter a valid email address.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!password || password.length < 6) {
+      toast({
+        title: "Password too short",
+        description: "Please create a password with at least 6 characters.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setSignUpStep(2);
   };
 
   const handleSignUp = async (e: React.FormEvent) => {
@@ -372,23 +407,43 @@ export default function LoginPage() {
         {/* Headline */}
         <div className="text-center mb-5">
           {mode === 'signup' ? (
-            <>
-              <h1
-                className="text-[19px] sm:text-[22px] font-semibold leading-[1.2] tracking-[-0.015em] text-[#19112b] whitespace-nowrap"
-                style={{ fontFamily: "'Fraunces', 'Consumed Fraunces', Georgia, serif" }}
-              >
-                Entertainment’s official{" "}
-                <span
-                  className="italic text-[#6f58c9]"
+            signUpStep === 1 ? (
+              <>
+                <h1
+                  className="text-[19px] sm:text-[22px] font-semibold leading-[1.2] tracking-[-0.015em] text-[#19112b] whitespace-nowrap"
                   style={{ fontFamily: "'Fraunces', 'Consumed Fraunces', Georgia, serif" }}
                 >
-                  after party.
-                </span>
-              </h1>
-              <p className="mt-1.5 max-w-[300px] mx-auto text-[13px] leading-snug text-[#5c536b]">
-                The social app for everything you watch, read, listen to &amp; play.
-              </p>
-            </>
+                  Entertainment’s official{" "}
+                  <span
+                    className="italic text-[#6f58c9]"
+                    style={{ fontFamily: "'Fraunces', 'Consumed Fraunces', Georgia, serif" }}
+                  >
+                    after party.
+                  </span>
+                </h1>
+                <p className="mt-1.5 max-w-[300px] mx-auto text-[13px] leading-snug text-[#5c536b]">
+                  The social app for everything you watch, read, listen to &amp; play.
+                </p>
+              </>
+            ) : (
+              <>
+                <h1
+                  className="text-[24px] sm:text-[26px] font-semibold leading-[1.15] tracking-[-0.015em] text-[#19112b]"
+                  style={{ fontFamily: "'Fraunces', 'Consumed Fraunces', Georgia, serif" }}
+                >
+                  Make it{" "}
+                  <span
+                    className="italic text-[#6f58c9]"
+                    style={{ fontFamily: "'Fraunces', 'Consumed Fraunces', Georgia, serif" }}
+                  >
+                    yours.
+                  </span>
+                </h1>
+                <p className="mt-1.5 max-w-[300px] mx-auto text-[13px] leading-snug text-[#5c536b]">
+                  Add your name and pick a username to finish signing up.
+                </p>
+              </>
+            )
           ) : (
             <>
               <h1
@@ -491,7 +546,10 @@ export default function LoginPage() {
               New to Consumed?{" "}
               <button
                 type="button"
-                onClick={() => setMode('signup')}
+                onClick={() => {
+                  setSignUpStep(1);
+                  setMode('signup');
+                }}
                 data-testid="tab-signup"
                 className="font-bold text-[#6f58c9] hover:text-[#19112b] transition-colors"
               >
@@ -499,50 +557,11 @@ export default function LoginPage() {
               </button>
             </p>
           </div>
-        ) : (
+        ) : signUpStep === 1 ? (
           <div>
             {renderSocialButtons('signup')}
 
-            <form onSubmit={handleSignUp} noValidate className="space-y-2.5">
-              <div className="grid grid-cols-2 gap-2.5">
-                <input
-                  id="signup-firstname"
-                  type="text"
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  required
-                  autoComplete="given-name"
-                  placeholder="First name"
-                  data-testid="input-signup-firstname"
-                  className={compactNameInputClasses}
-                />
-                <input
-                  id="signup-lastname"
-                  type="text"
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  required
-                  autoComplete="family-name"
-                  placeholder="Last name"
-                  data-testid="input-signup-lastname"
-                  className={compactNameInputClasses}
-                />
-              </div>
-              <div className="relative">
-                <AtSign className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6d647c]" />
-                <input
-                  id="signup-username"
-                  type="text"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  required
-                  autoComplete="username"
-                  placeholder="Create a username"
-                  data-testid="input-signup-username"
-                  className={inputClasses}
-                />
-              </div>
-              <p className="text-[11px] text-[#6d647c] ml-1 -mt-1">3-20 characters, letters, numbers, underscores</p>
+            <form onSubmit={handleSignUpStepOne} noValidate className="space-y-2.5">
               <div className="relative">
                 <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6d647c]" />
                 <input
@@ -591,9 +610,9 @@ export default function LoginPage() {
                   type="submit"
                   className={primaryButtonClasses}
                   disabled={submitting}
-                  data-testid="button-signup"
+                  data-testid="button-signup-continue"
                 >
-                  {submitting ? "Creating account..." : <>Create account <ArrowRight size={16} strokeWidth={2.4} /></>}
+                  Continue <ArrowRight size={16} strokeWidth={2.4} />
                 </Button>
               </div>
             </form>
@@ -602,13 +621,82 @@ export default function LoginPage() {
               Already a member?{" "}
               <button
                 type="button"
-                onClick={() => setMode('signin')}
+                onClick={() => {
+                  setSignUpStep(1);
+                  setMode('signin');
+                }}
                 data-testid="tab-signin"
                 className="font-bold text-[#6f58c9] hover:text-[#19112b] transition-colors"
               >
                 Sign in.
               </button>
             </p>
+          </div>
+        ) : (
+          <div>
+            <form onSubmit={handleSignUp} noValidate className="space-y-3">
+              <div className="grid grid-cols-2 gap-2.5">
+                <input
+                  id="signup-firstname"
+                  type="text"
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                  required
+                  autoComplete="given-name"
+                  placeholder="First name"
+                  data-testid="input-signup-firstname"
+                  className={compactNameInputClasses}
+                />
+                <input
+                  id="signup-lastname"
+                  type="text"
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                  required
+                  autoComplete="family-name"
+                  placeholder="Last name"
+                  data-testid="input-signup-lastname"
+                  className={compactNameInputClasses}
+                />
+              </div>
+              <div className="relative">
+                <AtSign className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6d647c]" />
+                <input
+                  id="signup-username"
+                  type="text"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  required
+                  autoComplete="username"
+                  placeholder="Create a username"
+                  data-testid="input-signup-username"
+                  className={inputClasses}
+                />
+              </div>
+              <p className="text-[11px] text-[#6d647c] ml-1 -mt-1.5">3-20 characters, letters, numbers, underscores</p>
+              <div className="pt-1">
+                <Button
+                  type="submit"
+                  className={primaryButtonClasses}
+                  disabled={submitting}
+                  data-testid="button-signup"
+                >
+                  {submitting ? "Creating account..." : <>Create account <ArrowRight size={16} strokeWidth={2.4} /></>}
+                </Button>
+              </div>
+            </form>
+
+            <div className="mt-4 flex items-center justify-center">
+              <button
+                type="button"
+                onClick={() => setSignUpStep(1)}
+                className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#5c536b] hover:text-[#19112b] transition-colors"
+                data-testid="button-signup-back"
+              >
+                <ArrowLeft size={14} />
+                Back to email &amp; password
+              </button>
+            </div>
           </div>
         )}
       </div>
