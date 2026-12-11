@@ -269,8 +269,9 @@ export default function LoginPage() {
     );
   }
 
-  const inputClasses = "w-full h-12 bg-[#fcfaf2] border-[1.5px] border-[#e5e0d5] rounded-full px-12 text-[#19112b] text-sm placeholder:text-[#8b8299] focus:outline-none focus:border-[#1d1135] focus:bg-white transition-all";
-  const primaryButtonClasses = "w-full h-12 rounded-full border-2 border-[#1d1135] bg-[#f3effa] text-[#1d1135] text-[15px] font-bold shadow-[2px_4px_0_#1d1135] hover:bg-[#eae3fc] active:translate-x-[2px] active:translate-y-[3px] active:shadow-none disabled:opacity-40 disabled:shadow-none transition-all flex items-center justify-center gap-2";
+  const inputClasses = "w-full h-11 bg-[#fcfaf2] border-[1.5px] border-[#e5e0d5] rounded-full px-11 text-[#19112b] text-sm placeholder:text-[#8b8299] focus:outline-none focus:border-[#1d1135] focus:bg-white transition-all";
+  const compactNameInputClasses = "w-full h-11 bg-[#fcfaf2] border-[1.5px] border-[#e5e0d5] rounded-full pl-9 pr-3 text-[#19112b] text-sm placeholder:text-[#8b8299] focus:outline-none focus:border-[#1d1135] focus:bg-white transition-all";
+  const primaryButtonClasses = "w-full h-11 rounded-full border-2 border-[#1d1135] bg-[#f3effa] text-[#1d1135] text-[15px] font-bold shadow-[2px_4px_0_#1d1135] hover:bg-[#eae3fc] active:translate-x-[2px] active:translate-y-[3px] active:shadow-none disabled:opacity-40 disabled:shadow-none transition-all flex items-center justify-center gap-2";
 
   const handleOAuth = async (provider: 'apple' | 'google', context: 'signin' | 'signup') => {
     if (context === "signup" && !signUpTermsAccepted) {
@@ -298,8 +299,8 @@ export default function LoginPage() {
 
   const renderSocialButtons = (context: 'signin' | 'signup') => {
     return (
-    <div className="space-y-3 mt-5">
-      <div className="relative py-1">
+    <div className="space-y-2.5 mt-4">
+      <div className="relative py-0.5">
         <div className="absolute inset-0 flex items-center">
           <span className="w-full border-t border-[#e8e2d5]" />
         </div>
@@ -313,7 +314,7 @@ export default function LoginPage() {
           void handleOAuth('apple', context);
         }}
         disabled={submitting}
-        className="w-full h-12 flex items-center justify-center gap-2 bg-[#19112b] text-white rounded-full text-sm font-semibold hover:bg-[#2a1d47] transition-all"
+        className="w-full h-11 flex items-center justify-center gap-2 bg-[#19112b] text-white rounded-full text-sm font-semibold hover:bg-[#2a1d47] transition-all"
         data-testid={`button-${context}-apple`}
       >
         <SiApple className="h-4 w-4" />
@@ -325,7 +326,7 @@ export default function LoginPage() {
           void handleOAuth('google', context);
         }}
         disabled={submitting}
-        className="w-full h-12 flex items-center justify-center gap-2 bg-white text-[#19112b] border-[1.5px] border-[#1d1135]/25 rounded-full text-sm font-semibold hover:border-[#1d1135] hover:bg-[#fcfaf2] transition-all"
+        className="w-full h-11 flex items-center justify-center gap-2 bg-white text-[#19112b] border-[1.5px] border-[#1d1135]/25 rounded-full text-sm font-semibold hover:border-[#1d1135] hover:bg-[#fcfaf2] transition-all"
         data-testid={`button-${context}-google`}
       >
         <SiGoogle className="h-4 w-4 text-[#4285F4]" />
@@ -336,7 +337,7 @@ export default function LoginPage() {
           id="checkbox-signup-terms"
           checked={signUpTermsAccepted}
           onCheckedChange={setSignUpTermsAccepted}
-          className="mt-4"
+          className="mt-3"
         />
       )}
     </div>
@@ -345,19 +346,19 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen bg-[#fcfaf2] overflow-y-auto flex flex-col">
-      <div className="max-w-md w-full mx-auto px-5 flex-1 pb-10">
-        <div className="text-center mb-7 mt-12">
-          <div className="flex items-center justify-center gap-2.5 mb-2">
+      <div className="max-w-md w-full mx-auto px-5 flex-1 pb-6">
+        <div className="text-center mb-4 mt-5">
+          <div className="flex items-center justify-center gap-2.5 mb-1.5">
             <img
               src={consumedPurpleLogo}
               alt="Consumed"
-              className="h-10 w-auto max-w-[calc(100%-3rem)] object-contain"
+              className="h-9 w-auto max-w-[calc(100%-3rem)] object-contain"
             />
             <svg
               aria-hidden="true"
               focusable="false"
               viewBox="0 0 36 30"
-              className="h-7 w-9 shrink-0"
+              className="h-6 w-8 shrink-0"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
               data-testid="login-brand-face"
@@ -372,20 +373,20 @@ export default function LoginPage() {
           </p>
         </div>
 
-        <div className="bg-white rounded-3xl border-2 border-[#1d1135] shadow-[4px_5px_0_#1d1135] p-7">
+        <div className="bg-white rounded-3xl border-2 border-[#1d1135] shadow-[4px_5px_0_#1d1135] px-5 py-5">
           <Tabs defaultValue={new URLSearchParams(window.location.search).get('tab') === 'signup' ? 'signup' : 'signin'} className="w-full">
-            <TabsList className="grid w-full grid-cols-2 mb-7 bg-[#fcfaf2] border-[1.5px] border-[#e5e0d5] rounded-full p-1 h-12">
+            <TabsList className="grid w-full grid-cols-2 mb-4 bg-[#fcfaf2] border-[1.5px] border-[#e5e0d5] rounded-full p-1 h-11">
               <TabsTrigger 
                 value="signin" 
                 data-testid="tab-signin"
-                className="data-[state=active]:bg-[#eae3fc] data-[state=active]:text-[#19112b] data-[state=active]:border data-[state=active]:border-[#1d1135] data-[state=active]:shadow-none data-[state=inactive]:text-[#6d647c] rounded-full transition-all text-sm font-bold h-10"
+                className="data-[state=active]:bg-[#eae3fc] data-[state=active]:text-[#19112b] data-[state=active]:border data-[state=active]:border-[#1d1135] data-[state=active]:shadow-none data-[state=inactive]:text-[#6d647c] rounded-full transition-all text-sm font-bold h-9"
               >
                 Sign In
               </TabsTrigger>
               <TabsTrigger 
                 value="signup" 
                 data-testid="tab-signup"
-                className="data-[state=active]:bg-[#eae3fc] data-[state=active]:text-[#19112b] data-[state=active]:border data-[state=active]:border-[#1d1135] data-[state=active]:shadow-none data-[state=inactive]:text-[#6d647c] rounded-full transition-all text-sm font-bold h-10"
+                className="data-[state=active]:bg-[#eae3fc] data-[state=active]:text-[#19112b] data-[state=active]:border data-[state=active]:border-[#1d1135] data-[state=active]:shadow-none data-[state=inactive]:text-[#6d647c] rounded-full transition-all text-sm font-bold h-9"
               >
                 Sign Up
               </TabsTrigger>
@@ -467,10 +468,10 @@ export default function LoginPage() {
             </TabsContent>
             
             <TabsContent value="signup">
-              <form onSubmit={handleSignUp} noValidate className="space-y-3">
-                <div className="grid grid-cols-1 gap-3">
+              <form onSubmit={handleSignUp} noValidate className="space-y-2.5">
+                <div className="grid grid-cols-2 gap-2.5">
                   <div className="relative">
-                    <User className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6d647c]" />
+                    <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6d647c]" />
                     <input
                       id="signup-firstname"
                       type="text"
@@ -480,11 +481,11 @@ export default function LoginPage() {
                       autoComplete="given-name"
                       placeholder="First name"
                       data-testid="input-signup-firstname"
-                      className={inputClasses}
+                      className={compactNameInputClasses}
                     />
                   </div>
                   <div className="relative">
-                    <User className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6d647c]" />
+                    <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6d647c]" />
                     <input
                       id="signup-lastname"
                       type="text"
@@ -494,7 +495,7 @@ export default function LoginPage() {
                       autoComplete="family-name"
                       placeholder="Last name"
                       data-testid="input-signup-lastname"
-                      className={inputClasses}
+                      className={compactNameInputClasses}
                     />
                   </div>
                 </div>
