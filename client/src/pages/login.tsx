@@ -15,6 +15,8 @@ import { subscribeToNativeOAuthBrowserOutcomes } from "@/lib/legal-terms-consent
 import consumedPurpleLogo from "@/assets/consumed_logo_purple_trimmed.png";
 import arthurSticker from "@/assets/dna-share/arthur-conan-doyle-sticker.png";
 import sarahSticker from "@/assets/dna-share/sarah-bernhardt-sticker.png";
+import bubbleDevastating from "@/assets/dna-share/bubble-need-something-equally-devastating.png";
+import bubbleHype from "@/assets/dna-share/bubble-someone-explain-the-hype.png";
 
 export default function LoginPage() {
   const [mode, setMode] = useState<'signin' | 'signup'>(() =>
@@ -342,49 +344,10 @@ export default function LoginPage() {
 
   return (
     <div className="relative min-h-[100dvh] bg-[#fcfaf2] overflow-x-clip flex flex-col">
-      {/* Subtle vintage characters peeking up from the bottom corners */}
-      <div className="pointer-events-none select-none fixed inset-x-0 bottom-0 mx-auto max-w-lg z-0 overflow-hidden h-[150px]">
-        {/* Arthur Conan Doyle (bottom left) + subtle ink ticks */}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 42 24"
-          className="absolute left-4 bottom-[106px] w-8 h-5"
-          fill="none"
-        >
-          <path d="M4 18L11 12" stroke="#1d1135" strokeWidth="2.2" strokeLinecap="round" />
-          <path d="M18 13L18 4" stroke="#1d1135" strokeWidth="2.2" strokeLinecap="round" />
-          <path d="M29 15L34 7" stroke="#1d1135" strokeWidth="2.2" strokeLinecap="round" />
-        </svg>
-        <img
-          src={arthurSticker}
-          alt=""
-          aria-hidden="true"
-          className="absolute -left-2 -bottom-2 w-[112px] sm:w-[126px] h-auto"
-        />
-
-        {/* Sarah Bernhardt (bottom right) + subtle purple ticks */}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 42 24"
-          className="absolute right-4 bottom-[110px] w-8 h-5"
-          fill="none"
-        >
-          <path d="M8 14L13 5" stroke="#8f78d9" strokeWidth="2.2" strokeLinecap="round" />
-          <path d="M21 14L28 7" stroke="#8f78d9" strokeWidth="2.2" strokeLinecap="round" />
-          <path d="M29 20L38 16" stroke="#8f78d9" strokeWidth="2.2" strokeLinecap="round" />
-        </svg>
-        <img
-          src={sarahSticker}
-          alt=""
-          aria-hidden="true"
-          className="absolute -right-2 -bottom-2 w-[112px] sm:w-[126px] h-auto"
-        />
-      </div>
-
-      <div className="relative z-10 max-w-md w-full mx-auto my-auto px-6 pt-6 pb-28 sm:pb-32">
+      <div className="relative z-10 max-w-md w-full mx-auto my-auto px-6 pt-6 pb-40 sm:pb-44">
         {/* Top brand lockup */}
-        <div className="text-center mb-4">
-          <div className="flex items-center justify-center gap-2 mb-1">
+        <div className="text-center mb-3">
+          <div className="flex items-center justify-center gap-2">
             <img
               src={consumedPurpleLogo}
               alt="Consumed"
@@ -404,63 +367,31 @@ export default function LoginPage() {
               <path d="M8 19Q18 30 28 19" stroke="#6f58c9" strokeWidth="3.5" strokeLinecap="round" />
             </svg>
           </div>
-          <p className="text-[12.5px] font-medium text-[#5c536b]">
-            Entertainment’s official after party.
-          </p>
         </div>
 
-        {/* Editorial headline */}
+        {/* Headline */}
         <div className="text-center mb-5">
           {mode === 'signup' ? (
             <>
-              <h1 className="font-serif text-[27px] sm:text-[31px] font-bold leading-[1.12] tracking-tight text-[#19112b] whitespace-nowrap">
-                You’re in{" "}
-                <span className="relative inline-block">
-                  good
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 92 10"
-                    className="absolute -bottom-1 left-0 w-full h-2.5"
-                    fill="none"
-                    preserveAspectRatio="none"
-                  >
-                    <path
-                      d="M2 7.5C26 2.5 64 2 90 6.5"
-                      stroke="#a994e6"
-                      strokeWidth="3"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                </span>{" "}
-                company.
+              <h1
+                className="text-[19px] sm:text-[22px] font-extrabold leading-[1.18] tracking-[-0.025em] text-[#19112b] whitespace-nowrap"
+                style={{ fontFamily: "Poppins, sans-serif" }}
+              >
+                Entertainment’s official after party.
               </h1>
-              <p className="mt-2 text-[13.5px] text-[#5c536b]">
+              <p className="mt-1.5 text-[13.5px] text-[#5c536b]">
                 Find your people. Share your obsessions.
               </p>
             </>
           ) : (
             <>
-              <h1 className="font-serif text-[29px] sm:text-[32px] font-bold leading-[1.12] tracking-tight text-[#19112b]">
-                Welcome{" "}
-                <span className="relative inline-block">
-                  back.
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 92 10"
-                    className="absolute -bottom-1 left-0 w-full h-2.5"
-                    fill="none"
-                    preserveAspectRatio="none"
-                  >
-                    <path
-                      d="M2 7.5C26 2.5 64 2 90 6.5"
-                      stroke="#a994e6"
-                      strokeWidth="3"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                </span>
+              <h1
+                className="text-[24px] sm:text-[26px] font-extrabold leading-[1.15] tracking-[-0.025em] text-[#19112b]"
+                style={{ fontFamily: "Poppins, sans-serif" }}
+              >
+                Welcome back.
               </h1>
-              <p className="mt-2 text-[13.5px] text-[#5c536b]">
+              <p className="mt-1.5 text-[13.5px] text-[#5c536b]">
                 Your people are already talking.
               </p>
             </>
@@ -668,6 +599,35 @@ export default function LoginPage() {
             </p>
           </div>
         )}
+      </div>
+
+      {/* Vintage characters moved slightly inward at the bottom with matching quote bubbles */}
+      <div className="pointer-events-none select-none absolute inset-x-0 bottom-0 mx-auto max-w-md z-0 overflow-hidden h-[162px]">
+        <img
+          src={bubbleDevastating}
+          alt=""
+          aria-hidden="true"
+          className="absolute left-4 bottom-[96px] w-[132px] sm:w-[144px] h-auto z-10"
+        />
+        <img
+          src={arthurSticker}
+          alt=""
+          aria-hidden="true"
+          className="absolute left-5 -bottom-2 w-[104px] sm:w-[114px] h-auto"
+        />
+
+        <img
+          src={bubbleHype}
+          alt=""
+          aria-hidden="true"
+          className="absolute right-4 bottom-[98px] w-[124px] sm:w-[136px] h-auto z-10"
+        />
+        <img
+          src={sarahSticker}
+          alt=""
+          aria-hidden="true"
+          className="absolute right-5 -bottom-2 w-[104px] sm:w-[114px] h-auto"
+        />
       </div>
 
 
