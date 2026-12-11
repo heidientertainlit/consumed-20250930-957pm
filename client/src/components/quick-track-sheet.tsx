@@ -22,7 +22,6 @@ import { buildQuickTrackThoughtPostPayload } from "@/lib/quick-track-post";
 import { getQuickTrackPosition } from "@/lib/quick-track-position";
 import type { FinishedReviewRequest } from "@/lib/media-added-confirmation";
 import { changeFinishedReviewList, createFinishedReviewPostId, saveFinishedReview } from "@/lib/save-finished-review";
-import { IdentityFace } from "@/components/identity-face";
 import "./finished-review-dialog.css";
 import { StarRatingControl } from "./star-rating-control";
 
@@ -486,24 +485,10 @@ export function QuickTrackSheet({ isOpen, onClose, initialStep = "search", initi
   );
 
   const reactionControl = (
-    <div className={finishedReview ? "flex items-start gap-2" : ""}>
+    <div>
       <label htmlFor={finishedReview ? "finished-review-reaction" : "quick-track-take"} className="sr-only">
         Want to say something?
       </label>
-      {finishedReview && (
-        <div className="relative mt-0.5 shrink-0" data-testid="finished-review-face" aria-hidden="true">
-          <IdentityFace size={32} variant="frameless" />
-          <svg
-            aria-hidden="true"
-            data-testid="finished-review-comment-bubble"
-            viewBox="0 0 32 30"
-            className="absolute -right-1.5 -top-1 h-4 w-4"
-          >
-            <path d="M7 4.5h17a3.5 3.5 0 0 1 3.5 3.5v8a3.5 3.5 0 0 1-3.5 3.5h-7l-6 4v-4H7A3.5 3.5 0 0 1 3.5 16V8A3.5 3.5 0 0 1 7 4.5Z" fill="white" stroke="#8b5cf6" strokeWidth="2" strokeLinejoin="round" />
-            <path d="M9 12h.1M15 12h.1M21 12h.1" stroke="#8b5cf6" strokeWidth="2" strokeLinecap="round" />
-          </svg>
-        </div>
-      )}
       <textarea
         id={finishedReview ? "finished-review-reaction" : "quick-track-take"}
         value={takeText}
@@ -512,7 +497,7 @@ export function QuickTrackSheet({ isOpen, onClose, initialStep = "search", initi
         placeholder="Say something..."
         rows={finishedReview ? 4 : 3}
         className={finishedReview
-          ? "min-h-[100px] min-w-0 flex-1 resize-y border-0 bg-white p-0 pr-10 text-base leading-7 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-0 disabled:opacity-60"
+          ? "w-full min-h-[100px] resize-y border-0 bg-white p-0 pr-10 text-base leading-7 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-0 disabled:opacity-60"
           : "w-full p-3 border border-gray-200 rounded-xl bg-gray-50 text-sm text-gray-900 resize-none focus:ring-2 focus:ring-purple-500 focus:border-transparent disabled:opacity-60"}
         data-testid="quick-track-take"
       />
