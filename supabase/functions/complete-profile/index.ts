@@ -284,7 +284,16 @@ serve(async (req) => {
       const { error: privateDetailsError } = await admin
         .from("user_private_details")
         .upsert(privateDetails, { onConflict: "user_id" });
-      if (privateDetailsError) throw privateDetailsError;
+      if (privateDetailsError) {
+        console.error("[complete-profile private details]", privateDetailsError);
+        if (privateDetailsError.code === "23514" && String(privateDetailsError.message || "").includes("birth_date")) {
+          return json({ error: "Birthday must be today or earlier." }, 400);
+        }
+        if (privateDetailsError.code === "23514" && String(privateDetailsError.message || "").includes("gender")) {
+          return json({ error: "Please select male or female." }, 400);
+        }
+        return json({ error: "We couldn't save your birthday or gender. Please check those fields and try again." }, 500);
+      }
     }
 
     const displayName = `${firstName} ${lastName}`.trim();
@@ -306,14 +315,18 @@ serve(async (req) => {
       if (profileResult.error.code === "23505") {
         return json({ available: false, error: "That username is already taken." }, 409);
       }
-      throw profileResult.error;
+      console.error("[complete-profile users write]", profileResult.error);
+      return json({ error: "We couldn't save your name or username. Please try again." }, 500);
     }
 
     const { error: dnaIdentityError } = await admin
       .from("dna_profiles")
       .update({ requires_identity_customization: false })
       .eq("user_id", user.id);
-    if (dnaIdentityError) throw dnaIdentityError;
+    if (dnaIdentityError) {
+      console.error("[complete-profile dna flag]", dnaIdentityError);
+      return json({ error: "Your profile saved, but we couldn't finish linking it to your DNA. Please try again." }, 500);
+    }
 
     const { error: metadataError } = await admin.auth.admin.updateUserById(user.id, {
       user_metadata: {
