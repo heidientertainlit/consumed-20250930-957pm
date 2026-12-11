@@ -361,7 +361,7 @@ test("comment controls use text Reply and show only positive heart counts", () =
 });
 
 test("guest expansion is allowed, write reactions are disabled, and moderation is not shown", () => {
-  const entries = buildFeedConversation({ ratings: [], comments: [1, 2, 3, 4].map(id => comment(id, "friend")) });
+  const entries = buildFeedConversation({ ratings: [], comments: [1, 2, 3, 4, 5, 6, 7].map(id => comment(id, "friend")) });
   const html = render(entries, false, false);
   assert.match(html, /disabled=""/);
   assert.match(html, /data-guest-allowed="true"/);

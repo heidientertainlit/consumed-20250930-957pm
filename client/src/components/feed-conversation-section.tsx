@@ -413,7 +413,7 @@ export function FeedConversationSection({
   const commentEntries = orderedEntries.filter((entry) => entry.kind === "comment");
   const streamEntries = pilotUniversal ? orderedEntries : commentEntries;
   const ownCount = streamEntries.filter((entry) => Boolean(entry.isOwnRating)).length;
-  const visibleEntries = expanded ? streamEntries : streamEntries.slice(0, ownCount + 3);
+  const visibleEntries = expanded ? streamEntries : streamEntries.slice(0, ownCount + 6);
   const visibleOtherCount = Math.max(0, visibleEntries.length - ownCount);
   const remainingCount = Math.max(0, streamEntries.length - ownCount - visibleOtherCount);
   const hiddenChildCount = expanded
