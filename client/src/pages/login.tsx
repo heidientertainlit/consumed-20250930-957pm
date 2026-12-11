@@ -345,9 +345,9 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#fcfaf2] overflow-y-auto flex flex-col">
-      <div className="max-w-md w-full mx-auto px-5 flex-1 pb-6">
-        <div className="text-center mb-4 mt-5">
+    <div className="min-h-[100dvh] bg-[#fcfaf2] overflow-y-auto flex flex-col px-5 py-6">
+      <div className="max-w-md w-full mx-auto my-auto">
+        <div className="text-center mb-5">
           <div className="flex items-center justify-center gap-2.5 mb-1.5">
             <img
               src={consumedPurpleLogo}
