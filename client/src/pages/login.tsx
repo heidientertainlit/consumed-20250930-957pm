@@ -5,17 +5,21 @@ import { useLocation } from "wouter";
 import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { Eye, EyeOff, Mail, Lock, User, AtSign, ArrowRight } from "lucide-react";
+import { Eye, EyeOff, Mail, Lock, AtSign, ArrowRight } from "lucide-react";
 import { SiApple, SiGoogle } from "react-icons/si";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { authNavigationIntent, NAVIGATION_ATTEMPT_PARAM } from "@/lib/auth-navigation-intent";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { getLastLoginMethod, lastLoginMethodLabels } from "@/lib/last-login-method";
 import { TermsConsentCheckbox } from "@/components/terms-consent";
 import { subscribeToNativeOAuthBrowserOutcomes } from "@/lib/legal-terms-consent";
 import consumedPurpleLogo from "@/assets/consumed_logo_purple_trimmed.png";
+import arthurSticker from "@/assets/dna-share/arthur-conan-doyle-sticker.png";
+import sarahSticker from "@/assets/dna-share/sarah-bernhardt-sticker.png";
 
 export default function LoginPage() {
+  const [mode, setMode] = useState<'signin' | 'signup'>(() =>
+    new URLSearchParams(window.location.search).get('tab') === 'signup' ? 'signup' : 'signin'
+  );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [firstName, setFirstName] = useState("");
@@ -269,8 +273,8 @@ export default function LoginPage() {
     );
   }
 
-  const inputClasses = "w-full h-11 bg-[#fcfaf2] border-[1.5px] border-[#e5e0d5] rounded-full px-11 text-[#19112b] text-sm placeholder:text-[#8b8299] focus:outline-none focus:border-[#1d1135] focus:bg-white transition-all";
-  const compactNameInputClasses = "w-full h-11 bg-[#fcfaf2] border-[1.5px] border-[#e5e0d5] rounded-full pl-9 pr-3 text-[#19112b] text-sm placeholder:text-[#8b8299] focus:outline-none focus:border-[#1d1135] focus:bg-white transition-all";
+  const inputClasses = "w-full h-11 bg-[#fcfaf2] border border-[#c5bdd1] rounded-xl pl-10 pr-4 text-[#19112b] text-sm placeholder:text-[#7c738c] focus:outline-none focus:border-[#1d1135] focus:bg-white transition-all";
+  const compactNameInputClasses = "w-full h-11 bg-[#fcfaf2] border border-[#c5bdd1] rounded-xl px-3.5 text-[#19112b] text-sm placeholder:text-[#7c738c] focus:outline-none focus:border-[#1d1135] focus:bg-white transition-all";
   const primaryButtonClasses = "w-full h-11 rounded-full border-2 border-[#1d1135] bg-[#f3effa] text-[#1d1135] text-[15px] font-bold shadow-[2px_4px_0_#1d1135] hover:bg-[#eae3fc] active:translate-x-[2px] active:translate-y-[3px] active:shadow-none disabled:opacity-40 disabled:shadow-none transition-all flex items-center justify-center gap-2";
 
   const handleOAuth = async (provider: 'apple' | 'google', context: 'signin' | 'signup') => {
@@ -297,17 +301,8 @@ export default function LoginPage() {
     }
   };
 
-  const renderSocialButtons = (context: 'signin' | 'signup') => {
-    return (
-    <div className="space-y-2.5 mt-4">
-      <div className="relative py-0.5">
-        <div className="absolute inset-0 flex items-center">
-          <span className="w-full border-t border-[#e8e2d5]" />
-        </div>
-        <div className="relative flex justify-center text-xs">
-          <span className="bg-white px-3 text-[#6d647c] font-medium">or continue with</span>
-        </div>
-      </div>
+  const renderSocialButtons = (context: 'signin' | 'signup') => (
+    <div className="space-y-2.5">
       <button
         type="button"
         onClick={() => {
@@ -326,33 +321,74 @@ export default function LoginPage() {
           void handleOAuth('google', context);
         }}
         disabled={submitting}
-        className="w-full h-11 flex items-center justify-center gap-2 bg-white text-[#19112b] border-[1.5px] border-[#1d1135]/25 rounded-full text-sm font-semibold hover:border-[#1d1135] hover:bg-[#fcfaf2] transition-all"
+        className="w-full h-11 flex items-center justify-center gap-2 bg-white text-[#19112b] border border-[#c5bdd1] rounded-full text-sm font-semibold hover:border-[#1d1135] hover:bg-white transition-all"
         data-testid={`button-${context}-google`}
       >
         <SiGoogle className="h-4 w-4 text-[#4285F4]" />
         Continue with Google{context === 'signin' && lastLoginMethod === 'google' ? ' (last used)' : ''}
       </button>
-      {context === "signup" && (
-        <TermsConsentCheckbox
-          id="checkbox-signup-terms"
-          checked={signUpTermsAccepted}
-          onCheckedChange={setSignUpTermsAccepted}
-          className="mt-3"
-        />
-      )}
+      <div className="relative py-2">
+        <div className="absolute inset-0 flex items-center">
+          <span className="w-full border-t border-[#ddd6e8]" />
+        </div>
+        <div className="relative flex justify-center text-xs">
+          <span className="bg-[#fcfaf2] px-3 text-[#6d647c] font-medium">
+            {context === 'signup' ? 'or sign up with email' : 'or sign in with email'}
+          </span>
+        </div>
+      </div>
     </div>
-    );
-  };
+  );
 
   return (
-    <div className="min-h-[100dvh] bg-[#fcfaf2] overflow-y-auto flex flex-col px-5 py-6">
-      <div className="max-w-md w-full mx-auto my-auto">
-        <div className="text-center mb-5">
-          <div className="flex items-center justify-center gap-2.5 mb-1.5">
+    <div className="relative min-h-[100dvh] bg-[#fcfaf2] overflow-x-clip flex flex-col">
+      {/* Subtle vintage characters peeking up from the bottom corners */}
+      <div className="pointer-events-none select-none fixed inset-x-0 bottom-0 mx-auto max-w-lg z-0 overflow-hidden h-[150px]">
+        {/* Arthur Conan Doyle (bottom left) + subtle ink ticks */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 42 24"
+          className="absolute left-4 bottom-[106px] w-8 h-5"
+          fill="none"
+        >
+          <path d="M4 18L11 12" stroke="#1d1135" strokeWidth="2.2" strokeLinecap="round" />
+          <path d="M18 13L18 4" stroke="#1d1135" strokeWidth="2.2" strokeLinecap="round" />
+          <path d="M29 15L34 7" stroke="#1d1135" strokeWidth="2.2" strokeLinecap="round" />
+        </svg>
+        <img
+          src={arthurSticker}
+          alt=""
+          aria-hidden="true"
+          className="absolute -left-2 -bottom-2 w-[112px] sm:w-[126px] h-auto"
+        />
+
+        {/* Sarah Bernhardt (bottom right) + subtle purple ticks */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 42 24"
+          className="absolute right-4 bottom-[110px] w-8 h-5"
+          fill="none"
+        >
+          <path d="M8 14L13 5" stroke="#8f78d9" strokeWidth="2.2" strokeLinecap="round" />
+          <path d="M21 14L28 7" stroke="#8f78d9" strokeWidth="2.2" strokeLinecap="round" />
+          <path d="M29 20L38 16" stroke="#8f78d9" strokeWidth="2.2" strokeLinecap="round" />
+        </svg>
+        <img
+          src={sarahSticker}
+          alt=""
+          aria-hidden="true"
+          className="absolute -right-2 -bottom-2 w-[112px] sm:w-[126px] h-auto"
+        />
+      </div>
+
+      <div className="relative z-10 max-w-md w-full mx-auto my-auto px-6 pt-6 pb-28 sm:pb-32">
+        {/* Top brand lockup */}
+        <div className="text-center mb-4">
+          <div className="flex items-center justify-center gap-2 mb-1">
             <img
               src={consumedPurpleLogo}
               alt="Consumed"
-              className="h-9 w-auto max-w-[calc(100%-3rem)] object-contain"
+              className="h-8 w-auto max-w-[calc(100%-3rem)] object-contain"
             />
             <svg
               aria-hidden="true"
@@ -368,89 +404,131 @@ export default function LoginPage() {
               <path d="M8 19Q18 30 28 19" stroke="#6f58c9" strokeWidth="3.5" strokeLinecap="round" />
             </svg>
           </div>
-          <p className="text-[13px] font-medium text-[#4a4259]">
+          <p className="text-[12.5px] font-medium text-[#5c536b]">
             Entertainment’s official after party.
           </p>
         </div>
 
-        <div className="bg-white rounded-3xl border-2 border-[#1d1135] shadow-[4px_5px_0_#1d1135] px-5 py-5">
-          <Tabs defaultValue={new URLSearchParams(window.location.search).get('tab') === 'signup' ? 'signup' : 'signin'} className="w-full">
-            <TabsList className="grid w-full grid-cols-2 mb-4 bg-[#fcfaf2] border-[1.5px] border-[#e5e0d5] rounded-full p-1 h-11">
-              <TabsTrigger 
-                value="signin" 
-                data-testid="tab-signin"
-                className="data-[state=active]:bg-[#eae3fc] data-[state=active]:text-[#19112b] data-[state=active]:border data-[state=active]:border-[#1d1135] data-[state=active]:shadow-none data-[state=inactive]:text-[#6d647c] rounded-full transition-all text-sm font-bold h-9"
-              >
-                Sign In
-              </TabsTrigger>
-              <TabsTrigger 
-                value="signup" 
-                data-testid="tab-signup"
-                className="data-[state=active]:bg-[#eae3fc] data-[state=active]:text-[#19112b] data-[state=active]:border data-[state=active]:border-[#1d1135] data-[state=active]:shadow-none data-[state=inactive]:text-[#6d647c] rounded-full transition-all text-sm font-bold h-9"
-              >
-                Sign Up
-              </TabsTrigger>
-            </TabsList>
-            
-            <TabsContent value="signin">
-              {lastLoginMethod && (
-                <div
-                  className="mb-4 rounded-full border border-[#1d1135]/20 bg-[#f3effa] px-4 py-2 text-center text-xs font-semibold text-[#19112b]"
-                  data-testid="last-login-method"
-                >
-                  Last time, you signed in with {lastLoginMethodLabels[lastLoginMethod]}
-                </div>
-              )}
-              <form onSubmit={handleSignIn} className="space-y-4">
-                <div className="space-y-1.5">
-                  <div className="relative">
-                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6d647c]" />
-                    <input
-                      id="signin-email"
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      required
-                      placeholder="Email address"
-                      data-testid="input-signin-email"
-                      className={inputClasses}
+        {/* Editorial headline */}
+        <div className="text-center mb-5">
+          {mode === 'signup' ? (
+            <>
+              <h1 className="font-serif text-[27px] sm:text-[31px] font-bold leading-[1.12] tracking-tight text-[#19112b] whitespace-nowrap">
+                You’re in{" "}
+                <span className="relative inline-block">
+                  good
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 92 10"
+                    className="absolute -bottom-1 left-0 w-full h-2.5"
+                    fill="none"
+                    preserveAspectRatio="none"
+                  >
+                    <path
+                      d="M2 7.5C26 2.5 64 2 90 6.5"
+                      stroke="#a994e6"
+                      strokeWidth="3"
+                      strokeLinecap="round"
                     />
-                  </div>
-                </div>
-                <div className="space-y-1.5">
-                  <div className="relative">
-                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6d647c]" />
-                    <input
-                      id="signin-password"
-                      type={showSignInPassword ? "text" : "password"}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      required
-                      placeholder="Password"
-                      data-testid="input-signin-password"
-                      className={inputClasses + " pr-12"}
+                  </svg>
+                </span>{" "}
+                company.
+              </h1>
+              <p className="mt-2 text-[13.5px] text-[#5c536b]">
+                Find your people. Share your obsessions.
+              </p>
+            </>
+          ) : (
+            <>
+              <h1 className="font-serif text-[29px] sm:text-[32px] font-bold leading-[1.12] tracking-tight text-[#19112b]">
+                Welcome{" "}
+                <span className="relative inline-block">
+                  back.
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 92 10"
+                    className="absolute -bottom-1 left-0 w-full h-2.5"
+                    fill="none"
+                    preserveAspectRatio="none"
+                  >
+                    <path
+                      d="M2 7.5C26 2.5 64 2 90 6.5"
+                      stroke="#a994e6"
+                      strokeWidth="3"
+                      strokeLinecap="round"
                     />
-                    <button
-                      type="button"
-                      onClick={() => setShowSignInPassword(!showSignInPassword)}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-[#6d647c] hover:text-[#19112b] transition-colors"
-                      data-testid="button-toggle-signin-password"
-                      aria-label={showSignInPassword ? "Hide password" : "Show password"}
-                    >
-                      {showSignInPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    </button>
-                  </div>
-                  <div className="flex justify-end">
-                    <button
-                      type="button"
-                      onClick={() => setIsForgotPasswordOpen(true)}
-                      className="text-xs text-[#6f58c9] hover:text-[#19112b] font-semibold transition-colors"
-                      data-testid="link-forgot-password"
-                    >
-                      Forgot password
-                    </button>
-                  </div>
+                  </svg>
+                </span>
+              </h1>
+              <p className="mt-2 text-[13.5px] text-[#5c536b]">
+                Your people are already talking.
+              </p>
+            </>
+          )}
+        </div>
+
+        {mode === 'signin' ? (
+          <div>
+            {lastLoginMethod && (
+              <div
+                className="mb-3 rounded-full border border-[#1d1135]/20 bg-[#f3effa] px-4 py-2 text-center text-xs font-semibold text-[#19112b]"
+                data-testid="last-login-method"
+              >
+                Last time, you signed in with {lastLoginMethodLabels[lastLoginMethod]}
+              </div>
+            )}
+
+            {renderSocialButtons('signin')}
+
+            <form onSubmit={handleSignIn} className="space-y-2.5">
+              <div className="relative">
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6d647c]" />
+                <input
+                  id="signin-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  placeholder="Email address"
+                  data-testid="input-signin-email"
+                  className={inputClasses}
+                />
+              </div>
+              <div>
+                <div className="relative">
+                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6d647c]" />
+                  <input
+                    id="signin-password"
+                    type={showSignInPassword ? "text" : "password"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    placeholder="Password"
+                    data-testid="input-signin-password"
+                    className={inputClasses + " pr-11"}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowSignInPassword(!showSignInPassword)}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6d647c] hover:text-[#19112b] transition-colors"
+                    data-testid="button-toggle-signin-password"
+                    aria-label={showSignInPassword ? "Hide password" : "Show password"}
+                  >
+                    {showSignInPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
                 </div>
+                <div className="flex justify-end mt-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setIsForgotPasswordOpen(true)}
+                    className="text-xs text-[#6f58c9] hover:text-[#19112b] font-semibold transition-colors"
+                    data-testid="link-forgot-password"
+                  >
+                    Forgot password
+                  </button>
+                </div>
+              </div>
+              <div className="pt-1">
                 <Button
                   type="submit"
                   className={primaryButtonClasses}
@@ -463,107 +541,133 @@ export default function LoginPage() {
                       ? <>Sign In with Email (last used) <ArrowRight size={16} strokeWidth={2.4} /></>
                       : <>Sign In <ArrowRight size={16} strokeWidth={2.4} /></>}
                 </Button>
-              </form>
-              {renderSocialButtons('signin')}
-            </TabsContent>
-            
-            <TabsContent value="signup">
-              <form onSubmit={handleSignUp} noValidate className="space-y-2.5">
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div className="relative">
-                    <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6d647c]" />
-                    <input
-                      id="signup-firstname"
-                      type="text"
-                      value={firstName}
-                      onChange={(e) => setFirstName(e.target.value)}
-                      required
-                      autoComplete="given-name"
-                      placeholder="First name"
-                      data-testid="input-signup-firstname"
-                      className={compactNameInputClasses}
-                    />
-                  </div>
-                  <div className="relative">
-                    <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6d647c]" />
-                    <input
-                      id="signup-lastname"
-                      type="text"
-                      value={lastName}
-                      onChange={(e) => setLastName(e.target.value)}
-                      required
-                      autoComplete="family-name"
-                      placeholder="Last name"
-                      data-testid="input-signup-lastname"
-                      className={compactNameInputClasses}
-                    />
-                  </div>
-                </div>
-                <div className="relative">
-                  <AtSign className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6d647c]" />
-                  <input
-                    id="signup-username"
-                    type="text"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    required
-                    autoComplete="username"
-                    placeholder="Create a username"
-                    data-testid="input-signup-username"
-                    className={inputClasses}
-                  />
-                </div>
-                <p className="text-[11px] text-[#6d647c] ml-4 -mt-1">3-20 characters, letters, numbers, underscores</p>
-                <div className="relative">
-                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6d647c]" />
-                  <input
-                    id="signup-email"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                    autoComplete="email"
-                    placeholder="Email address"
-                    data-testid="input-signup-email"
-                    className={inputClasses}
-                  />
-                </div>
-                <div className="relative">
-                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6d647c]" />
-                  <input
-                    id="signup-password"
-                    type={showSignUpPassword ? "text" : "password"}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                    autoComplete="new-password"
-                    placeholder="Password"
-                    data-testid="input-signup-password"
-                    className={inputClasses + " pr-12"}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowSignUpPassword(!showSignUpPassword)}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-[#6d647c] hover:text-[#19112b] transition-colors"
-                    data-testid="button-toggle-signup-password"
-                    aria-label={showSignUpPassword ? "Hide password" : "Show password"}
-                  >
-                    {showSignUpPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
+              </div>
+            </form>
+
+            <p className="mt-4 text-center text-[13px] text-[#5c536b]">
+              New to Consumed?{" "}
+              <button
+                type="button"
+                onClick={() => setMode('signup')}
+                data-testid="tab-signup"
+                className="font-bold text-[#6f58c9] hover:text-[#19112b] transition-colors"
+              >
+                Create an account.
+              </button>
+            </p>
+          </div>
+        ) : (
+          <div>
+            {renderSocialButtons('signup')}
+
+            <form onSubmit={handleSignUp} noValidate className="space-y-2.5">
+              <div className="grid grid-cols-2 gap-2.5">
+                <input
+                  id="signup-firstname"
+                  type="text"
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                  required
+                  autoComplete="given-name"
+                  placeholder="First name"
+                  data-testid="input-signup-firstname"
+                  className={compactNameInputClasses}
+                />
+                <input
+                  id="signup-lastname"
+                  type="text"
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                  required
+                  autoComplete="family-name"
+                  placeholder="Last name"
+                  data-testid="input-signup-lastname"
+                  className={compactNameInputClasses}
+                />
+              </div>
+              <div className="relative">
+                <AtSign className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6d647c]" />
+                <input
+                  id="signup-username"
+                  type="text"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  required
+                  autoComplete="username"
+                  placeholder="Create a username"
+                  data-testid="input-signup-username"
+                  className={inputClasses}
+                />
+              </div>
+              <p className="text-[11px] text-[#6d647c] ml-1 -mt-1">3-20 characters, letters, numbers, underscores</p>
+              <div className="relative">
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6d647c]" />
+                <input
+                  id="signup-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  autoComplete="email"
+                  placeholder="Email address"
+                  data-testid="input-signup-email"
+                  className={inputClasses}
+                />
+              </div>
+              <div className="relative">
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6d647c]" />
+                <input
+                  id="signup-password"
+                  type={showSignUpPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  autoComplete="new-password"
+                  placeholder="Create a password"
+                  data-testid="input-signup-password"
+                  className={inputClasses + " pr-11"}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowSignUpPassword(!showSignUpPassword)}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6d647c] hover:text-[#19112b] transition-colors"
+                  data-testid="button-toggle-signup-password"
+                  aria-label={showSignUpPassword ? "Hide password" : "Show password"}
+                >
+                  {showSignUpPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+              <TermsConsentCheckbox
+                id="checkbox-signup-terms"
+                checked={signUpTermsAccepted}
+                onCheckedChange={setSignUpTermsAccepted}
+                className="pt-1"
+              />
+              <div className="pt-1">
                 <Button
                   type="submit"
                   className={primaryButtonClasses}
                   disabled={submitting}
                   data-testid="button-signup"
                 >
-                  {submitting ? "Creating account..." : <>Sign Up <ArrowRight size={16} strokeWidth={2.4} /></>}
+                  {submitting ? "Creating account..." : <>Create account <ArrowRight size={16} strokeWidth={2.4} /></>}
                 </Button>
-              </form>
-              {renderSocialButtons('signup')}
-            </TabsContent>
-          </Tabs>
-        </div>
+              </div>
+            </form>
+
+            <p className="mt-4 text-center text-[13px] text-[#5c536b]">
+              Already a member?{" "}
+              <button
+                type="button"
+                onClick={() => setMode('signin')}
+                data-testid="tab-signin"
+                className="font-bold text-[#6f58c9] hover:text-[#19112b] transition-colors"
+              >
+                Sign in.
+              </button>
+            </p>
+          </div>
+        )}
       </div>
 
 
