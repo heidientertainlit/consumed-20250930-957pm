@@ -374,11 +374,16 @@ export default function LoginPage() {
           {mode === 'signup' ? (
             <>
               <h1
-                className="text-[22px] sm:text-[25px] font-semibold leading-[1.18] tracking-[-0.02em] text-[#19112b] whitespace-nowrap"
+                className="text-[19px] sm:text-[22px] font-semibold leading-[1.2] tracking-[-0.015em] text-[#19112b] whitespace-nowrap"
                 style={{ fontFamily: "'Fraunces', 'Consumed Fraunces', Georgia, serif" }}
               >
                 Entertainment’s official{" "}
-                <span className="italic text-[#6f58c9]">after party.</span>
+                <span
+                  className="italic text-[#6f58c9]"
+                  style={{ fontFamily: "'Fraunces', 'Consumed Fraunces', Georgia, serif" }}
+                >
+                  after party.
+                </span>
               </h1>
               <p className="mt-1.5 text-[13.5px] text-[#5c536b]">
                 Find your people. Share your obsessions.
@@ -387,10 +392,16 @@ export default function LoginPage() {
           ) : (
             <>
               <h1
-                className="text-[26px] sm:text-[28px] font-semibold leading-[1.15] tracking-[-0.02em] text-[#19112b]"
+                className="text-[24px] sm:text-[26px] font-semibold leading-[1.15] tracking-[-0.015em] text-[#19112b]"
                 style={{ fontFamily: "'Fraunces', 'Consumed Fraunces', Georgia, serif" }}
               >
-                Welcome <span className="italic text-[#6f58c9]">back.</span>
+                Welcome{" "}
+                <span
+                  className="italic text-[#6f58c9]"
+                  style={{ fontFamily: "'Fraunces', 'Consumed Fraunces', Georgia, serif" }}
+                >
+                  back.
+                </span>
               </h1>
               <p className="mt-1.5 text-[13.5px] text-[#5c536b]">
                 Your people are already talking.
