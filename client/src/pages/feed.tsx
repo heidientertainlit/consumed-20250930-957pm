@@ -1704,23 +1704,35 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
     const primaryUserId = post.user?.id;
     const primaryPostId = post.id ? String(post.id) : "";
 
+    const chatterPostTypes = [
+      'rating', 'rate-review', 'rate_review', 'review',
+      'thought', 'discussion', 'hot_take', 'question',
+      'add-to-list', 'rewatch',
+    ];
+    const cleanChatterContent = (p: any): string => {
+      const text = String(p?.content || '').trim();
+      if (!text) return '';
+      if (p?.post_type === 'add-to-list' && /^Added\s+.+\s+to\s+/i.test(text)) return '';
+      return text;
+    };
+
     const legacyPublicPostsQuery = supabase
       .from('social_posts')
-      .select('id, user_id, content, rating, contains_spoilers, likes_count, created_at')
+      .select('id, user_id, post_type, content, rating, contains_spoilers, likes_count, created_at')
       .eq('visibility', 'public')
       .eq('media_external_id', externalId)
       .eq('media_external_source', externalSource)
-      .in('post_type', ['rating', 'rate-review', 'review', 'thought'])
+      .in('post_type', chatterPostTypes)
       .order('created_at', { ascending: false })
       .limit(30);
 
     const canonicalPublicPostsQuery = canonicalMediaId
       ? supabase
           .from('social_posts')
-          .select('id, user_id, content, rating, contains_spoilers, likes_count, created_at')
+          .select('id, user_id, post_type, content, rating, contains_spoilers, likes_count, created_at')
           .eq('visibility', 'public')
           .eq('canonical_media_id', canonicalMediaId)
-          .in('post_type', ['rating', 'rate-review', 'review', 'thought'])
+          .in('post_type', chatterPostTypes)
           .order('created_at', { ascending: false })
           .limit(30)
       : Promise.resolve({ data: [], error: null });
@@ -1752,11 +1764,15 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
           if (primaryUserId && p.user_id === primaryUserId) return;
           if (primaryPostId && String(p.id) === primaryPostId) return;
           if (isFriendsOnly && p.user_id !== currentId && !friendIds.has(p.user_id)) return;
+          const cleanedText = cleanChatterContent(p);
+          const hasText = cleanedText.length > 0;
+          const hasStars = Number(p.rating || 0) > 0;
+          if (!hasText && !hasStars) return;
+          const normalizedPost = cleanedText !== (p.content || '').trim() ? { ...p, content: cleanedText || null } : p;
           const existing = postsByUser.get(p.user_id);
-          const hasText = Boolean(p.content?.trim());
           const existingHasText = Boolean(existing?.content?.trim());
           if (!existing || (preferOverExisting && !existingHasText) || (hasText && !existingHasText)) {
-            postsByUser.set(p.user_id, p);
+            postsByUser.set(p.user_id, normalizedPost);
           }
         };
         (legacyPostsResult?.data || []).forEach((p: any) => considerPost(p, false));
