@@ -255,7 +255,7 @@ export default function LoginPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#f5f0e3] flex items-center justify-center">
+      <div className="min-h-screen bg-[#f7f4f0] flex items-center justify-center">
         <div className="text-center">
           <div className="w-8 h-8 border-4 border-[#6f58c9] border-t-transparent rounded-full animate-spin mx-auto"></div>
           <div className="text-[#4a4259] text-sm font-medium mt-4">Loading...</div>
@@ -266,7 +266,7 @@ export default function LoginPage() {
 
   if (user) {
     return (
-      <div className="min-h-screen bg-[#f5f0e3] flex items-center justify-center">
+      <div className="min-h-screen bg-[#f7f4f0] flex items-center justify-center">
         <div className="text-center">
           <div className="w-8 h-8 border-4 border-[#6f58c9] border-t-transparent rounded-full animate-spin mx-auto"></div>
           <div className="text-[#19112b] text-lg font-bold mt-4">Redirecting to Feed...</div>
@@ -275,8 +275,8 @@ export default function LoginPage() {
     );
   }
 
-  const inputClasses = "w-full h-11 bg-[#faf7ef] border border-[#c5bdd1] rounded-xl pl-10 pr-4 text-[#19112b] text-sm placeholder:text-[#7c738c] focus:outline-none focus:border-[#1d1135] focus:bg-white transition-all";
-  const compactNameInputClasses = "w-full h-11 bg-[#faf7ef] border border-[#c5bdd1] rounded-xl px-3.5 text-[#19112b] text-sm placeholder:text-[#7c738c] focus:outline-none focus:border-[#1d1135] focus:bg-white transition-all";
+  const inputClasses = "w-full h-11 bg-[#fcfbf9] border border-[#c5bdd1] rounded-xl pl-10 pr-4 text-[#19112b] text-sm placeholder:text-[#7c738c] focus:outline-none focus:border-[#1d1135] focus:bg-white transition-all";
+  const compactNameInputClasses = "w-full h-11 bg-[#fcfbf9] border border-[#c5bdd1] rounded-xl px-3.5 text-[#19112b] text-sm placeholder:text-[#7c738c] focus:outline-none focus:border-[#1d1135] focus:bg-white transition-all";
   const primaryButtonClasses = "w-full h-11 rounded-full border-2 border-[#1d1135] bg-[#f3effa] text-[#1d1135] text-[15px] font-bold shadow-[2px_4px_0_#1d1135] hover:bg-[#eae3fc] active:translate-x-[2px] active:translate-y-[3px] active:shadow-none disabled:opacity-40 disabled:shadow-none transition-all flex items-center justify-center gap-2";
 
   const handleOAuth = async (provider: 'apple' | 'google', context: 'signin' | 'signup') => {
@@ -334,7 +334,7 @@ export default function LoginPage() {
           <span className="w-full border-t border-[#ddd6e8]" />
         </div>
         <div className="relative flex justify-center text-xs">
-          <span className="bg-[#f5f0e3] px-3 text-[#6d647c] font-medium">
+          <span className="bg-[#f7f4f0] px-3 text-[#6d647c] font-medium">
             {context === 'signup' ? 'or sign up with email' : 'or sign in with email'}
           </span>
         </div>
@@ -343,7 +343,7 @@ export default function LoginPage() {
   );
 
   return (
-    <div className="relative min-h-[100dvh] bg-[#f5f0e3] overflow-x-clip flex flex-col">
+    <div className="relative min-h-[100dvh] bg-[#f7f4f0] overflow-x-clip flex flex-col">
       <div className="relative z-10 max-w-md w-full mx-auto my-auto px-6 pt-6 pb-40 sm:pb-44">
         {/* Top brand lockup */}
         <div className="text-center mb-3">
