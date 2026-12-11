@@ -1,5 +1,5 @@
 import React, { useId, useMemo, useState } from "react";
-import { ChevronRight, Flag, Heart, MoreHorizontal, Star, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, Flag, Heart, MoreHorizontal, Star, Trash2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { FeedSpoilerText } from "./feed-spoiler-text";
 import { FeedSpoilerDiscussion } from "./feed-spoiler-discussion";
@@ -413,12 +413,17 @@ export function FeedConversationSection({
   const commentEntries = orderedEntries.filter((entry) => entry.kind === "comment");
   const streamEntries = pilotUniversal ? orderedEntries : commentEntries;
   const ownCount = streamEntries.filter((entry) => Boolean(entry.isOwnRating)).length;
-  const visibleEntries = expanded ? streamEntries : streamEntries.slice(0, ownCount + 6);
+  const collapsedLimit = ownCount + 4;
+  const expandedLimit = pilotUniversal ? ownCount + 6 : streamEntries.length;
+  const visibleEntries = expanded
+    ? streamEntries.slice(0, expandedLimit)
+    : streamEntries.slice(0, collapsedLimit);
+  const expandableEntries = streamEntries.slice(0, expandedLimit);
   const visibleOtherCount = Math.max(0, visibleEntries.length - ownCount);
-  const remainingCount = Math.max(0, streamEntries.length - ownCount - visibleOtherCount);
+  const remainingCount = Math.max(0, expandableEntries.length - ownCount - visibleOtherCount);
   const hiddenChildCount = expanded
     ? 0
-    : streamEntries.reduce((total, entry) => total + countDescendants(entry), 0);
+    : expandableEntries.reduce((total, entry) => total + countDescendants(entry), 0);
   const totalRemaining = remainingCount + hiddenChildCount;
   const moreLabel = "replies";
 
@@ -489,7 +494,7 @@ export function FeedConversationSection({
               className={`mb-2 inline-flex min-h-9 items-center gap-1 pl-[3px] pr-2 text-[14px] font-semibold tracking-[-0.01em] text-[#8047d4] transition-colors hover:text-[#6530b4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a979d2] sm:text-[15px] ${pilotUniversal ? "ml-5" : ""}`}
             >
               View {totalRemaining} more {totalRemaining === 1 ? "reply" : moreLabel}
-              <ChevronRight size={20} strokeWidth={2.5} className="ml-1" />
+              <ChevronDown size={18} strokeWidth={2.5} className="ml-0.5" />
             </button>
           )}
           {pilotUniversal && moreChatter && moreChatter.count > 0 && (
