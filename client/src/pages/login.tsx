@@ -374,10 +374,11 @@ export default function LoginPage() {
           {mode === 'signup' ? (
             <>
               <h1
-                className="text-[19px] sm:text-[22px] font-extrabold leading-[1.18] tracking-[-0.025em] text-[#19112b] whitespace-nowrap"
-                style={{ fontFamily: "Poppins, sans-serif" }}
+                className="text-[22px] sm:text-[25px] font-semibold leading-[1.18] tracking-[-0.02em] text-[#19112b] whitespace-nowrap"
+                style={{ fontFamily: "'Fraunces', 'Consumed Fraunces', Georgia, serif" }}
               >
-                Entertainment’s official after party.
+                Entertainment’s official{" "}
+                <span className="italic text-[#6f58c9]">after party.</span>
               </h1>
               <p className="mt-1.5 text-[13.5px] text-[#5c536b]">
                 Find your people. Share your obsessions.
@@ -386,10 +387,10 @@ export default function LoginPage() {
           ) : (
             <>
               <h1
-                className="text-[24px] sm:text-[26px] font-extrabold leading-[1.15] tracking-[-0.025em] text-[#19112b]"
-                style={{ fontFamily: "Poppins, sans-serif" }}
+                className="text-[26px] sm:text-[28px] font-semibold leading-[1.15] tracking-[-0.02em] text-[#19112b]"
+                style={{ fontFamily: "'Fraunces', 'Consumed Fraunces', Georgia, serif" }}
               >
-                Welcome back.
+                Welcome <span className="italic text-[#6f58c9]">back.</span>
               </h1>
               <p className="mt-1.5 text-[13.5px] text-[#5c536b]">
                 Your people are already talking.
