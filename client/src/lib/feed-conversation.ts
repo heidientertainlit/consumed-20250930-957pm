@@ -73,22 +73,28 @@ export function buildFeedConversation({
     seenRatings.add(rating.userId);
     // The current rating read/save, not an older related-ratings response, wins.
     const value = rating.userId === viewerId ? ownRating : rating.rating;
-    const identicalComment = rating.content?.trim()
+    const hasRatingValue = Boolean(value && value > 0);
+    const hasWrittenTake = Boolean(rating.content?.trim());
+    const identicalComment = hasWrittenTake
       ? rows.find(row => row.userId === rating.userId && normalize(row.content) === normalize(rating.content))
       : undefined;
     if (identicalComment && rating.containsSpoilers) identicalComment.containsSpoilers = true;
-    if (!value || value <= 0) continue;
+    // Never resurrect a removed/absent viewer rating; for other people, keep
+    // public unrated takes from the media conversation as well as rated reviews.
+    if (!hasRatingValue && (rating.userId === viewerId || !hasWrittenTake)) continue;
     if (identicalComment) {
-      identicalComment.rating = value;
-      identicalComment.isOwnRating = rating.userId === viewerId;
-      if (identicalComment.isOwnRating) identicalComment.name = "You";
+      if (hasRatingValue) {
+        identicalComment.rating = value;
+        identicalComment.isOwnRating = rating.userId === viewerId;
+        if (identicalComment.isOwnRating) identicalComment.name = "You";
+      }
     } else {
       const attachedToOwnComment = rating.userId === viewerId && Boolean(ownComment);
-      if (attachedToOwnComment && !rating.content?.trim()) continue;
+      if (attachedToOwnComment && !hasWrittenTake) continue;
       rows.push({
         id: `rating:${rating.userId}`, userId: rating.userId,
         name: rating.userId === viewerId && !attachedToOwnComment ? "You" : rating.displayName,
-        avatar: rating.avatar, rating: attachedToOwnComment ? undefined : value, content: rating.content,
+        avatar: rating.avatar, rating: attachedToOwnComment || !hasRatingValue ? undefined : value, content: rating.content,
         containsSpoilers: rating.containsSpoilers,
         kind: "rating", postId: rating.postId,
         likes: rating.likes || 0, isLiked: rating.isLiked || false,

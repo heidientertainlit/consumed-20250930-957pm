@@ -426,3 +426,24 @@ test("universal conversation pilot renders ratings and comments in one stream wi
   assert.match(html, /More Chatter about You Can See Everything/);
   assert.match(html, /4 people talking about this/);
 });
+
+test("unrated public takes from other users appear seamlessly in the thread without inventing stars", () => {
+  const entries = buildFeedConversation({
+    ratings: [
+      rating("community-user", { displayName: "Morgan K.", rating: 0, content: "That ending had my jaw on the floor", postId: "take-1" }),
+      rating("viewer", { displayName: "You", rating: 0, content: "Removed rating shouldn't resurrect" }),
+    ],
+    comments: [],
+    viewerId: "viewer",
+    ownRating: 0,
+  });
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].userId, "community-user");
+  assert.equal(entries[0].rating, undefined);
+  assert.equal(entries[0].content, "That ending had my jaw on the floor");
+  assert.equal(entries[0].postId, "take-1");
+  const html = render(entries, true);
+  assert.match(html, /Morgan K\./);
+  assert.match(html, /That ending had my jaw on the floor/);
+  assert.doesNotMatch(html, /out of 5 stars/);
+});
