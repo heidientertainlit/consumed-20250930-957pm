@@ -1195,8 +1195,9 @@ export default function OnboardingPage() {
     }
   };
 
-  const generateDNA = async () => {
-    if (isGenerating || !user?.id || !session?.access_token || drivers.length === 0) return;
+  const generateDNA = async (options?: { skipDrivers?: boolean }) => {
+    const skipDrivers = options?.skipDrivers === true;
+    if (isGenerating || !user?.id || !session?.access_token || (!skipDrivers && drivers.length === 0)) return;
     if (mediaTypes.length === 0 || !hasSelectedGenre) {
       setStep("interests");
       return;
@@ -1227,11 +1228,12 @@ export default function OnboardingPage() {
         selectedTopics.map((topicId) => topicOptions.find((topic) => topic.id === topicId)?.genre).filter((genre): genre is string => Boolean(genre)),
       ));
       const titlesForDNA = existingTitles.length > 0 ? existingTitles : loved;
+      const driversAnswer = drivers.length > 0 ? drivers.join(", ") : "Not sure / skipped";
       const responseRows = [
         { user_id: user.id, question_id: formatsQuestion.id, answer_text: mediaTypes.join(", ") },
         { user_id: user.id, question_id: genresQuestion.id, answer_text: selectedGenres.join(", ") },
         { user_id: user.id, question_id: loveQuestion.id, answer_text: addTitleContext(loveNote, titlesForDNA) },
-        { user_id: user.id, question_id: driversQuestion.id, answer_text: drivers.join(", ") },
+        { user_id: user.id, question_id: driversQuestion.id, answer_text: driversAnswer },
       ];
 
       const { error: responseError } = await supabase
@@ -2230,12 +2232,21 @@ export default function OnboardingPage() {
 
             <div className="flex-1 min-h-3" />
             <button
-              onClick={generateDNA}
+              onClick={() => generateDNA()}
               disabled={drivers.length === 0 || isGenerating}
               className={`${PRIMARY_CTA_CLASS} mt-3.5`}
             >
               Discover Your DNA
               <ArrowRight size={17} strokeWidth={2.4} />
+            </button>
+            <button
+              type="button"
+              onClick={() => generateDNA({ skipDrivers: true })}
+              disabled={isGenerating}
+              className="mt-2.5 self-center text-[13px] font-medium text-[#6d647c] underline underline-offset-4 decoration-[#bfb6ce] hover:text-[#19112b] disabled:opacity-50 transition-colors py-1"
+              data-testid="dna-drivers-skip-button"
+            >
+              I'm not sure — skip this
             </button>
           </div>
         </div>
