@@ -329,7 +329,9 @@ serve(async (req) => {
     const userFeedback = typeof body.feedback === 'string' ? promptSafe(body.feedback, 240) : '';
     const rejectedLabel = typeof body.rejected_label === 'string' ? promptSafe(body.rejected_label, 80) : null;
     const explicitAdjustment = body.explicit_adjustment === true || Boolean(userFeedback) || Boolean(rejectedLabel);
-    const isRoutineRefresh = body.refresh_existing_only === true && !explicitAdjustment;
+    // Any regeneration for an already-created profile stays sticky unless the user
+    // explicitly asks to adjust ("Not quite you?") or their behavior shifts strongly.
+    const isRoutineRefresh = Boolean(existingProfile) && !explicitAdjustment;
 
     const formattedResponses = responses
       ?.map((r: any) => `Q: ${r.edna_questions.question_text}\nA: ${r.answer_text}`)
