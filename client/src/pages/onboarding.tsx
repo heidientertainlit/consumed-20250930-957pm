@@ -442,6 +442,44 @@ export default function OnboardingPage() {
   const [tenPromptShown, setTenPromptShown] = useState(false);
   const [isDownloadingDna, setIsDownloadingDna] = useState(false);
   const [isSharingDna, setIsSharingDna] = useState(false);
+  const [showAdjustForm, setShowAdjustForm] = useState(false);
+  const [adjustNote, setAdjustNote] = useState("");
+  const [isAdjustingDna, setIsAdjustingDna] = useState(false);
+  const [adjustError, setAdjustError] = useState<string | null>(null);
+
+  const handleAdjustRevealDna = async () => {
+    if (isAdjustingDna || !user?.id || !session?.access_token) return;
+    setIsAdjustingDna(true);
+    setAdjustError(null);
+    try {
+      const response = await fetch(`${SUPABASE_URL}/functions/v1/generate-dna-profile-v2`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          user_id: user.id,
+          explicit_adjustment: true,
+          rejected_label: generatedProfile?.label || undefined,
+          feedback: adjustNote.trim() || "Try a different angle that fits my taste better",
+        }),
+      });
+      if (!response.ok) {
+        const detail = await response.text().catch(() => "");
+        throw new Error(detail || "We couldn't update your DNA right now. Please try again.");
+      }
+      const updated = await response.json();
+      setGeneratedProfile(updated);
+      setShowAdjustForm(false);
+      setAdjustNote("");
+    } catch (error) {
+      console.error("[onboarding DNA adjust]", error);
+      setAdjustError("Couldn't adjust your DNA right now. Please try again.");
+    } finally {
+      setIsAdjustingDna(false);
+    }
+  };
 
   const buildRevealShareProfile = () => ({
     title: generatedProfile?.label || "Your Entertainment DNA",
@@ -510,6 +548,7 @@ export default function OnboardingPage() {
   const identityPreviewUrlRef = useRef<string | null>(null);
   const identityPhotoRequestRef = useRef(0);
   const pendingSaves = useRef<Promise<void> | null>(null);
+  const pendingSignalExtract = useRef<Promise<unknown> | null>(null);
   const usernameCheckRequest = useRef(0);
 
   useLayoutEffect(() => {
@@ -1117,9 +1156,9 @@ export default function OnboardingPage() {
             console.error("[onboarding track]", e);
           }
         }
-        // Fire-and-forget DNA signal rebuild (same as feed reactions / seen-it game)
+        // Track DNA signal rebuild so generateDNA can wait briefly for it before reveal
         if (token) {
-          fetch(`${SUPABASE_URL}/functions/v1/extract-dna-signals`, {
+          pendingSignalExtract.current = fetch(`${SUPABASE_URL}/functions/v1/extract-dna-signals`, {
             method: "POST",
             headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
             body: JSON.stringify({ user_id: user.id }),
@@ -1169,6 +1208,12 @@ export default function OnboardingPage() {
 
     try {
       if (pendingSaves.current) await pendingSaves.current;
+      if (pendingSignalExtract.current) {
+        await Promise.race([
+          pendingSignalExtract.current,
+          new Promise((resolve) => setTimeout(resolve, 2500)),
+        ]);
+      }
 
       const formatsQuestion = questionByOrder(2);
       const genresQuestion = questionByOrder(3);
@@ -2335,6 +2380,74 @@ export default function OnboardingPage() {
             Make your DNA yours
             <ArrowRight size={17} strokeWidth={2.4} />
           </button>
+        </div>
+
+        {/* Subtle "Not quite you?" adjustment right on the reveal */}
+        <div className="mt-3">
+          {!showAdjustForm ? (
+            <button
+              type="button"
+              onClick={() => {
+                setAdjustError(null);
+                setShowAdjustForm(true);
+              }}
+              className="text-[13px] font-medium text-[#6d647c] underline underline-offset-4 decoration-[#bfb6ce] hover:text-[#19112b] transition-colors py-1"
+              data-testid="reveal-not-quite-you-button"
+            >
+              Not quite you?
+            </button>
+          ) : (
+            <div className="rounded-2xl bg-white border-[1.5px] border-[#1d1135] shadow-[2px_3px_0_#1d1135] p-3.5 text-left">
+              <p className="text-[13px] font-bold text-[#19112b]">
+                Tell us what feels off
+              </p>
+              <p className="text-[12px] text-[#6d647c] mt-0.5">
+                Leave a quick note or just ask for a fresh angle.
+              </p>
+              <input
+                type="text"
+                value={adjustNote}
+                onChange={(e) => setAdjustNote(e.target.value)}
+                maxLength={200}
+                disabled={isAdjustingDna}
+                placeholder="e.g. More horror, less romance..."
+                className="mt-2.5 w-full rounded-xl border-[1.5px] border-[#e5e0d5] bg-[#fcfaf2] px-3 py-2 text-[14px] text-[#19112b] placeholder:text-[#988fa8] outline-none focus:border-[#1d1135] focus:bg-white transition-colors"
+                data-testid="reveal-adjust-input"
+              />
+              {adjustError && (
+                <p className="mt-1.5 text-[12px] font-medium text-red-600">{adjustError}</p>
+              )}
+              <div className="mt-2.5 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleAdjustRevealDna}
+                  disabled={isAdjustingDna}
+                  className="flex-1 h-9 rounded-full border-[1.5px] border-[#1d1135] bg-[#eae3fc] px-3 text-[13px] font-bold text-[#19112b] hover:bg-[#dfd4fa] disabled:opacity-50 transition-colors flex items-center justify-center gap-1.5"
+                  data-testid="reveal-adjust-submit"
+                >
+                  {isAdjustingDna ? (
+                    <>
+                      <Loader2 size={14} className="animate-spin" />
+                      Updating...
+                    </>
+                  ) : (
+                    adjustNote.trim() ? "Adjust my DNA" : "Try a different angle"
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowAdjustForm(false);
+                    setAdjustError(null);
+                  }}
+                  disabled={isAdjustingDna}
+                  className="h-9 rounded-full px-3 text-[13px] font-semibold text-[#6d647c] hover:text-[#19112b] disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
