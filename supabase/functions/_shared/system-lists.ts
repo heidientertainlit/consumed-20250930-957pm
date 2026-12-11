@@ -20,11 +20,77 @@ export function isVisibleToFriend(list: { is_private?: boolean | null; visibilit
   return list.is_private === false && (list.visibility === "public" || list.visibility === "friends");
 }
 
+function isMissingSystemListsRpcError(error: any): boolean {
+  if (!error) return false;
+  const code = String(error.code || "");
+  const message = String(error.message || "");
+  return code === "PGRST202" || /Could not find the function public\.ensure_standard_system_lists/i.test(message);
+}
+
+/**
+ * Fallback when the production database does not yet have public.ensure_standard_system_lists.
+ * Uses the caller's own scoped db client so owner RLS still applies.
+ */
+async function restoreSystemListsDirect(db: any, userId: string) {
+  const fetchDefaultLists = async () => {
+    const { data, error } = await db
+      .from("lists")
+      .select("id, user_id, title, is_default, is_private, visibility")
+      .eq("user_id", userId)
+      .eq("is_default", true);
+    if (error) {
+      throw new Error(`System lists could not be restored: ${error.message || error.code || "Unknown database error"}`);
+    }
+    return Array.isArray(data) ? data : [];
+  };
+
+  let lists = await fetchDefaultLists();
+  const hasTitle = (title: string) => lists.some((list: any) => list.user_id === userId && list.title === title && list.is_default === true);
+  let mutated = false;
+
+  for (const title of SYSTEM_LIST_TITLES) {
+    if (hasTitle(title)) continue;
+    if (title === "Want To") {
+      const legacyQueue = lists.find((list: any) => list.user_id === userId && list.title === "Queue" && list.is_default === true);
+      if (legacyQueue) {
+        const { error: renameError } = await db
+          .from("lists")
+          .update({ title: "Want To" })
+          .eq("id", legacyQueue.id)
+          .eq("user_id", userId);
+        if (renameError) {
+          throw new Error(`System lists could not be restored: ${renameError.message || renameError.code || "Failed to rename Queue list"}`);
+        }
+        mutated = true;
+        continue;
+      }
+    }
+
+    const { error: insertError } = await db
+      .from("lists")
+      .insert({ user_id: userId, title, is_default: true, is_private: false });
+    if (insertError && insertError.code !== "23505") {
+      throw new Error(`System lists could not be restored: ${insertError.message || insertError.code || "Failed to create standard list"}`);
+    }
+    mutated = true;
+  }
+
+  if (mutated) {
+    lists = await fetchDefaultLists();
+  }
+  return lists.filter((list: any) => isSystemListTitle(list.title));
+}
+
 /** Restoration is an owner-authorized, serialized transaction in the EXISTING lists store. */
 export async function restoreSystemLists(db: {
   rpc: (name: string, args: Record<string, unknown>) => PromiseLike<{ data: any; error: any }>;
+  from?: (table: string) => any;
 }, userId: string) {
-  const { data, error } = await db.rpc("ensure_standard_system_lists", { p_user_id: userId });
+  let { data, error } = await db.rpc("ensure_standard_system_lists", { p_user_id: userId });
+  if (error && isMissingSystemListsRpcError(error) && typeof db.from === "function") {
+    data = await restoreSystemListsDirect(db, userId);
+    error = null;
+  }
   if (error) throw new Error(`System lists could not be restored: ${error.message || error.code || "Unknown database error"}`);
   if (!Array.isArray(data) || SYSTEM_LIST_TITLES.some(title =>
     data.filter(list => list.user_id === userId && list.title === title && list.is_default === true).length !== 1)) {

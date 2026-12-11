@@ -157,6 +157,39 @@ test("restoration validates owner, completeness and uniqueness and exposes datab
   }) }, owner), /ON CONFLICT mismatch/);
 });
 
+test("restoration falls back to direct owner lists query only when ensure_standard_system_lists RPC is missing", async () => {
+  const rows = standardRows().filter(row => row.title !== "Favorites");
+  const inserted: any[] = [];
+  const fakeDb = {
+    rpc: async () => ({
+      data: null,
+      error: {
+        code: "PGRST202",
+        message: "Could not find the function public.ensure_standard_system_lists(p_user_id) in the schema cache",
+      },
+    }),
+    from: (table: string) => {
+      assert.equal(table, "lists");
+      return {
+        select: () => ({
+          eq: () => ({
+            eq: async () => ({ data: [...rows, ...inserted], error: null }),
+          }),
+        }),
+        insert: async (payload: any) => {
+          inserted.push({ id: "created-fav", ...payload, visibility: "public" });
+          return { error: null };
+        },
+      };
+    },
+  };
+  const restored = await restoreSystemLists(fakeDb, owner);
+  assert.equal(restored.length, 5);
+  assert.equal(inserted.length, 1);
+  assert.equal(inserted[0].title, "Favorites");
+  assert.equal(inserted[0].is_default, true);
+});
+
 function handler(slug: string, db: any) {
   let callback: (req: Request) => Promise<Response>;
   const source = readFileSync(new URL(`../${slug}/index.ts`, import.meta.url), "utf8")
