@@ -16,7 +16,7 @@ import consumedPurpleLogo from "@/assets/consumed_logo_purple_trimmed.png";
 import arthurSticker from "@/assets/dna-share/arthur-conan-doyle-sticker.png";
 import sarahSticker from "@/assets/dna-share/sarah-bernhardt-sticker.png";
 import bubbleDevastating from "@/assets/dna-share/bubble-need-something-equally-devastating.png";
-import bubbleHype from "@/assets/dna-share/bubble-someone-explain-the-hype.png";
+import bubbleInsufferable from "@/assets/dna-share/bubble-insufferable-until-next.png";
 
 export default function LoginPage() {
   const [mode, setMode] = useState<'signin' | 'signup'>(() =>
@@ -717,10 +717,10 @@ export default function LoginPage() {
         />
 
         <img
-          src={bubbleHype}
+          src={bubbleInsufferable}
           alt=""
           aria-hidden="true"
-          className="absolute right-4 bottom-[98px] w-[124px] sm:w-[136px] h-auto z-10"
+          className="absolute right-3 bottom-[96px] w-[146px] sm:w-[158px] h-auto z-10"
         />
         <img
           src={sarahSticker}
