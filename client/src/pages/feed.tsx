@@ -1312,6 +1312,51 @@ const formatDate = (dateStr: string) => {
   });
 };
 
+const FEED_COMMENTS_CACHE_TTL_MS = 120_000;
+const feedCommentsCache = new Map<string, { data: any[]; fetchedAt: number }>();
+const feedCommentsInFlight = new Map<string, Promise<any[]>>();
+
+function feedCommentsCacheKey(viewerScope: string | null | undefined, postId: string) {
+  return `${viewerScope || 'guest'}:${postId}`;
+}
+
+function readCachedFeedComments(viewerScope: string | null | undefined, postId: string): any[] | null {
+  const entry = feedCommentsCache.get(feedCommentsCacheKey(viewerScope, postId));
+  if (!entry) return null;
+  if (Date.now() - entry.fetchedAt > FEED_COMMENTS_CACHE_TTL_MS) {
+    feedCommentsCache.delete(feedCommentsCacheKey(viewerScope, postId));
+    return null;
+  }
+  return entry.data;
+}
+
+function writeCachedFeedComments(viewerScope: string | null | undefined, postId: string, data: any[]) {
+  feedCommentsCache.set(feedCommentsCacheKey(viewerScope, postId), { data, fetchedAt: Date.now() });
+}
+
+function fetchFeedCommentsCached(
+  viewerScope: string | null | undefined,
+  postId: string,
+  fetcher: (postId: string) => Promise<any[]>,
+): Promise<any[]> {
+  const cached = readCachedFeedComments(viewerScope, postId);
+  if (cached) return Promise.resolve(cached);
+  const key = feedCommentsCacheKey(viewerScope, postId);
+  const existing = feedCommentsInFlight.get(key);
+  if (existing) return existing;
+  const promise = fetcher(postId)
+    .then((data) => {
+      const normalized = data || [];
+      writeCachedFeedComments(viewerScope, postId, normalized);
+      return normalized;
+    })
+    .finally(() => {
+      feedCommentsInFlight.delete(key);
+    });
+  feedCommentsInFlight.set(key, promise);
+  return promise;
+}
+
 function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUserId, onDeletePost, onAddToList, forceActionFirst, forceNormal, stackPosts, stackIndex, swipeProps, showFullName, isFeaturedReview, feedAudience = "all" }: {
   post: UGCPost;
   onLike: (id: string) => void;
@@ -1878,24 +1923,40 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
   const lastCommentsPostId = useRef(post.id);
   const lastCommentsViewerId = useRef(blockedViewerId);
   useEffect(() => {
+    const cachedForPost = discussionReadsAllowed && post.id
+      ? readCachedFeedComments(blockedViewerId, post.id)
+      : null;
+
     if (lastCommentsPostId.current !== post.id || lastCommentsViewerId.current !== blockedViewerId) {
       lastCommentsPostId.current = post.id;
       lastCommentsViewerId.current = blockedViewerId;
-      hasFetched.current = false;
-      setComments([]);
-      setCommentsLoaded(false);
       setShowComments(false);
       setShowAllComments(false);
       setReplyOpen(false);
+      if (cachedForPost) {
+        hasFetched.current = true;
+        setComments(cachedForPost);
+        setCommentsLoaded(true);
+        return;
+      }
+      hasFetched.current = false;
+      setComments([]);
+      setCommentsLoaded(false);
     }
     const isRating = post.type === 'rating' || post.type === 'review' || post.type === 'rate-review' || post.type === 'thought';
     if (!isRating || !post.id || !discussionReadsAllowed || hasFetched.current) return;
+    if (cachedForPost) {
+      hasFetched.current = true;
+      setComments(cachedForPost);
+      setCommentsLoaded(true);
+      return;
+    }
     hasFetched.current = true;
     let cancelled = false;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
     const loadPreview = async (attempt = 0) => {
       try {
-        const data = await fetchComments(post.id);
+        const data = await fetchFeedCommentsCached(blockedViewerId, post.id, fetchComments);
         if (!cancelled) {
           setComments(data || []);
           setCommentsLoaded(true);
@@ -1915,6 +1976,20 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
       if (retryTimer) clearTimeout(retryTimer);
     };
   }, [post.id, post.type, session?.access_token, blockedViewerId, discussionReadsAllowed]);
+
+  // Silently prefetch comments for neighboring carousel slides so flipping cards shows
+  // conversations immediately instead of waiting on a fresh network round-trip.
+  useEffect(() => {
+    if (!discussionReadsAllowed || !stackPosts?.length || stackIndex == null) return;
+    const neighborIndices = [stackIndex + 1, stackIndex + 2, stackIndex + 3, stackIndex - 1];
+    for (const idx of neighborIndices) {
+      const neighbor = stackPosts[idx];
+      if (!neighbor?.id || neighbor.id === post.id) continue;
+      const isRating = neighbor.type === 'rating' || neighbor.type === 'review' || neighbor.type === 'rate-review' || neighbor.type === 'thought';
+      if (!isRating) continue;
+      void fetchFeedCommentsCached(blockedViewerId, neighbor.id, fetchComments).catch(() => {});
+    }
+  }, [stackPosts, stackIndex, post.id, blockedViewerId, discussionReadsAllowed]);
 
   const ratingSave = useConfirmedRatingSave({
     resetKey: `${post.id}:${session?.user?.id || ''}`,
@@ -2041,6 +2116,7 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
         setReplyingToName(null);
         hasFetched.current = false;
         const data = await fetchComments(post.id);
+        writeCachedFeedComments(blockedViewerId, post.id, data || []);
         setComments(data || []);
         setCommentsLoaded(true);
         setShowAllComments(true);
@@ -2067,6 +2143,7 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
         setReplyingToId(null);
         hasFetched.current = false;
         const data = await fetchComments(post.id);
+        writeCachedFeedComments(blockedViewerId, post.id, data || []);
         setComments(data || []);
         setCommentsLoaded(true);
         setShowAllComments(true);
@@ -2081,6 +2158,7 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
     const requestNumber = (reviewThreadRequests.current.get(threadPostId) || 0) + 1;
     reviewThreadRequests.current.set(threadPostId, requestNumber);
     const data = await fetchComments(threadPostId);
+    writeCachedFeedComments(blockedViewerId, threadPostId, data || []);
     if (activeDiscussionScope.current !== scope || reviewThreadRequests.current.get(threadPostId) !== requestNumber) return;
     if (threadPostId === post.id) {
       setComments(data || []);
