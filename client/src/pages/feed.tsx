@@ -2470,13 +2470,6 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
             <span className="text-xs">{iceCount}</span>
           </button>
           <button
-            onClick={(e) => { e.stopPropagation(); onLike(post.id); }}
-            className={`flex items-center gap-1.5 text-sm transition-all active:scale-125 ${isLiked ? 'text-red-500' : 'text-gray-400 hover:text-red-400'}`}
-          >
-            <Heart size={15} fill={isLiked ? 'currentColor' : 'none'} />
-            <span className="text-xs">{post.likes || 0}</span>
-          </button>
-          <button
             onClick={handleCommentToggle}
             className={`flex items-center gap-1.5 text-sm ${showComments ? 'text-purple-500' : 'text-gray-400 hover:text-purple-400'} transition-colors`}
           >
@@ -3135,26 +3128,6 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
 
           {/* Primary review actions stay above the discussion they open. */}
           <div data-testid="rating-card-actions" className="flex flex-wrap items-center justify-start gap-1 px-4 pb-1 pt-1" onClick={(e) => e.stopPropagation()}>
-            {/* Compact icon-only actions; counts sit just beside their icons. */}
-            <div className="flex items-center">
-              <button
-                onClick={(e) => { e.stopPropagation(); handleReaction('up'); }}
-                className="flex h-11 items-center justify-center px-1 -ml-1 active:scale-95 transition-transform"
-                aria-label="Like"
-              >
-                <Heart size={16} className={isLiked && !localReaction ? 'text-rose-500 fill-rose-500' : 'text-[#89909D]'} strokeWidth={1.75} />
-              </button>
-              {(post.likes || 0) > 0 && (
-                <button
-                  onClick={(e) => { e.stopPropagation(); setWhoReactedOpen(v => !v); }}
-                  className="flex min-h-11 items-center justify-start pr-1 text-[13px] font-medium tabular-nums"
-                  aria-label="See who liked this"
-                >
-                  <span className={whoReactedOpen ? 'text-purple-600 underline underline-offset-2' : 'text-[#89909D]'}>{post.likes}</span>
-                </button>
-              )}
-            </div>
-
             {/* Reply — reveals the conversation bar */}
             {session?.access_token && (
               <button
@@ -4519,12 +4492,6 @@ function StandalonePost({ post, onLike, onComment, isLiked, isCommentsActive, on
               </div>
             )}
             <div className="flex items-center gap-4 mt-2 pt-2.5 border-t border-gray-50">
-              {onLike && (
-                <button onClick={() => onLike(post.id)} className={`flex items-center gap-1.5 text-sm transition-all active:scale-125 ${isLiked ? 'text-red-500' : 'text-gray-400 hover:text-red-400'}`}>
-                  <Heart size={15} fill={isLiked ? 'currentColor' : 'none'} />
-                  <span className="text-xs">{post.likes || 0}</span>
-                </button>
-              )}
               <button onClick={() => onComment?.(post.id)} className={`flex items-center gap-1.5 text-sm ${isCommentsActive ? 'text-purple-500' : 'text-gray-400 hover:text-gray-600'} transition-colors`}>
                 <MessageCircle size={15} />
                 <span className="text-xs">{post.comments || 0}</span>
@@ -4696,12 +4663,6 @@ function StandalonePost({ post, onLike, onComment, isLiked, isCommentsActive, on
             </div>
           )}
           <div className="flex items-center gap-4 mt-2.5 pt-2.5 border-t border-gray-50">
-            {onLike && (
-              <button onClick={() => onLike(post.id)} className={`flex items-center gap-1.5 text-sm transition-all active:scale-125 ${isLiked ? 'text-red-500' : 'text-gray-400 hover:text-red-400'}`}>
-                <Heart size={15} fill={isLiked ? 'currentColor' : 'none'} />
-                <span className="text-xs">{post.likes || 0}</span>
-              </button>
-            )}
             <button onClick={() => onComment?.(post.id)} className={`flex items-center gap-1.5 text-sm ${isCommentsActive ? 'text-purple-500' : 'text-gray-400 hover:text-gray-600'} transition-colors`}>
               <MessageCircle size={15} />
               <span className="text-xs">{post.comments || 0}</span>
@@ -9583,10 +9544,6 @@ export default function Feed() {
                     )}
 
                     <div className="flex items-center gap-4 pt-2 border-t border-gray-100">
-                      <div className="flex items-center gap-1.5 text-sm text-red-400">
-                        <Heart size={15} fill={highlightedPost.likes > 0 ? 'currentColor' : 'none'} />
-                        <span className="text-xs">{highlightedPost.likes || 0}</span>
-                      </div>
                       <div className="flex items-center gap-1.5 text-sm text-purple-500">
                         <MessageCircle size={15} />
                         <span className="text-xs">{highlightedPost.comments || 0}</span>
@@ -10176,13 +10133,6 @@ export default function Feed() {
                           {/* Footer */}
                           <div className="px-4 py-2.5 border-t border-gray-100 flex items-center gap-4">
                             <button
-                              onClick={() => handleLike(post.id)}
-                              className={`flex items-center gap-1.5 text-sm ${likedPosts.has(post.id) ? 'text-red-500' : 'text-gray-400 hover:text-red-500'}`}
-                            >
-                              <Heart size={16} fill={likedPosts.has(post.id) ? 'currentColor' : 'none'} />
-                              <span className="text-xs">{post.likes || 0}</span>
-                            </button>
-                            <button
                               onClick={() => setExpandedComments(prev => {
                                 const newSet = new Set(prev);
                                 if (newSet.has(post.id)) newSet.delete(post.id);
@@ -10323,14 +10273,6 @@ export default function Feed() {
                           
                           {/* Simple like/comment actions */}
                           <div className="flex items-center gap-4 mt-3 pt-3 border-t border-gray-100">
-                            <button
-                              onClick={() => handleLike(post.id)}
-                              className={`flex items-center gap-1.5 text-sm ${likedPosts.has(post.id) ? 'text-red-500' : 'text-gray-400 hover:text-red-500'}`}
-                              data-testid={`button-like-rewatch-${post.id}`}
-                            >
-                              <Heart size={16} fill={likedPosts.has(post.id) ? 'currentColor' : 'none'} />
-                              <span>{post.likes || 0}</span>
-                            </button>
                             <button
                               onClick={() => setExpandedComments(prev => {
                                 const newSet = new Set(prev);

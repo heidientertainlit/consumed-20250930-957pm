@@ -115,15 +115,12 @@ test("Review header uses bare dots and the original share arrow with preserved p
 test("Review action colors and spacing preserve icon sizes and selected states", () => {
   const start = feed.indexOf('data-testid="rating-card-actions"');
   const row = feed.slice(start, feed.indexOf("{/* Counter follow-up", start));
-  for (const icon of ["Heart", "MessageCircle", "Star"]) {
+  for (const icon of ["MessageCircle", "Star"]) {
     assert.match(row, new RegExp(`<${icon} size=\\{16\\}[^\\n]+strokeWidth=\\{1\\.75\\}`));
   }
-  assert.doesNotMatch(row, /ThumbsUp|ThumbsDown/);
-  assert.equal((row.match(/text-\[#89909D\]/g) || []).length, 5);
+  assert.doesNotMatch(row, /Heart|ThumbsUp|ThumbsDown/);
   assert.match(row, /gap-1 px-4/);
-  assert.match(row, /text-rose-500 fill-rose-500/);
   assert.match(row, /text-yellow-400 fill-yellow-400/);
-  assert.match(row, /text-purple-600 underline underline-offset-2/);
   assert.match(row, /active:scale-95/);
   assert.match(row, /<MessageCircle[^>]*\/>\s*<span[^>]*data-testid="post-comment-count"[^>]*>\{conversationCount\}<\/span>/);
   assert.match(ratingHeader, /<Forward size=\{17\} strokeWidth=\{1\.75\}/);
