@@ -846,3 +846,17 @@ mtime_ms = 1797035139768
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:b8e97142-1e2f-4984-85d7-841fe132d810/21e38a11-310c-4633-afe5-e7bdcbac6920/1aa82a1e-0add-47b3-b6a7-2f84ded5b39b"
 storage_version_token = "1797035149620602"
 content_type = "image/jpeg"
+
+[[outputs]]
+id = "rNXMLw9iBGel-YIqz-m48"
+uri = "file://generated-artifacts/add-ten-preview.jpg"
+type = "image"
+title = "Step 4 — Add 10 you like or love"
+description = "Updated onboarding Step 4 with 'Add 10 you like or love.', 'Need ideas?' section label, and smaller, subtler suggestion posters."
+logical_id = "012595b5-4cff-43e5-a131-d57b8f559f52"
+content_hash = "sha256:86a5d6df56215c021c838e523da4bc39d038d5632090f660b3ffe1becdfab93e"
+size = 62660
+mtime_ms = 1797035306692
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:b8e97142-1e2f-4984-85d7-841fe132d810/012595b5-4cff-43e5-a131-d57b8f559f52/daf30f30-9d2f-4463-bddc-5de686918500"
+storage_version_token = "1797035338658739"
+content_type = "image/jpeg"

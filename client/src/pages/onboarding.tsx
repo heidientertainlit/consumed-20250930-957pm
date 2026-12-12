@@ -1999,10 +1999,10 @@ export default function OnboardingPage() {
                 </span>
               </div>
               <h2 className="text-[22px] leading-[1.15] font-extrabold tracking-[-0.025em] text-[#19112b] mt-1">
-                Pick 10 you like or love.
+                Add 10 you like or love.
               </h2>
               <p className="text-[12.5px] text-[#5c536b] mt-1 leading-snug">
-                Search for your favorites or tap from suggestions below. 10 unlocks your sharpest DNA &amp; Friend Match.
+                Search for your favorites, or tap a few ideas below. 10 unlocks your sharpest DNA &amp; Friend Match.
               </p>
 
               {/* Live 10-pick progress bar */}
@@ -2147,20 +2147,20 @@ export default function OnboardingPage() {
               </button>
 
               <div className="mt-4 pt-3 border-t border-[#f0ebe2]">
-                <p className="text-[10.5px] font-bold tracking-[0.16em] text-[#6f58c9] uppercase mb-3">
-                  Suggested for you
+                <p className="text-[12px] font-semibold text-[#7c728d] mb-2.5">
+                  Need ideas?
                 </p>
-                <div className="space-y-4">
+                <div className="space-y-3">
               {titleRows.map((row) => {
                 const visible = row.items;
                 return (
                   <div key={row.label}>
-                    <p className="text-[11px] font-bold tracking-[0.14em] text-[#685873] uppercase mb-2">
+                    <p className="text-[10px] font-semibold tracking-[0.12em] text-[#8f869e] uppercase mb-1.5">
                       {row.label}
                     </p>
                     <div className="relative -mx-5">
                       <div
-                        className="flex gap-2.5 overflow-x-auto pb-1 px-5"
+                        className="flex gap-2 overflow-x-auto pb-1 px-5"
                         style={{ scrollbarWidth: "none" }}
                       >
                       {visible.map((item) => {
@@ -2170,13 +2170,13 @@ export default function OnboardingPage() {
                             key={item.title}
                             onMouseDown={(e) => e.preventDefault()}
                             onClick={() => addLoved(item.title)}
-                            className="relative rounded-xl overflow-hidden border transition-all active:scale-95 flex-shrink-0"
+                            className="relative rounded-lg overflow-hidden border transition-all active:scale-95 flex-shrink-0"
                             style={{
-                              width: 104,
+                              width: 82,
                               aspectRatio: "2/3",
-                              borderColor: added ? "#1d1135" : "#e5e7eb",
-                              boxShadow: added ? "0 0 12px rgba(29,17,53,0.28)" : "none",
-                              opacity: added ? 0.92 : 1,
+                              borderColor: added ? "#1d1135" : "#ebe6dc",
+                              boxShadow: added ? "0 0 10px rgba(29,17,53,0.24)" : "none",
+                              opacity: added ? 0.96 : 0.88,
                             }}
                           >
                             <img src={item.poster} alt={item.title} className="w-full h-full object-cover" loading="lazy" />
@@ -2226,7 +2226,7 @@ export default function OnboardingPage() {
               None of these — I'll do it later
             </button>
             <p className="text-center text-[12px] text-gray-400 mt-1.5">
-              Pick 10 for your sharpest DNA (or continue anytime after 3).
+              Add 10 for your sharpest DNA (or continue anytime after 3).
             </p>
           </div>
 
