@@ -14,6 +14,7 @@ type OpenGraphTags = {
   cardTitle?: string;
   cardDescription?: string;
   authorName?: string;
+  creator?: string;
   mediaTitle?: string;
   mediaType?: string;
   rating?: number;
@@ -241,6 +242,7 @@ function responseTags(
     title: compactText(values.cardTitle, 90) || title,
     description: compactText(values.cardDescription, 120) || description,
     ...(values.authorName ? { authorName: values.authorName } : {}),
+    ...(values.creator ? { creator: values.creator } : {}),
     ...(values.mediaTitle ? { mediaTitle: values.mediaTitle } : {}),
     ...(values.mediaType ? { mediaType: values.mediaType } : {}),
     ...(typeof values.rating === "number" && values.rating > 0 ? { rating: values.rating } : {}),
@@ -428,12 +430,17 @@ export function registerOpenGraphRoutes(app: Express, supabase: SupabaseClient):
     const media = await findPublicMedia(supabase, source, externalId);
     const title = compactText(media?.title, 65);
     const creator = compactText(media?.creator, 55);
+    const mediaType = compactText(req.params.type, 24);
     return responseTags(req, {
       title: title || "Discover this title on Consumed",
       description: title
         ? `See ratings, takes, and taste context for ${title}${creator ? ` by ${creator}` : ""} on Consumed.`
         : "See ratings, takes, and taste context—and decide whether it belongs on your list.",
       image: media?.image,
+      mediaTitle: title || undefined,
+      creator: creator || undefined,
+      mediaType: mediaType || undefined,
+      posterUrl: absoluteHttpUrl(media?.image) || undefined,
     });
   };
   route("/media/:type/:source/:id", mediaHandler);

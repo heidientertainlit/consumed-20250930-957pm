@@ -24,6 +24,7 @@ type ShareCardPayload = {
   title: string;
   description: string;
   authorName?: string;
+  creator?: string;
   mediaTitle?: string;
   mediaType?: string;
   rating?: number;
@@ -333,6 +334,117 @@ function renderPostShareCardSvg(payload: ShareCardPayload, hasPoster: boolean): 
   </svg>`;
 }
 
+function renderMediaShareCardSvg(payload: ShareCardPayload, hasPoster: boolean): string {
+  const assets = loadArtworkAssets();
+  const mediaTitle = compact(payload.mediaTitle || payload.title, 70);
+  const titleLines = wrapText(mediaTitle, 24, 2);
+  const creator = compact(payload.creator || "", 55);
+  const rawType = (payload.mediaType || "").trim();
+  const typeLabel = rawType
+    ? (rawType.toLowerCase() === "tv" ? "TV" : rawType.charAt(0).toUpperCase() + rawType.slice(1).toLowerCase())
+    : "";
+  const ratingVal = typeof payload.rating === "number" && Number.isFinite(payload.rating) && payload.rating > 0
+    ? Math.min(5, Math.max(0, payload.rating))
+    : null;
+
+  const contentX = 436;
+  const rightEdge = 1096;
+  let cursorY = 186;
+  const titleLineHeight = 54;
+  const titleTspans = titleLines
+    .map((line, i) => `<tspan x="${contentX}" dy="${i === 0 ? 0 : titleLineHeight}">${escapeXml(line)}</tspan>`)
+    .join("");
+  cursorY += (titleLines.length - 1) * titleLineHeight;
+
+  let creatorSvg = "";
+  if (creator) {
+    cursorY += 44;
+    creatorSvg = `<text x="${contentX}" y="${cursorY}" fill="#6b6580" font-family="Poppins" font-size="25" font-weight="500">by ${escapeXml(creator)}</text>`;
+  }
+
+  let starsSvg = "";
+  if (ratingVal !== null) {
+    const starsY = cursorY + 52;
+    const starR = 19;
+    const starGap = 46;
+    const starClips: string[] = [];
+    const starShapes: string[] = [];
+    for (let i = 1; i <= 5; i++) {
+      const cx = contentX + starR + (i - 1) * starGap;
+      const pts = starPolygonPoints(cx, starsY, starR);
+      starShapes.push(`<polygon points="${pts}" fill="#e5e1f0"/>`);
+      const fillPct = Math.max(0, Math.min(1, ratingVal - (i - 1)));
+      if (fillPct > 0) {
+        const clipId = `mc-${i}`;
+        starClips.push(`<clipPath id="${clipId}"><rect x="${cx - starR}" y="${starsY - starR}" width="${(starR * 2 * fillPct).toFixed(1)}" height="${starR * 2}"/></clipPath>`);
+        starShapes.push(`<polygon points="${pts}" fill="#facc15" clip-path="url(#${clipId})"/>`);
+      }
+    }
+    const ratingTextX = contentX + 5 * starGap + 12;
+    starsSvg = `
+      <defs>${starClips.join("")}</defs>
+      ${starShapes.join("")}
+      <text x="${ratingTextX}" y="${starsY + 10}" fill="#b45309" font-family="Poppins" font-size="25" font-weight="700">${escapeXml(formatPostRating(ratingVal))} / 5</text>
+    `;
+    cursorY = starsY + 62;
+  } else {
+    cursorY += 56;
+  }
+
+  const subtitleLines = wrapText("See ratings, takes, and taste context on Consumed.", 38, 2);
+  const subtitleTspans = subtitleLines
+    .map((line, i) => `<tspan x="${contentX}" dy="${i === 0 ? 0 : 34}">${escapeXml(line)}</tspan>`)
+    .join("");
+
+  const pillW = typeLabel ? Math.max(92, typeLabel.length * 14 + 40) : 0;
+  const pillX = rightEdge - pillW;
+
+  const posterFallback = hasPoster ? "" : `
+    <rect x="64" y="72" width="324" height="486" rx="22" fill="#ede9f8"/>
+    ${wrapText(mediaTitle, 14, 4).map((line, idx, arr) => {
+      const y = 315 - ((arr.length - 1) * 20) + idx * 40;
+      return `<text x="226" y="${y}" text-anchor="middle" fill="#7c6bb0" font-family="Poppins" font-size="28" font-weight="600">${escapeXml(line)}</text>`;
+    }).join("")}
+  `;
+
+  const logoSvg = assets.purpleLogo
+    ? `<image href="data:image/png;base64,${assets.purpleLogo}" x="436" y="514" width="210" height="48" preserveAspectRatio="xMinYMid meet"/>`
+    : `<text x="436" y="550" fill="#5b21b6" font-family="Poppins" font-size="36" font-weight="700">consumed</text>`;
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+    <defs>
+      <style>
+        @font-face { font-family: "Poppins"; src: url(data:font/ttf;base64,${assets.regular}) format("truetype"); font-weight: 400; }
+        @font-face { font-family: "Poppins"; src: url(data:font/ttf;base64,${assets.semibold}) format("truetype"); font-weight: 600; }
+        @font-face { font-family: "Poppins"; src: url(data:font/ttf;base64,${assets.bold}) format("truetype"); font-weight: 700; }
+      </style>
+    </defs>
+
+    <rect width="1200" height="630" fill="#ffffff"/>
+    <rect x="10" y="10" width="1180" height="610" rx="28" fill="#ffffff" stroke="#ede9f5" stroke-width="2"/>
+
+    <rect x="64" y="84" width="324" height="486" rx="22" fill="#4c1d95" opacity="0.12"/>
+    ${posterFallback}
+
+    <text x="${contentX}" y="98" fill="#8b84a0" font-family="Poppins" font-size="21" font-weight="500">shared on @consumed</text>
+
+    ${typeLabel ? `
+      <rect x="${pillX}" y="68" width="${pillW}" height="42" rx="21" fill="#f3effc"/>
+      <text x="${pillX + pillW / 2}" y="96" text-anchor="middle" fill="#7c3aed" font-family="Poppins" font-size="19" font-weight="600">${escapeXml(typeLabel)}</text>
+    ` : ""}
+
+    <text x="${contentX}" y="186" fill="#1f1b2e" font-family="Poppins" font-size="46" font-weight="600" letter-spacing="-0.8">${titleTspans}</text>
+
+    ${creatorSvg}
+    ${starsSvg}
+
+    <text x="${contentX}" y="${Math.min(cursorY, 456)}" fill="#5c5670" font-family="Poppins" font-size="23" font-weight="400">${subtitleTspans}</text>
+
+    ${logoSvg}
+    <text x="${rightEdge}" y="546" text-anchor="end" fill="#7c3aed" font-family="Poppins" font-size="20" font-weight="600">Tap to explore →</text>
+  </svg>`;
+}
+
 async function fetchRoundedPosterBuffer(posterUrl: string): Promise<Buffer | null> {
   try {
     const parsed = new URL(posterUrl);
@@ -375,6 +487,7 @@ export function createShareCardToken(input: Omit<ShareCardPayload, "version">): 
     title: compact(input.title, 90),
     description: compact(input.description, 120),
     ...(input.authorName ? { authorName: compact(input.authorName, 40) } : {}),
+    ...(input.creator ? { creator: compact(input.creator, 60) } : {}),
     ...(input.mediaTitle ? { mediaTitle: compact(input.mediaTitle, 80) } : {}),
     ...(input.mediaType ? { mediaType: compact(input.mediaType, 24) } : {}),
     ...(typeof input.rating === "number" && Number.isFinite(input.rating) && input.rating > 0 ? { rating: input.rating } : {}),
@@ -421,6 +534,13 @@ export async function handleShareCardImageRequest(req: any, res: any) {
   if (payload.kind === "post" && payload.mediaTitle) {
     const posterBuf = payload.posterUrl ? await fetchRoundedPosterBuffer(payload.posterUrl) : null;
     const base = sharp(Buffer.from(renderPostShareCardSvg(payload, Boolean(posterBuf))));
+    png = await (posterBuf
+      ? base.composite([{ input: posterBuf, left: 64, top: 72 }])
+      : base
+    ).png({ compressionLevel: 9 }).toBuffer();
+  } else if (payload.kind === "media" && payload.mediaTitle) {
+    const posterBuf = payload.posterUrl ? await fetchRoundedPosterBuffer(payload.posterUrl) : null;
+    const base = sharp(Buffer.from(renderMediaShareCardSvg(payload, Boolean(posterBuf))));
     png = await (posterBuf
       ? base.composite([{ input: posterBuf, left: 64, top: 72 }])
       : base
