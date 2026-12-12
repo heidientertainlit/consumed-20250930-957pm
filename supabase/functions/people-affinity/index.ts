@@ -43,6 +43,51 @@ async function trackedCounts(db: any, ids: string[]) {
   return output;
 }
 
+const PAGE_SIZE = 1000;
+
+async function fetchAllSignals(db: any, userIds: string[]) {
+  if (!userIds.length) return [] as any[];
+  const rows: any[] = [];
+  for (let start = 0; start < userIds.length; start += 25) {
+    const chunk = userIds.slice(start, start + 25);
+    for (let offset = 0; ; offset += PAGE_SIZE) {
+      const { data, error } = await db
+        .from("user_dna_signals")
+        .select("user_id,signal_type,signal_value,strength")
+        .in("user_id", chunk)
+        .order("id", { ascending: true })
+        .range(offset, offset + PAGE_SIZE - 1);
+      if (error) throw new Error(`Could not load comparison signals: ${error.message}`);
+      const batch = data || [];
+      rows.push(...batch);
+      if (batch.length < PAGE_SIZE) break;
+    }
+  }
+  return rows;
+}
+
+async function fetchAllLovedRatings(db: any, userIds: string[]) {
+  if (!userIds.length) return [] as any[];
+  const rows: any[] = [];
+  for (let start = 0; start < userIds.length; start += 25) {
+    const chunk = userIds.slice(start, start + 25);
+    for (let offset = 0; ; offset += PAGE_SIZE) {
+      const { data, error } = await db
+        .from("media_ratings")
+        .select("user_id,media_title,media_type,media_external_id,media_external_source,rating")
+        .in("user_id", chunk)
+        .gte("rating", 4)
+        .order("id", { ascending: true })
+        .range(offset, offset + PAGE_SIZE - 1);
+      if (error) throw new Error(`Could not load shared titles: ${error.message}`);
+      const batch = data || [];
+      rows.push(...batch);
+      if (batch.length < PAGE_SIZE) break;
+    }
+  }
+  return rows;
+}
+
 function sharedTitles(data: any[], a: string, b: string) {
   const loved = new Map<string, Map<string, any>>();
   for (const item of data || []) if (item.media_title) {
@@ -74,15 +119,13 @@ serve(async (req) => {
     const { data: me, error: meError } = await db.from("users").select("id").eq("id", user.id).maybeSingle();
     if (meError || !me) return json({ error: `Could not load your account: ${meError?.message || "account not found"}` }, 500);
     const myId = me.id;
-    const [{ data: myProfile, error: profileError }, mySignalsResult, myEligibilityResult] = await Promise.all([
+    const [{ data: myProfile, error: profileError }, mySignals, myEligibilityResult] = await Promise.all([
       db.from("dna_profiles").select("id,label,tagline").eq("user_id", myId).maybeSingle(),
-      db.from("user_dna_signals").select("signal_type,signal_value,strength").eq("user_id", myId),
+      fetchAllSignals(db, [myId]),
       db.from("people_affinity_eligibility").select("tracked_items").eq("user_id", myId).maybeSingle(),
     ]);
     if (profileError) return json({ error: `Could not load your DNA profile: ${profileError.message}` }, 500);
-    if (mySignalsResult.error) return json({ error: `Could not load your DNA signals: ${mySignalsResult.error.message}` }, 500);
     if (myEligibilityResult.error) return json({ error: `Could not load your tracking readiness: ${myEligibilityResult.error.message}` }, 500);
-    const mySignals = mySignalsResult.data || [];
     const batchSize = Math.min(25, Math.max(1, Number(body.batch_size) || 25));
     const requestedCursor = body.action === "more" && body.cursor && typeof body.cursor === "object"
       ? { friend: !!body.cursor.friend, id: String(body.cursor.id || "") }
@@ -129,27 +172,16 @@ serve(async (req) => {
 
       let comparison = cached?.insights?.algorithm_version === AFFINITY_ALGORITHM_VERSION ? cached : null;
       if (!comparison) {
-        const [signalsResult, ratingsResult] = await Promise.all([
-          db.from("user_dna_signals")
-            .select("user_id,signal_type,signal_value,strength")
-            .in("user_id", [myId, candidateId]),
-          db.from("media_ratings")
-            .select("user_id,media_title,media_type,media_external_id,media_external_source,rating")
-            .in("user_id", [myId, candidateId])
-            .gte("rating", 4),
+        const [candidateSignals, lovedRatings] = await Promise.all([
+          fetchAllSignals(db, [candidateId]),
+          fetchAllLovedRatings(db, [myId, candidateId]),
         ]);
-        if (signalsResult.error) return json({ error: `Could not load comparison signals: ${signalsResult.error.message}` }, 500);
-        if (ratingsResult.error) return json({ error: `Could not load shared titles: ${ratingsResult.error.message}` }, 500);
-        const signals = signalsResult.data || [];
-        const evidence = scoreAffinitySignals(
-          signals.filter((signal: any) => signal.user_id === myId),
-          signals.filter((signal: any) => signal.user_id === candidateId),
-        );
+        const evidence = scoreAffinitySignals(mySignals, candidateSignals);
         const row = {
           user_id_1: userId1,
           user_id_2: userId2,
           ...evidence,
-          shared_titles: sharedTitles(ratingsResult.data || [], myId, candidateId),
+          shared_titles: sharedTitles(lovedRatings, myId, candidateId),
           computed_at: new Date().toISOString(),
           expires_at: new Date(Date.now() + 86400000).toISOString(),
         };
@@ -204,31 +236,30 @@ serve(async (req) => {
     const missing = ordered.filter((person: any) => !comparisons.has(person.id));
     let comparedNow = 0;
     if (missing.length) {
-      const signalIds = [myId, ...missing.map((p: any) => p.id)];
-      const [freshSignalsResult, ratingsResult] = await Promise.all([
-        db.from("user_dna_signals").select("user_id,signal_type,signal_value,strength").in("user_id", signalIds),
-        db.from("media_ratings")
-          .select("user_id,media_title,media_type,media_external_id,media_external_source,rating")
-          .in("user_id", signalIds)
-          .gte("rating", 4),
+      const missingIds = missing.map((person: any) => person.id);
+      const signalIds = [myId, ...missingIds];
+      const [candidateSignals, lovedRatings] = await Promise.all([
+        fetchAllSignals(db, missingIds),
+        fetchAllLovedRatings(db, signalIds),
       ]);
-      if (freshSignalsResult.error) return json({ error: `Could not load comparison signals: ${freshSignalsResult.error.message}` }, 500);
-      if (ratingsResult.error) return json({ error: `Could not load shared titles: ${ratingsResult.error.message}` }, 500);
-      const freshSignals = freshSignalsResult.data || [];
-      const grouped = new Map<string, any[]>(); for (const s of freshSignals || []) grouped.set(s.user_id, [...(grouped.get(s.user_id) || []), s]);
+      const grouped = new Map<string, any[]>();
+      for (const s of candidateSignals) {
+        const bucket = grouped.get(s.user_id);
+        if (bucket) bucket.push(s);
+        else grouped.set(s.user_id, [s]);
+      }
       const rows = missing.map((person: any) => {
-        const evidence = scoreAffinitySignals(grouped.get(myId) || [], grouped.get(person.id) || []);
+        const evidence = scoreAffinitySignals(mySignals, grouped.get(person.id) || []);
         const [user_id_1, user_id_2] = pair(myId, person.id);
         return {
           user_id_1,
           user_id_2,
           ...evidence,
-          shared_titles: sharedTitles(ratingsResult.data || [], myId, person.id),
+          shared_titles: sharedTitles(lovedRatings, myId, person.id),
           computed_at: new Date().toISOString(),
           expires_at: new Date(Date.now() + 86400000).toISOString(),
         };
       });
-      const missingIds = missing.map((person: any) => person.id);
       const [forwardDelete, reverseDelete] = await Promise.all([
         db.from("dna_comparisons").delete().eq("user_id_1", myId).in("user_id_2", missingIds),
         db.from("dna_comparisons").delete().in("user_id_1", missingIds).eq("user_id_2", myId),
