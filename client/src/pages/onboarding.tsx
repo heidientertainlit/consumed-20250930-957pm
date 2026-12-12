@@ -2002,7 +2002,7 @@ export default function OnboardingPage() {
                 Add 10 you like or love.
               </h2>
               <p className="text-[12.5px] text-[#5c536b] mt-1 leading-snug">
-                Search for favorites you genuinely love — the more accurate your picks, the sharper your DNA &amp; Friend Match.
+                Search and add your favorites to unlock your DNA.
               </p>
 
               {/* Live 10-pick progress bar */}
