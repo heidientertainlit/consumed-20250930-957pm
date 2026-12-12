@@ -1315,6 +1315,235 @@ const formatDate = (dateStr: string) => {
 const FEED_COMMENTS_CACHE_TTL_MS = 120_000;
 const feedCommentsCache = new Map<string, { data: any[]; fetchedAt: number }>();
 const feedCommentsInFlight = new Map<string, Promise<any[]>>();
+const feedRelatedChatterCache = new Map<string, { data: RelatedFeedRating[]; fetchedAt: number }>();
+const feedRelatedChatterInFlight = new Map<string, Promise<RelatedFeedRating[]>>();
+const viewerFriendIdsCache = new Map<string, { ids: Set<string>; fetchedAt: number }>();
+
+async function loadAcceptedFriendIdsCached(currentId: string): Promise<Set<string>> {
+  const cached = viewerFriendIdsCache.get(currentId);
+  if (cached && Date.now() - cached.fetchedAt <= FEED_COMMENTS_CACHE_TTL_MS) {
+    return cached.ids;
+  }
+  const { data } = await supabase
+    .from('friendships')
+    .select('user_id, friend_id')
+    .or(`user_id.eq.${currentId},friend_id.eq.${currentId}`)
+    .eq('status', 'accepted');
+  const ids = new Set<string>(
+    (data || []).map((friendship: any) =>
+      friendship.user_id === currentId ? friendship.friend_id : friendship.user_id
+    )
+  );
+  viewerFriendIdsCache.set(currentId, { ids, fetchedAt: Date.now() });
+  return ids;
+}
+
+function relatedChatterCacheKey(params: {
+  viewerId?: string | null;
+  feedAudience: string;
+  postId: string;
+  externalSource: string;
+  externalId: string;
+  blockedKey: string;
+}) {
+  return `${params.viewerId || 'guest'}:${params.feedAudience}:${params.postId}:${params.externalSource}:${params.externalId}:${params.blockedKey}`;
+}
+
+function readCachedRelatedChatter(key: string): RelatedFeedRating[] | null {
+  const entry = feedRelatedChatterCache.get(key);
+  if (!entry) return null;
+  if (Date.now() - entry.fetchedAt > FEED_COMMENTS_CACHE_TTL_MS) {
+    feedRelatedChatterCache.delete(key);
+    return null;
+  }
+  return entry.data;
+}
+
+async function fetchRelatedChatterCached(params: {
+  cacheKey: string;
+  externalId: string;
+  externalSource: string;
+  canonicalMediaId?: string | null;
+  primaryUserId?: string | null;
+  primaryPostId: string;
+  currentId?: string | null;
+  feedAudience: string;
+  blockedUserIds: string[];
+}): Promise<RelatedFeedRating[]> {
+  const cached = readCachedRelatedChatter(params.cacheKey);
+  if (cached) return cached;
+  const existing = feedRelatedChatterInFlight.get(params.cacheKey);
+  if (existing) return existing;
+
+  const promise = (async (): Promise<RelatedFeedRating[]> => {
+    const isFriendsOnly = params.feedAudience === 'friends';
+    const chatterPostTypes = [
+      'rating', 'rate-review', 'rate_review', 'review',
+      'thought', 'discussion', 'hot_take', 'question',
+      'add-to-list', 'rewatch',
+    ];
+    const cleanChatterContent = (p: any): string => {
+      const text = String(p?.content || '').trim();
+      if (!text) return '';
+      if (p?.post_type === 'add-to-list' && /^Added\s+.+\s+to\s+/i.test(text)) return '';
+      return text;
+    };
+
+    const legacyPublicPostsQuery = supabase
+      .from('social_posts')
+      .select('id, user_id, post_type, content, rating, contains_spoilers, likes_count, created_at')
+      .eq('visibility', 'public')
+      .eq('media_external_id', params.externalId)
+      .eq('media_external_source', params.externalSource)
+      .in('post_type', chatterPostTypes)
+      .order('created_at', { ascending: false })
+      .limit(30);
+
+    const canonicalPublicPostsQuery = params.canonicalMediaId
+      ? supabase
+          .from('social_posts')
+          .select('id, user_id, post_type, content, rating, contains_spoilers, likes_count, created_at')
+          .eq('visibility', 'public')
+          .eq('canonical_media_id', params.canonicalMediaId)
+          .in('post_type', chatterPostTypes)
+          .order('created_at', { ascending: false })
+          .limit(30)
+      : Promise.resolve({ data: [], error: null });
+
+    const ratingsQuery = params.currentId
+      ? (params.canonicalMediaId
+          ? supabase.from('media_ratings').select('rating, user_id').eq('canonical_media_id', params.canonicalMediaId)
+          : supabase.from('media_ratings').select('rating, user_id').eq('media_external_id', params.externalId).eq('media_external_source', params.externalSource))
+      : Promise.resolve({ data: [], error: null });
+
+    const [ratingsRes, friendIds, canonicalPostsResult, legacyPostsResult] = await Promise.all([
+      ratingsQuery,
+      params.currentId ? loadAcceptedFriendIdsCached(params.currentId) : Promise.resolve(new Set<string>()),
+      canonicalPublicPostsQuery,
+      legacyPublicPostsQuery,
+    ]);
+
+    const ratings = ratingsRes?.data || [];
+    const blockedSet = new Set(params.blockedUserIds);
+    const postsByUser = new Map<string, any>();
+    const considerPost = (p: any, preferOverExisting: boolean) => {
+      if (!p?.user_id || blockedSet.has(p.user_id)) return;
+      if (params.primaryUserId && p.user_id === params.primaryUserId) return;
+      if (params.primaryPostId && String(p.id) === params.primaryPostId) return;
+      if (isFriendsOnly && p.user_id !== params.currentId && !friendIds.has(p.user_id)) return;
+      const cleanedText = cleanChatterContent(p);
+      const hasText = cleanedText.length > 0;
+      const hasStars = Number(p.rating || 0) > 0;
+      if (!hasText && !hasStars) return;
+      const normalizedPost = cleanedText !== (p.content || '').trim() ? { ...p, content: cleanedText || null } : p;
+      const existingPost = postsByUser.get(p.user_id);
+      const existingHasText = Boolean(existingPost?.content?.trim());
+      if (!existingPost || (preferOverExisting && !existingHasText) || (hasText && !existingHasText)) {
+        postsByUser.set(p.user_id, normalizedPost);
+      }
+    };
+    (legacyPostsResult?.data || []).forEach((p: any) => considerPost(p, false));
+    (canonicalPostsResult?.data || []).forEach((p: any) => considerPost(p, true));
+
+    const friendRatingsByUser = new Map<string, number>();
+    ratings.forEach((r: any) => {
+      if (!r?.user_id || blockedSet.has(r.user_id)) return;
+      if (r.user_id === params.currentId || (friendIds.has(r.user_id) && r.user_id !== params.primaryUserId)) {
+        const val = Number(r.rating);
+        if (val > 0) friendRatingsByUser.set(r.user_id, val);
+      }
+    });
+
+    const candidateUserIds = Array.from(new Set<string>([
+      ...Array.from(friendRatingsByUser.keys()),
+      ...Array.from(postsByUser.keys()),
+    ])).filter((uid) => {
+      if (blockedSet.has(uid)) return false;
+      if (params.primaryUserId && uid === params.primaryUserId) return false;
+      if (isFriendsOnly && uid !== params.currentId && !friendIds.has(uid)) return false;
+      const p = postsByUser.get(uid);
+      const ratingVal = friendRatingsByUser.get(uid) ?? Number(p?.rating || 0);
+      return ratingVal > 0 || Boolean(p?.content?.trim());
+    });
+
+    if (candidateUserIds.length === 0) {
+      feedRelatedChatterCache.set(params.cacheKey, { data: [], fetchedAt: Date.now() });
+      return [];
+    }
+
+    const posts = candidateUserIds.map((uid) => postsByUser.get(uid)).filter(Boolean);
+    const postIds = posts.map((p: any) => p.id);
+
+    // Run profile lookup + likes/reactions in parallel instead of sequentially!
+    const [usersResult, viewerLikesResult, reactionsResult] = await Promise.all([
+      supabase
+        .from('public_user_profiles')
+        .select('id, user_name, display_name, first_name, last_name, avatar')
+        .in('id', candidateUserIds),
+      postIds.length && params.currentId
+        ? supabase.from('social_post_likes').select('social_post_id')
+            .eq('user_id', params.currentId).in('social_post_id', postIds)
+        : Promise.resolve({ data: [], error: null }),
+      postIds.length
+        ? supabase.from('post_reactions').select('social_post_id, user_id, reaction')
+            .in('social_post_id', postIds).eq('reaction', 'disagree')
+        : Promise.resolve({ data: [], error: null }),
+    ]);
+
+    if (viewerLikesResult.error || reactionsResult.error) throw new Error('Could not load review votes.');
+    const userMap: Record<string, any> = {};
+    (usersResult.data || []).forEach((u: any) => { userMap[u.id] = u; });
+    const likedPostIds = new Set((viewerLikesResult.data || []).map((like: any) => like.social_post_id));
+    const reactions = reactionsResult.data || [];
+
+    const sortedUserIds = [...candidateUserIds].sort((a, b) => {
+      const score = (uid: string) => {
+        const p = postsByUser.get(uid);
+        const hasText = Boolean(p?.content?.trim()) ? 1 : 0;
+        if (uid === params.currentId) return 100 + hasText;
+        if (friendIds.has(uid)) return 50 + hasText * 10;
+        return hasText * 10;
+      };
+      const diff = score(b) - score(a);
+      if (diff !== 0) return diff;
+      const timeA = postsByUser.get(a)?.created_at ? new Date(postsByUser.get(a).created_at).getTime() : 0;
+      const timeB = postsByUser.get(b)?.created_at ? new Date(postsByUser.get(b).created_at).getTime() : 0;
+      return timeB - timeA;
+    });
+
+    const result: RelatedFeedRating[] = sortedUserIds.map((uid) => {
+      const p = postsByUser.get(uid);
+      const ratingVal = friendRatingsByUser.get(uid) ?? Number(p?.rating || 0);
+      return {
+        userId: uid,
+        userName: userMap[uid]?.user_name || '',
+        displayName: formatFeedName(
+          userMap[uid]?.display_name,
+          userMap[uid]?.user_name,
+          userMap[uid]?.first_name,
+          userMap[uid]?.last_name,
+        ),
+        avatar: userMap[uid]?.avatar || undefined,
+        rating: Number.isFinite(ratingVal) ? ratingVal : 0,
+        content: p?.content?.trim() || undefined,
+        containsSpoilers: p?.contains_spoilers || false,
+        postId: p?.id,
+        likes: p?.likes_count || 0,
+        isLiked: likedPostIds.has(p?.id),
+        downVoteCount: reactions.filter((reaction: any) => reaction.social_post_id === p?.id).length,
+        currentUserVote: params.currentId && reactions.some((reaction: any) => reaction.social_post_id === p?.id && reaction.user_id === params.currentId)
+          ? 'down' : likedPostIds.has(p?.id) ? 'up' : null,
+      };
+    });
+    feedRelatedChatterCache.set(params.cacheKey, { data: result, fetchedAt: Date.now() });
+    return result;
+  })().finally(() => {
+    feedRelatedChatterInFlight.delete(params.cacheKey);
+  });
+
+  feedRelatedChatterInFlight.set(params.cacheKey, promise);
+  return promise;
+}
 
 function feedCommentsCacheKey(viewerScope: string | null | undefined, postId: string) {
   return `${viewerScope || 'guest'}:${postId}`;
@@ -1733,188 +1962,66 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
     return () => { active = false; };
   }, [post.user?.id, session?.user?.id, session?.access_token, post.type]);
 
+  const currentRelatedChatterKey = (() => {
+    const externalId = post.externalId || post.mediaItems?.[0]?.externalId;
+    const externalSource = post.externalSource || post.mediaItems?.[0]?.externalSource;
+    if (!externalId || !externalSource) return '';
+    return relatedChatterCacheKey({
+      viewerId: session?.user?.id,
+      feedAudience,
+      postId: String(post.id || ''),
+      externalSource,
+      externalId,
+      blockedKey: blockedUserIdsKey,
+    });
+  })();
+
   // Related chatter: combine friends' ratings + public media takes (rated and unrated)
   // so every media card feels like one shared conversation. Non-friends only appear
   // through explicit public social_posts (never private media_ratings).
   useEffect(() => {
-    setRelatedRatings([]);
     const externalId = post.externalId || post.mediaItems?.[0]?.externalId;
     const externalSource = post.externalSource || post.mediaItems?.[0]?.externalSource;
     const currentId = session?.user?.id;
     const isFriendsOnly = feedAudience === "friends";
-    if (!externalId || !externalSource) return;
-    if (isFriendsOnly && !currentId) return;
+    if (!externalId || !externalSource || !currentRelatedChatterKey) {
+      setRelatedRatings([]);
+      return;
+    }
+    if (isFriendsOnly && !currentId) {
+      setRelatedRatings([]);
+      return;
+    }
     if (currentId && !blockedUsers.isSuccess) return;
+
+    const cached = readCachedRelatedChatter(currentRelatedChatterKey);
+    if (cached) {
+      setLoadedRelatedRatingKey(viewerRatingKey);
+      setRelatedRatings(cached);
+      return;
+    }
+
+    setRelatedRatings([]);
     let cancelled = false;
-    const primaryUserId = post.user?.id;
-    const primaryPostId = post.id ? String(post.id) : "";
-
-    const chatterPostTypes = [
-      'rating', 'rate-review', 'rate_review', 'review',
-      'thought', 'discussion', 'hot_take', 'question',
-      'add-to-list', 'rewatch',
-    ];
-    const cleanChatterContent = (p: any): string => {
-      const text = String(p?.content || '').trim();
-      if (!text) return '';
-      if (p?.post_type === 'add-to-list' && /^Added\s+.+\s+to\s+/i.test(text)) return '';
-      return text;
-    };
-
-    const legacyPublicPostsQuery = supabase
-      .from('social_posts')
-      .select('id, user_id, post_type, content, rating, contains_spoilers, likes_count, created_at')
-      .eq('visibility', 'public')
-      .eq('media_external_id', externalId)
-      .eq('media_external_source', externalSource)
-      .in('post_type', chatterPostTypes)
-      .order('created_at', { ascending: false })
-      .limit(30);
-
-    const canonicalPublicPostsQuery = canonicalMediaId
-      ? supabase
-          .from('social_posts')
-          .select('id, user_id, post_type, content, rating, contains_spoilers, likes_count, created_at')
-          .eq('visibility', 'public')
-          .eq('canonical_media_id', canonicalMediaId)
-          .in('post_type', chatterPostTypes)
-          .order('created_at', { ascending: false })
-          .limit(30)
-      : Promise.resolve({ data: [], error: null });
-
-    Promise.all([
-      currentId ? fetchPreferredRatings(externalId, externalSource) : Promise.resolve([]),
-      currentId
-        ? supabase
-            .from('friendships')
-            .select('user_id, friend_id')
-            .or(`user_id.eq.${currentId},friend_id.eq.${currentId}`)
-            .eq('status', 'accepted')
-        : Promise.resolve({ data: [], error: null }),
-      canonicalPublicPostsQuery,
-      legacyPublicPostsQuery,
-    ]).then(async ([ratings, friendshipsResult, canonicalPostsResult, legacyPostsResult]) => {
-        if (cancelled) return;
-        const friendIds = new Set<string>(
-          (friendshipsResult.data || []).map((friendship: any) =>
-            friendship.user_id === currentId ? friendship.friend_id : friendship.user_id
-          )
-        );
-        const blockedSet = new Set(blockedUserIds);
-
-        // Merge canonical + legacy public posts per user (canonical wins when both exist).
-        const postsByUser = new Map<string, any>();
-        const considerPost = (p: any, preferOverExisting: boolean) => {
-          if (!p?.user_id || blockedSet.has(p.user_id)) return;
-          if (primaryUserId && p.user_id === primaryUserId) return;
-          if (primaryPostId && String(p.id) === primaryPostId) return;
-          if (isFriendsOnly && p.user_id !== currentId && !friendIds.has(p.user_id)) return;
-          const cleanedText = cleanChatterContent(p);
-          const hasText = cleanedText.length > 0;
-          const hasStars = Number(p.rating || 0) > 0;
-          if (!hasText && !hasStars) return;
-          const normalizedPost = cleanedText !== (p.content || '').trim() ? { ...p, content: cleanedText || null } : p;
-          const existing = postsByUser.get(p.user_id);
-          const existingHasText = Boolean(existing?.content?.trim());
-          if (!existing || (preferOverExisting && !existingHasText) || (hasText && !existingHasText)) {
-            postsByUser.set(p.user_id, normalizedPost);
-          }
-        };
-        (legacyPostsResult?.data || []).forEach((p: any) => considerPost(p, false));
-        (canonicalPostsResult?.data || []).forEach((p: any) => considerPost(p, true));
-
-        // Ratings from media_ratings: strictly own rating + accepted friends.
-        const friendRatingsByUser = new Map<string, number>();
-        (ratings || []).forEach((r: any) => {
-          if (!r?.user_id || blockedSet.has(r.user_id)) return;
-          if (r.user_id === currentId || (friendIds.has(r.user_id) && r.user_id !== primaryUserId)) {
-            const val = Number(r.rating);
-            if (val > 0) friendRatingsByUser.set(r.user_id, val);
-          }
-        });
-
-        const candidateUserIds = Array.from(new Set<string>([
-          ...Array.from(friendRatingsByUser.keys()),
-          ...Array.from(postsByUser.keys()),
-        ])).filter((uid) => {
-          if (blockedSet.has(uid)) return false;
-          if (primaryUserId && uid === primaryUserId) return false;
-          if (isFriendsOnly && uid !== currentId && !friendIds.has(uid)) return false;
-          const p = postsByUser.get(uid);
-          const ratingVal = friendRatingsByUser.get(uid) ?? Number(p?.rating || 0);
-          return ratingVal > 0 || Boolean(p?.content?.trim());
-        });
-
-        if (candidateUserIds.length === 0) return;
-
-        const { data: users } = await supabase
-          .from('public_user_profiles')
-          .select('id, user_name, display_name, first_name, last_name, avatar')
-          .in('id', candidateUserIds);
-        const userMap: Record<string, any> = {};
-        (users || []).forEach((u: any) => { userMap[u.id] = u; });
-
-        const posts = candidateUserIds.map((uid) => postsByUser.get(uid)).filter(Boolean);
-        const postIds = posts.map((p: any) => p.id);
-        const [viewerLikesResult, reactionsResult] = postIds.length
-          ? await Promise.all([
-            currentId
-              ? supabase.from('social_post_likes').select('social_post_id')
-                  .eq('user_id', currentId).in('social_post_id', postIds)
-              : Promise.resolve({ data: [], error: null }),
-            supabase.from('post_reactions').select('social_post_id, user_id, reaction')
-              .in('social_post_id', postIds).eq('reaction', 'disagree'),
-          ])
-          : [{ data: [], error: null }, { data: [], error: null }];
-        if (viewerLikesResult.error || reactionsResult.error) throw new Error('Could not load review votes.');
+    fetchRelatedChatterCached({
+      cacheKey: currentRelatedChatterKey,
+      externalId,
+      externalSource,
+      canonicalMediaId,
+      primaryUserId: post.user?.id,
+      primaryPostId: post.id ? String(post.id) : '',
+      currentId,
+      feedAudience,
+      blockedUserIds,
+    })
+      .then((rows) => {
         if (cancelled) return;
         setLoadedRelatedRatingKey(viewerRatingKey);
-        const likedPostIds = new Set((viewerLikesResult.data || []).map((like: any) => like.social_post_id));
-        const reactions = reactionsResult.data || [];
-
-        // Order: viewer -> accepted friends -> written takes -> star-only ratings, newest first within tier.
-        const sortedUserIds = [...candidateUserIds].sort((a, b) => {
-          const score = (uid: string) => {
-            const p = postsByUser.get(uid);
-            const hasText = Boolean(p?.content?.trim()) ? 1 : 0;
-            if (uid === currentId) return 100 + hasText;
-            if (friendIds.has(uid)) return 50 + hasText * 10;
-            return hasText * 10;
-          };
-          const diff = score(b) - score(a);
-          if (diff !== 0) return diff;
-          const timeA = postsByUser.get(a)?.created_at ? new Date(postsByUser.get(a).created_at).getTime() : 0;
-          const timeB = postsByUser.get(b)?.created_at ? new Date(postsByUser.get(b).created_at).getTime() : 0;
-          return timeB - timeA;
-        });
-
-        setRelatedRatings(sortedUserIds.map((uid) => {
-          const p = postsByUser.get(uid);
-          const ratingVal = friendRatingsByUser.get(uid) ?? Number(p?.rating || 0);
-          return {
-            userId: uid,
-            userName: userMap[uid]?.user_name || '',
-            displayName: formatFeedName(
-              userMap[uid]?.display_name,
-              userMap[uid]?.user_name,
-              userMap[uid]?.first_name,
-              userMap[uid]?.last_name,
-            ),
-            avatar: userMap[uid]?.avatar || undefined,
-            rating: Number.isFinite(ratingVal) ? ratingVal : 0,
-            content: p?.content?.trim() || undefined,
-            containsSpoilers: p?.contains_spoilers || false,
-            postId: p?.id,
-            likes: p?.likes_count || 0,
-            isLiked: likedPostIds.has(p?.id),
-            downVoteCount: reactions.filter((reaction: any) => reaction.social_post_id === p?.id).length,
-            currentUserVote: currentId && reactions.some((reaction: any) => reaction.social_post_id === p?.id && reaction.user_id === currentId)
-              ? 'down' : likedPostIds.has(p?.id) ? 'up' : null,
-          };
-        }));
-      }).catch(error => console.error('Could not load additional ratings', error));
+        setRelatedRatings(rows);
+      })
+      .catch(error => console.error('Could not load additional ratings', error));
     return () => { cancelled = true; };
-  }, [post.id, post.externalId, post.externalSource, canonicalMediaId, post.user?.id, session?.user?.id, viewerRatingKey, blockedUserIdsKey, blockedUsers.isSuccess, feedAudience]);
+  }, [post.id, post.externalId, post.externalSource, canonicalMediaId, post.user?.id, session?.user?.id, viewerRatingKey, blockedUserIdsKey, blockedUsers.isSuccess, feedAudience, currentRelatedChatterKey]);
 
   // Auto-load comments for rating/review cards so they show inline without a tap.
   // The same component instance can be handed a DIFFERENT post (promoted card slots
@@ -1977,19 +2084,44 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
     };
   }, [post.id, post.type, session?.access_token, blockedViewerId, discussionReadsAllowed]);
 
-  // Silently prefetch comments for neighboring carousel slides so flipping cards shows
-  // conversations immediately instead of waiting on a fresh network round-trip.
+  // Silently prefetch BOTH comments AND related chatter for neighboring carousel slides
+  // so flipping cards shows full conversations on frame 0 without waiting on network calls.
   useEffect(() => {
     if (!discussionReadsAllowed || !stackPosts?.length || stackIndex == null) return;
     const neighborIndices = [stackIndex + 1, stackIndex + 2, stackIndex + 3, stackIndex - 1];
+    const currentId = session?.user?.id;
+    const isFriendsOnly = feedAudience === 'friends';
     for (const idx of neighborIndices) {
       const neighbor = stackPosts[idx];
       if (!neighbor?.id || neighbor.id === post.id) continue;
       const isRating = neighbor.type === 'rating' || neighbor.type === 'review' || neighbor.type === 'rate-review' || neighbor.type === 'thought';
       if (!isRating) continue;
       void fetchFeedCommentsCached(blockedViewerId, neighbor.id, fetchComments).catch(() => {});
+      const extId = neighbor.externalId || neighbor.mediaItems?.[0]?.externalId;
+      const extSource = neighbor.externalSource || neighbor.mediaItems?.[0]?.externalSource;
+      if (extId && extSource && (!isFriendsOnly || currentId)) {
+        const key = relatedChatterCacheKey({
+          viewerId: currentId,
+          feedAudience,
+          postId: String(neighbor.id),
+          externalSource: extSource,
+          externalId: extId,
+          blockedKey: blockedUserIdsKey,
+        });
+        void fetchRelatedChatterCached({
+          cacheKey: key,
+          externalId: extId,
+          externalSource: extSource,
+          canonicalMediaId: neighbor.canonicalMediaId || neighbor.mediaItems?.[0]?.canonicalMediaId || null,
+          primaryUserId: neighbor.user?.id,
+          primaryPostId: String(neighbor.id),
+          currentId,
+          feedAudience,
+          blockedUserIds,
+        }).catch(() => {});
+      }
     }
-  }, [stackPosts, stackIndex, post.id, blockedViewerId, discussionReadsAllowed]);
+  }, [stackPosts, stackIndex, post.id, blockedViewerId, discussionReadsAllowed, session?.user?.id, feedAudience, blockedUserIdsKey]);
 
   const ratingSave = useConfirmedRatingSave({
     resetKey: `${post.id}:${session?.user?.id || ''}`,
@@ -2874,17 +3006,34 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
       : (post.rating || 0);
     const hasRating = primaryRating > 0;
     const mediaCreator = (post as any)._rawPost?.mediaItems?.[0]?.creator || (post as any).mediaCreator || '';
+    const cachedRenderComments = discussionReadsAllowed && post.id
+      ? readCachedFeedComments(blockedViewerId, post.id)
+      : null;
+    const effectiveComments = commentsLoaded && lastCommentsPostId.current === post.id && lastCommentsViewerId.current === blockedViewerId
+      ? comments
+      : (cachedRenderComments || []);
+    const effectiveCommentsReady = Boolean(
+      (commentsLoaded && lastCommentsPostId.current === post.id && lastCommentsViewerId.current === blockedViewerId)
+      || cachedRenderComments
+    );
+    const cachedRenderRelated = discussionReadsAllowed && currentRelatedChatterKey
+      ? readCachedRelatedChatter(currentRelatedChatterKey)
+      : null;
+    const effectiveRelatedRatings = loadedRelatedRatingKey === viewerRatingKey
+      ? relatedRatings
+      : (cachedRenderRelated || []);
+
     const flattenConversation = (items: any[]): any[] =>
       items.flatMap((comment: any) => [comment, ...flattenConversation(comment.replies || [])]);
-    const flattenedConversation = flattenConversation(comments);
-    const directCommentCount = commentsLoaded
+    const flattenedConversation = flattenConversation(effectiveComments);
+    const directCommentCount = effectiveCommentsReady
       ? flattenedConversation.length
       : Math.max(post.comments || 0, flattenedConversation.length);
     const discussionEntries = buildFeedConversation({
       primaryAuthorId: post.user?.id,
-      ratings: loadedRelatedRatingKey === viewerRatingKey ? relatedRatings : [],
-      comments: commentsLoaded && discussionReadsAllowed && lastCommentsPostId.current === post.id && lastCommentsViewerId.current === blockedViewerId
-        ? filterCommentsForBlockedUsers(comments, blockedUserIds) : [],
+      ratings: effectiveRelatedRatings,
+      comments: effectiveCommentsReady && discussionReadsAllowed
+        ? filterCommentsForBlockedUsers(effectiveComments, blockedUserIds) : [],
       viewerId: session?.user?.id,
       ownRating: ratingSubmitted && loadedViewerRatingKey === viewerRatingKey ? ratingValue : undefined,
       ownAvatar: session?.user?.user_metadata?.avatar_url,
