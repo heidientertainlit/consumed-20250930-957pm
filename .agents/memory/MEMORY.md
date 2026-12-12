@@ -7,6 +7,7 @@
 - [Catalog adult-content boundary](catalog-adult-content-boundary.md) — TMDB collection adult=false can be wrong; block pornography server-side without censoring mainstream mature media.
 - [Track collection placement](track-collection-placement.md) — movie collections temporarily disabled; preserve book series. If restored, collections belong within Top results, not above them.
 - [DNA compare gate](dna-compare-gate.md) — friend comparison unlocks at survey + 10 items (frontend + compare-dna-friend fn must agree); <30 items shows "early match" tag. /identity page deleted; /profile (user-profile.tsx) is the live DNA page.
+- [DNA archetype naming](dna-archetype-naming.md) — use the 54 genre-free personality titles (3 per family × 18 core keys), never genre-specific labels; keep routine refreshes sticky.
 - [DNA profile quiz safety](dna-profile-quiz-safety.md) — never flash quiz CTAs while DNA loads; keep casual retake controls off the profile page.
 - [DNA profile teaser](dna-profile-description-teaser.md) — collapse to literal “You thrive on...” plus inline Read More and down arrow, not the opening sentence.
 - [DNA secondary archetypes](dna-secondary-archetype-layout.md) — plain dot-separated text under the clickable archetype title + chevron (`>`) jump to DNA section; no divider lines or pills.

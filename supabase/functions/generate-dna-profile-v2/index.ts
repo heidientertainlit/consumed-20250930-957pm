@@ -401,7 +401,7 @@ serve(async (req) => {
       return `${a.displayName} (score: ${score.toFixed(1)}): ${a.oneLiner}`;
     }).join('\n');
 
-    const archetypeDefinitionsForAI = formatArchetypeVariantsForPrompt(evidenceText);
+    const archetypeDefinitionsForAI = formatArchetypeVariantsForPrompt();
 
     const flavorTraitListForAI = DNA_FLAVOR_TRAITS.map(t =>
       `- ${t.label} [key: ${t.key}]`
@@ -458,7 +458,7 @@ serve(async (req) => {
 
 RULES — YOU MUST FOLLOW THESE EXACTLY:
 - core_archetype MUST be one of the exact 18 keys from the approved archetype list. Use the FULL range of all 18 families — do NOT default to emotional_binger, theory_crafter, or mood_matcher when another family fits their open paragraph, genres, or titles better.
-- label MUST be one of the exact quoted display names listed under your chosen core_archetype (either one of its Defaults, or one of its EARNED SPECIFICS if listed). Never invent a new title, and only pick an EARNED SPECIFIC when it is explicitly listed under that family.
+- label MUST be one of the 3 exact quoted display titles listed under your chosen core_archetype. Never invent a new title or insert a specific genre into the title.
 - secondary_archetypes MUST be keys from the approved archetype list (up to 2, or empty array).
 - flavor_traits MUST be keys from the approved flavor trait list (pick 2–4 that best fit).
 - current_era MUST be one of the exact keys from the approved era list.
@@ -513,7 +513,7 @@ Respond with valid JSON only:
   "secondary_archetypes": ["approved_key", "approved_key"],
   "flavor_traits": ["approved_key", "approved_key", "approved_key"],
   "current_era": "approved_key",
-  "label": "exact quoted display name from chosen core_archetype's Defaults or unlocked EARNED SPECIFICS",
+  "label": "one of the 3 exact quoted display titles under your chosen core_archetype",
   "tagline": "one playful line ≤120 chars",
   "profile_headline": "one punchy sentence ≤80 chars",
   "profile_summary": "90-120 word paragraph addressing user as You...",

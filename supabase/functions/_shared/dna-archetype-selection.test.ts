@@ -5,74 +5,53 @@ import {
   ARCHETYPE_DISPLAY_VARIANTS,
   scoreArchetypesFromEvidence,
   resolveArchetypeAndLabel,
-  getUnlockedEarnedVariants,
 } from "./dna-archetype-selection.ts";
 
-test("all 18 core families have 5 unique curated display variants (90 total: 3 defaults + 2 earned each)", () => {
+test("all 18 core families have 3 unique genre-free personality variants (54 total)", () => {
   assert.equal(DNA_ARCHETYPES.length, 18);
   const allLabels = new Set<string>();
   for (const arch of DNA_ARCHETYPES) {
     const variants = ARCHETYPE_DISPLAY_VARIANTS[arch.key];
     assert.ok(variants, `Missing variants for ${arch.key}`);
-    assert.equal(variants.length, 5, `${arch.key} should have 5 variants`);
-    assert.equal(variants.filter((v) => v.tier === "default").length, 3);
-    assert.equal(variants.filter((v) => v.tier === "earned").length, 2);
+    assert.equal(variants.length, 3, `${arch.key} should have 3 genre-free variants`);
     for (const v of variants) {
       assert.ok(!allLabels.has(v.label), `Duplicate display label: ${v.label}`);
       allLabels.add(v.label);
     }
   }
-  assert.equal(allLabels.size, 90);
+  assert.equal(allLabels.size, 54);
 });
 
-test("open paragraph 'I love horror and creepy 80s slashers' scores dark_season_devotee #1 and unlocks Midnight Horror Devotee", () => {
-  const loveNote = "I love horror and creepy 80s slashers";
+test("genre-specific titles like 'The Fantasy Worldbuilder' or 'The Sitcom Regular' are never returned", () => {
   const scores = scoreArchetypesFromEvidence({
-    signals: [],
-    surveyText: "Q: Genres\nA: Horror, Thriller",
-    loveNote,
+    signals: [{ signal_type: "genre", signal_value: "Sci-Fi & Fantasy", strength: 1 }],
+    surveyText: "TV Shows, Movies\nAction, Comedy, Horror\nStranger Things, The Last of Us, The Office, Severance",
+    loveNote: "",
   });
-  const top = Object.entries(scores).sort(([, a], [, b]) => b - a)[0][0];
-  assert.equal(top, "dark_season_devotee");
 
-  const unlocked = getUnlockedEarnedVariants("dark_season_devotee", loveNote);
-  assert.ok(unlocked.some((v) => v.label === "The Midnight Horror Devotee"));
-
-  const resolved = resolveArchetypeAndLabel({
-    userId: "user-horror-1",
+  const loreResolved = resolveArchetypeAndLabel({
+    userId: "user-ryan",
     scores,
-    aiCoreArchetype: "dark_season_devotee",
-    aiDisplayLabel: "The Midnight Horror Devotee",
-    evidenceText: loveNote,
+    aiCoreArchetype: "lore_diver",
+    aiDisplayLabel: "The Fantasy Worldbuilder",
   });
-  assert.equal(resolved.coreArchetype, "dark_season_devotee");
-  assert.equal(resolved.displayLabel, "The Midnight Horror Devotee");
-});
+  assert.notEqual(loreResolved.displayLabel, "The Fantasy Worldbuilder");
+  assert.ok(ARCHETYPE_DISPLAY_VARIANTS.lore_diver.some((v) => v.label === loreResolved.displayLabel));
 
-test("unearned specific display names are blocked when the user did not mention or log that lane", () => {
-  const scores = scoreArchetypesFromEvidence({
-    signals: [],
-    surveyText: "Q: Formats\nA: Movies, TV Shows",
-    loveNote: "I like good stories with interesting characters.",
-  });
-  const resolved = resolveArchetypeAndLabel({
-    userId: "user-general-1",
+  const comfortResolved = resolveArchetypeAndLabel({
+    userId: "user-ryan",
     scores,
-    aiCoreArchetype: "dark_season_devotee",
-    aiDisplayLabel: "The Midnight Horror Devotee", // AI tried an unearned specific!
-    evidenceText: "I like good stories with interesting characters.",
+    aiCoreArchetype: "comfort_rewatcher",
+    aiDisplayLabel: "The Sitcom Regular",
   });
-  assert.notEqual(resolved.displayLabel, "The Midnight Horror Devotee");
-  const validDefaults = ARCHETYPE_DISPLAY_VARIANTS.dark_season_devotee
-    .filter((v) => v.tier === "default")
-    .map((v) => v.label);
-  assert.ok(validDefaults.includes(resolved.displayLabel));
+  assert.notEqual(comfortResolved.displayLabel, "The Sitcom Regular");
+  assert.ok(ARCHETYPE_DISPLAY_VARIANTS.comfort_rewatcher.some((v) => v.label === comfortResolved.displayLabel));
 });
 
-test("friends with identical minimal day-1 answers get spread across distinct defaults while each user stays stable", () => {
+test("friends with identical minimal day-1 answers get spread across distinct genre-free titles while each user stays stable", () => {
   const scores = scoreArchetypesFromEvidence({
     signals: [],
-    surveyText: "Q: Genres\nA: Drama, Comedy",
+    surveyText: "Drama, Comedy",
     loveNote: "",
   });
   const labels = new Set<string>();
@@ -83,25 +62,23 @@ test("friends with identical minimal day-1 answers get spread across distinct de
       scores,
       aiCoreArchetype: "emotional_binger",
       aiDisplayLabel: "The Emotional Binger",
-      evidenceText: "Drama, Comedy",
     });
     const second = resolveArchetypeAndLabel({
       userId: uid,
       scores,
       aiCoreArchetype: "emotional_binger",
       aiDisplayLabel: "The Emotional Binger",
-      evidenceText: "Drama, Comedy",
     });
     assert.equal(first.displayLabel, second.displayLabel, "Same user must get stable label");
     labels.add(first.displayLabel);
   }
-  assert.ok(labels.size >= 2, `Expected friends to spread across defaults, got only: ${Array.from(labels).join(", ")}`);
+  assert.ok(labels.size >= 2, `Expected friends to spread across variants, got only: ${Array.from(labels).join(", ")}`);
 });
 
 test("routine refresh stays sticky when scores are close, preventing random jumping", () => {
   const scores = scoreArchetypesFromEvidence({
     signals: [],
-    surveyText: "Q: Genres\nA: Drama, Romance",
+    surveyText: "Drama, Romance",
     loveNote: "",
   });
   const kept = resolveArchetypeAndLabel({
@@ -109,7 +86,6 @@ test("routine refresh stays sticky when scores are close, preventing random jump
     scores,
     aiCoreArchetype: "mood_matcher",
     aiDisplayLabel: "The Vibe-First Picker",
-    evidenceText: "Drama, Romance",
     previousArchetype: "emotional_binger",
     previousLabel: "The Late-Night Devotee",
     isRoutineRefresh: true,
@@ -121,10 +97,10 @@ test("routine refresh stays sticky when scores are close, preventing random jump
 });
 
 test("'Not quite you?' explicit adjustment steers away from rejected label and respects feedback", () => {
-  const feedback = "Way more into reality TV chaos and Bravo than serious drama";
+  const feedback = "Way more into messy drama and big reactions than serious slow stuff";
   const scores = scoreArchetypesFromEvidence({
     signals: [],
-    surveyText: "Q: Genres\nA: Drama",
+    surveyText: "Drama",
     loveNote: "",
     feedback,
   });
@@ -135,23 +111,22 @@ test("'Not quite you?' explicit adjustment steers away from rejected label and r
     userId: "user-adjust-1",
     scores,
     aiCoreArchetype: "chaos_watcher",
-    aiDisplayLabel: "The Reality Chaos Connoisseur",
-    evidenceText: feedback,
+    aiDisplayLabel: "The High-Drama Devotee",
     previousArchetype: "emotional_binger",
     previousLabel: "The Emotional Binger",
     explicitAdjustment: true,
     rejectedLabel: "The Emotional Binger",
   });
   assert.equal(adjusted.coreArchetype, "chaos_watcher");
-  assert.equal(adjusted.displayLabel, "The Reality Chaos Connoisseur");
+  assert.equal(adjusted.displayLabel, "The High-Drama Devotee");
   assert.notEqual(adjusted.displayLabel, "The Emotional Binger");
 });
 
-test("20 diverse day-1 personas spread cleanly across families and display names (dry run)", () => {
+test("20 diverse day-1 personas spread cleanly across families and 54 genre-free titles (dry run)", () => {
   const personas = [
     { id: "p01", note: "I love horror and creepy 80s slashers" },
     { id: "p02", note: "Give me Bravo, Real Housewives, and Love Island chaos" },
-    { id: "p03", note: "Obsessed with fantasy worldbuilding, dragons, and Tolkein lore" },
+    { id: "p03", note: "Obsessed with fantasy worldbuilding, dragons, and Tolkien lore" },
     { id: "p04", note: "I rewatch Gilmore Girls and The Office every fall for comfort" },
     { id: "p05", note: "True crime documentaries and cold case mysteries all day" },
     { id: "p06", note: "A24 movies, Oscar contenders, and sharp literary writing" },
@@ -183,37 +158,13 @@ test("20 diverse day-1 personas spread cleanly across families and display names
       scores,
       aiCoreArchetype: topFamily,
       aiDisplayLabel: null,
-      evidenceText: p.note,
     });
     families.add(res.coreArchetype);
     labels.add(res.displayLabel);
     summary.push(`${p.id}: [${res.coreArchetype}] ${res.displayLabel}`);
   }
 
-  console.log("Dry-run 20-persona results:\n" + summary.join("\n"));
+  console.log("Dry-run 20-persona genre-free results:\n" + summary.join("\n"));
   assert.ok(families.size >= 14, `Expected >=14 families represented, got ${families.size}`);
-  assert.ok(labels.size >= 16, `Expected >=16 unique labels, got ${labels.size}`);
-});
-
-test("picking Action/Comedy/Horror + Stranger Things (TMDB 'Sci-Fi & Fantasy') NEVER unlocks The Fantasy Worldbuilder", () => {
-  const userAnswersOnly = "TV Shows, Movies\nAction, Comedy, Horror\nStranger Things, The Last of Us, The Office, Severance";
-  const unlocked = getUnlockedEarnedVariants("lore_diver", `${userAnswersOnly}\nSci-Fi & Fantasy`);
-  assert.ok(
-    !unlocked.some((v) => v.label === "The Fantasy Worldbuilder"),
-    `Should not unlock Fantasy Worldbuilder without explicit Fantasy answer, got: ${unlocked.map((v) => v.label).join(", ")}`,
-  );
-
-  const scores = scoreArchetypesFromEvidence({
-    signals: [{ signal_type: "genre", signal_value: "Sci-Fi & Fantasy", strength: 1 }],
-    surveyText: userAnswersOnly,
-    loveNote: "",
-  });
-  const resolved = resolveArchetypeAndLabel({
-    userId: "user-stranger-things",
-    scores,
-    aiCoreArchetype: "lore_diver",
-    aiDisplayLabel: "The Fantasy Worldbuilder",
-    evidenceText: userAnswersOnly,
-  });
-  assert.notEqual(resolved.displayLabel, "The Fantasy Worldbuilder");
+  assert.ok(labels.size >= 15, `Expected >=15 unique labels, got ${labels.size}`);
 });

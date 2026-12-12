@@ -1,11 +1,11 @@
 // ============================================================
-// Consumed Entertainment DNA — Two-Tier Display Variants,
+// Consumed Entertainment DNA — 54 Genre-Free Display Variants,
 // Signal+Survey Scoring, and Stability / Tie-Breaking Logic
 // ============================================================
 // Keeps the 18 core_archetype keys untouched for friend matching,
-// Tribes, and DNA Compare while expanding display titles to 90
-// curated variants (3 Safe & Witty Defaults + 2 Earned Specifics
-// per core family).
+// Tribes, and DNA Compare while giving each family 3 safe, witty,
+// genre-free personality titles (54 total) so users never get
+// pigeonholed into a single genre.
 // ============================================================
 
 import { DNA_ARCHETYPES, getArchetype } from "./dna-taxonomy.ts";
@@ -13,372 +13,98 @@ import { DNA_ARCHETYPES, getArchetype } from "./dna-taxonomy.ts";
 export interface ArchetypeDisplayVariant {
   key: string;
   label: string;
-  tier: "default" | "earned";
-  /** Human-readable unlock criteria shown to the AI prompt. */
-  earnedReason?: string;
-  /** Case-insensitive keyword patterns that unlock this earned variant. */
-  earnedPatterns?: RegExp[];
 }
 
 export const ARCHETYPE_DISPLAY_VARIANTS: Record<string, ArchetypeDisplayVariant[]> = {
   theory_crafter: [
-    { key: "theory_crafter_base", label: "The Theory Crafter", tier: "default" },
-    { key: "clue_collector", label: "The Clue Collector", tier: "default" },
-    { key: "plot_twist_detective", label: "The Plot-Twist Detective", tier: "default" },
-    {
-      key: "true_crime_investigator",
-      label: "The True-Crime Investigator",
-      tier: "earned",
-      earnedReason: "Explicit true crime, murder mystery, or investigative documentary interest",
-      earnedPatterns: [/\btrue[\s-]?crime\b/i, /\bserial killer/i, /\bcold case/i, /\bmurder doc/i, /\bforensic/i, /\bcrime doc/i],
-    },
-    {
-      key: "twist_predictor",
-      label: "The Twist Predictor",
-      tier: "earned",
-      earnedReason: "Explicitly mentions twists, predictions, puzzles, or whodunits",
-      earnedPatterns: [/\bplot[\s-]?twist/i, /\btwis?ts?\b/i, /\bwhodunit\b/i, /\bpredict(ing|ions?)?\b/i, /\bmystery\b/i],
-    },
+    { key: "theory_crafter_base", label: "The Theory Crafter" },
+    { key: "clue_collector", label: "The Clue Collector" },
+    { key: "plot_twist_detective", label: "The Plot-Twist Detective" },
   ],
-
   comfort_rewatcher: [
-    { key: "comfort_rewatcher_base", label: "The Comfort Rewatcher", tier: "default" },
-    { key: "familiar_favorite", label: "The Familiar Favorite", tier: "default" },
-    { key: "cozy_classicist", label: "The Cozy Classicist", tier: "default" },
-    {
-      key: "sitcom_regular",
-      label: "The Sitcom Regular",
-      tier: "earned",
-      earnedReason: "Explicit sitcom or comfort comedy favorites",
-      earnedPatterns: [/\bsitcom/i, /\bthe office\b/i, /\bfriends\b/i, /\bparks and rec/i, /\bgilmore girls\b/i, /\bseinfeld\b/i, /\bnew girl\b/i, /\bschitt/i],
-    },
-    {
-      key: "rom_com_devotee",
-      label: "The Rom-Com Devotee",
-      tier: "earned",
-      earnedReason: "Explicit rom-com or cozy romance interest",
-      earnedPatterns: [/\brom[\s-]?com/i, /\bromantic comedy/i, /\bcozy romance\b/i, /\bchristmas romance/i, /\bhallmark\b/i],
-    },
+    { key: "comfort_rewatcher_base", label: "The Comfort Rewatcher" },
+    { key: "familiar_favorite", label: "The Familiar Favorite" },
+    { key: "cozy_classicist", label: "The Cozy Classicist" },
   ],
-
   prestige_detective: [
-    { key: "prestige_detective_base", label: "The Prestige Detective", tier: "default" },
-    { key: "sharp_writing_seeker", label: "The Sharp-Writing Seeker", tier: "default" },
-    { key: "subtext_reader", label: "The Subtext Reader", tier: "default" },
-    {
-      key: "awards_season_purist",
-      label: "The Awards-Season Purist",
-      tier: "earned",
-      earnedReason: "Explicit awards, Oscar, Emmy, A24, or prestige cinema interest",
-      earnedPatterns: [/\boscar/i, /\bemmy\b/i, /\bawards?\b/i, /\ba24\b/i, /\bprestige\b/i, /\bcinema\b/i, /\bcannes\b/i, /\bfestival\b/i],
-    },
-    {
-      key: "literary_maximalist",
-      label: "The Literary Maximalist",
-      tier: "earned",
-      earnedReason: "Explicit literary fiction, classic novels, or book-first storytelling",
-      earnedPatterns: [/\bliterary\b/i, /\bprose\b/i, /\bclassic novel/i, /\bbookworm\b/i, /\bliterature\b/i],
-    },
+    { key: "prestige_detective_base", label: "The Prestige Detective" },
+    { key: "sharp_writing_seeker", label: "The Sharp-Writing Seeker" },
+    { key: "subtext_reader", label: "The Subtext Reader" },
   ],
-
   emotional_binger: [
-    { key: "emotional_binger_base", label: "The Emotional Binger", tier: "default" },
-    { key: "late_night_devotee", label: "The Late-Night Devotee", tier: "default" },
-    { key: "heart_first_viewer", label: "The Heart-First Viewer", tier: "default" },
-    {
-      key: "tearjerker_devotee",
-      label: "The Tearjerker Devotee",
-      tier: "earned",
-      earnedReason: "Explicitly loves crying, heartbreaking stories, or emotional romance/melodrama",
-      earnedPatterns: [/\btear[\s-]?jerker/i, /\bmake me cry\b/i, /\bcried\b/i, /\bheartbreak/i, /\bdevastat/i, /\bsobbing\b/i, /\bweepy\b/i],
-    },
-    {
-      key: "finale_chaser",
-      label: "The Finale Chaser",
-      tier: "earned",
-      earnedReason: "Explicitly mentions binging, cliffhangers, or staying up for finales",
-      earnedPatterns: [/\bcliffhanger/i, /\bfinale/i, /\bbinge/i, /\bone more episode/i, /\bstay up late\b/i],
-    },
+    { key: "emotional_binger_base", label: "The Emotional Binger" },
+    { key: "late_night_devotee", label: "The Late-Night Devotee" },
+    { key: "heart_first_viewer", label: "The Heart-First Viewer" },
   ],
-
   first_episode_judge: [
-    { key: "first_episode_judge_base", label: "The First Episode Judge", tier: "default" },
-    { key: "instant_decider", label: "The Instant Decider", tier: "default" },
-    { key: "high_standards_sampler", label: "The High-Standards Sampler", tier: "default" },
-    {
-      key: "tough_critic",
-      label: "The Tough Critic",
-      tier: "earned",
-      earnedReason: "Explicitly selective, harsh grader, or mentions dropping things quickly",
-      earnedPatterns: [/\bpicky\b/i, /\bharsh critic\b/i, /\bhard to please\b/i, /\bdnf\b/i, /\bquit fast\b/i, /\bdid not finish\b/i],
-    },
-    {
-      key: "pilot_purist",
-      label: "The Pilot Purist",
-      tier: "earned",
-      earnedReason: "Explicitly mentions TV pilots or first-episode hooks",
-      earnedPatterns: [/\bpilot\b/i, /\bfirst episode\b/i, /\bhook me\b/i, /\bfirst 10 minutes\b/i],
-    },
+    { key: "first_episode_judge_base", label: "The First Episode Judge" },
+    { key: "instant_decider", label: "The Instant Decider" },
+    { key: "high_standards_sampler", label: "The High-Standards Sampler" },
   ],
-
   hidden_gem_hunter: [
-    { key: "hidden_gem_hunter_base", label: "The Hidden Gem Hunter", tier: "default" },
-    { key: "deep_cut_finder", label: "The Deep-Cut Finder", tier: "default" },
-    { key: "off_radar_explorer", label: "The Off-Radar Explorer", tier: "default" },
-    {
-      key: "indie_scout",
-      label: "The Indie Scout",
-      tier: "earned",
-      earnedReason: "Explicit indie film, indie music, or underground art interest",
-      earnedPatterns: [/\bindie\b/i, /\bunderground\b/i, /\barthouse\b/i, /\bsundance\b/i, /\bindependent film/i],
-    },
-    {
-      key: "cult_classic_finder",
-      label: "The Cult-Classic Finder",
-      tier: "earned",
-      earnedReason: "Explicit cult classics, obscure favorites, or niche discoveries",
-      earnedPatterns: [/\bcult classic/i, /\bobscure\b/i, /\bweird movie/i, /\bunderrated\b/i, /\bhidden gem/i],
-    },
+    { key: "hidden_gem_hunter_base", label: "The Hidden Gem Hunter" },
+    { key: "deep_cut_finder", label: "The Deep-Cut Finder" },
+    { key: "off_radar_explorer", label: "The Off-Radar Explorer" },
   ],
-
   dark_season_devotee: [
-    { key: "dark_season_devotee_base", label: "The Dark Season Devotee", tier: "default" },
-    { key: "midnight_mood_seeker", label: "The Midnight Mood Seeker", tier: "default" },
-    { key: "heavy_story_fan", label: "The Heavy-Story Fan", tier: "default" },
-    {
-      key: "midnight_horror_devotee",
-      label: "The Midnight Horror Devotee",
-      tier: "earned",
-      earnedReason: "Explicit horror, slasher, scary movies, ghosts, or creepy stories",
-      earnedPatterns: [/\bhorror\b/i, /\bslasher/i, /\bscary\b/i, /\bspooky\b/i, /\bcreepy\b/i, /\bhaunted\b/i, /\bzombie/i, /\bgothic\b/i],
-    },
-    {
-      key: "psychological_thriller_addict",
-      label: "The Psychological Thriller Addict",
-      tier: "earned",
-      earnedReason: "Explicit psychological thriller, noir, or dark suspense interest",
-      earnedPatterns: [/\bpsychological thriller/i, /\bthriller/i, /\bnoir\b/i, /\bsuspense\b/i, /\bdark drama\b/i, /\bdystopian\b/i],
-    },
+    { key: "dark_season_devotee_base", label: "The Dark Season Devotee" },
+    { key: "midnight_mood_seeker", label: "The Midnight Mood Seeker" },
+    { key: "heavy_story_fan", label: "The Heavy-Story Fan" },
   ],
-
   story_sharer: [
-    { key: "story_sharer_base", label: "The Story Sharer", tier: "default" },
-    { key: "group_chat_narrator", label: "The Group-Chat Narrator", tier: "default" },
-    { key: "watch_party_starter", label: "The Watch-Party Starter", tier: "default" },
-    {
-      key: "hot_take_host",
-      label: "The Hot-Take Host",
-      tier: "earned",
-      earnedReason: "Explicitly loves debating, hot takes, or unpacking episodes with others",
-      earnedPatterns: [/\bhot take/i, /\bdebate/i, /\bargue\b/i, /\bdiscuss/i, /\btalk about\b/i, /\bbook club\b/i],
-    },
-    {
-      key: "chief_recommender",
-      label: "The Chief Recommender",
-      tier: "earned",
-      earnedReason: "Explicitly loves recommending titles to friends",
-      earnedPatterns: [/\brecommend/i, /\bsend.*friends\b/i, /\bput people on\b/i, /\bgroup chat\b/i],
-    },
+    { key: "story_sharer_base", label: "The Story Sharer" },
+    { key: "group_chat_narrator", label: "The Group-Chat Narrator" },
+    { key: "watch_party_starter", label: "The Watch-Party Starter" },
   ],
-
   slow_burn_devotee: [
-    { key: "slow_burn_devotee_base", label: "The Slow Burn Devotee", tier: "default" },
-    { key: "patient_immersionist", label: "The Patient Immersionist", tier: "default" },
-    { key: "atmosphere_seeker", label: "The Atmosphere Seeker", tier: "default" },
-    {
-      key: "character_study_purist",
-      label: "The Character-Study Purist",
-      tier: "earned",
-      earnedReason: "Explicit character-study, memoir, or quiet prestige drama interest",
-      earnedPatterns: [/\bcharacter[\s-]?stud/i, /\bmemoir\b/i, /\bbiograph/i, /\bslow[\s-]?burn\b/i, /\batmospher/i],
-    },
-    {
-      key: "long_read_loyalist",
-      label: "The Long-Read Loyalist",
-      tier: "earned",
-      earnedReason: "Explicitly loves long books, historical epics, or deep reading",
-      earnedPatterns: [/\bbook\b/i, /\breading\b/i, /\bhistorical fiction\b/i, /\bepic novel/i, /\blong book/i],
-    },
+    { key: "slow_burn_devotee_base", label: "The Slow Burn Devotee" },
+    { key: "patient_immersionist", label: "The Patient Immersionist" },
+    { key: "atmosphere_seeker", label: "The Atmosphere Seeker" },
   ],
-
   genre_loyalist: [
-    { key: "genre_loyalist_base", label: "The Genre Loyalist", tier: "default" },
-    { key: "home_lane_expert", label: "The Home-Lane Expert", tier: "default" },
-    { key: "devoted_specialist", label: "The Devoted Specialist", tier: "default" },
-    {
-      key: "sci_fi_purist",
-      label: "The Sci-Fi Purist",
-      tier: "earned",
-      earnedReason: "Explicit science fiction, space opera, or speculative fiction focus",
-      earnedPatterns: [/\bsci[\s-]?fi\b/i, /\bscience fiction\b/i, /\bspace opera\b/i, /\bcyberpunk\b/i, /\btime travel\b/i],
-    },
-    {
-      key: "mystery_buff",
-      label: "The Mystery Buff",
-      tier: "earned",
-      earnedReason: "Explicit mystery, detective, or crime fiction focus",
-      earnedPatterns: [/\bmystery\b/i, /\bdetective\b/i, /\bcrime fiction\b/i, /\bcozy mystery\b/i, /\bagatha christie\b/i],
-    },
+    { key: "genre_loyalist_base", label: "The Genre Loyalist" },
+    { key: "home_lane_expert", label: "The Home-Lane Expert" },
+    { key: "devoted_specialist", label: "The Devoted Specialist" },
   ],
-
   era_hopper: [
-    { key: "era_hopper_base", label: "The Era Hopper", tier: "default" },
-    { key: "phase_chaser", label: "The Phase Chaser", tier: "default" },
-    { key: "all_in_explorer", label: "The All-In Explorer", tier: "default" },
-    {
-      key: "obsession_collector",
-      label: "The Obsession Collector",
-      tier: "earned",
-      earnedReason: "Explicitly mentions going through phases, hyperfixations, or obsessions",
-      earnedPatterns: [/\bobsess/i, /\bhyperfixat/i, /\bphase\b/i, /\ball in\b/i, /\bdeep dive\b/i],
-    },
-    {
-      key: "rabbit_hole_diver",
-      label: "The Rabbit-Hole Diver",
-      tier: "earned",
-      earnedReason: "Explicit documentary, podcast, history, or nonfiction curiosity",
-      earnedPatterns: [/\bdocumentar/i, /\bpodcast/i, /\bnon[\s-]?fiction\b/i, /\brabbit hole\b/i, /\bhistory\b/i, /\bvideo essay/i],
-    },
+    { key: "era_hopper_base", label: "The Era Hopper" },
+    { key: "phase_chaser", label: "The Phase Chaser" },
+    { key: "all_in_explorer", label: "The All-In Explorer" },
   ],
-
   taste_signaler: [
-    { key: "taste_signaler_base", label: "The Taste Signaler", tier: "default" },
-    { key: "selective_curator", label: "The Selective Curator", tier: "default" },
-    { key: "five_star_gatekeeper", label: "The Five-Star Gatekeeper", tier: "default" },
-    {
-      key: "trusted_tastemaker",
-      label: "The Trusted Tastemaker",
-      tier: "earned",
-      earnedReason: "Explicitly curates lists, tracks carefully, or guides friends' taste",
-      earnedPatterns: [/\bcurat/i, /\btastemaker\b/i, /\bfriends ask me\b/i, /\brank(ing|s)?\b/i],
-    },
-    {
-      key: "discerning_critic",
-      label: "The Discerning Critic",
-      tier: "earned",
-      earnedReason: "Explicitly cares about craft, cinematography, direction, or thoughtful reviews",
-      earnedPatterns: [/\bcritiqu/i, /\bcinematography\b/i, /\bdirector\b/i, /\bcraft\b/i, /\bwriting\b/i, /\bfive stars\b/i],
-    },
+    { key: "taste_signaler_base", label: "The Taste Signaler" },
+    { key: "selective_curator", label: "The Selective Curator" },
+    { key: "five_star_gatekeeper", label: "The Five-Star Gatekeeper" },
   ],
-
   chaos_watcher: [
-    { key: "chaos_watcher_base", label: "The Chaos Watcher", tier: "default" },
-    { key: "high_drama_devotee", label: "The High-Drama Devotee", tier: "default" },
-    { key: "messy_plot_enthusiast", label: "The Messy-Plot Enthusiast", tier: "default" },
-    {
-      key: "reality_chaos_connoisseur",
-      label: "The Reality Chaos Connoisseur",
-      tier: "earned",
-      earnedReason: "Explicit reality TV, dating shows, Housewives, Bravo, or competition shows",
-      earnedPatterns: [/\breality\b/i, /\bbravo\b/i, /\bhousewives\b/i, /\bbachelor/i, /\blove island\b/i, /\blove is blind\b/i, /\bsurvivor\b/i, /\btraitors\b/i],
-    },
-    {
-      key: "unhinged_ensemble_fan",
-      label: "The Unhinged Ensemble Fan",
-      tier: "earned",
-      earnedReason: "Explicitly loves messy drama, soapy plots, or chaotic ensembles",
-      earnedPatterns: [/\bguilty pleasure/i, /\bmessy\b/i, /\bsoapy?\b/i, /\bchaos\b/i, /\bunhinged\b/i, /\bdrama\b/i],
-    },
+    { key: "chaos_watcher_base", label: "The Chaos Watcher" },
+    { key: "high_drama_devotee", label: "The High-Drama Devotee" },
+    { key: "messy_plot_enthusiast", label: "The Messy-Plot Enthusiast" },
   ],
-
   lore_diver: [
-    { key: "lore_diver_base", label: "The Lore Diver", tier: "default" },
-    { key: "universe_builder", label: "The Universe Builder", tier: "default" },
-    { key: "deep_canon_fan", label: "The Deep-Canon Fan", tier: "default" },
-    {
-      key: "fantasy_worldbuilder",
-      label: "The Fantasy Worldbuilder",
-      tier: "earned",
-      earnedReason: "Explicit fantasy, romantasy, magic systems, or epic worlds",
-      earnedPatterns: [/\bfantasy\b/i, /\bromantasy\b/i, /\bworld[\s-]?build/i, /\bmagic\b/i, /\bdragon/i, /\btolkien\b/i, /\blotr\b/i, /\bbrand(on)? sanderson\b/i],
-    },
-    {
-      key: "franchise_historian",
-      label: "The Franchise Historian",
-      tier: "earned",
-      earnedReason: "Explicit franchise, gaming, anime, Star Wars, Marvel, or lore-heavy fandom",
-      earnedPatterns: [/\bstar wars\b/i, /\bmarvel\b/i, /\banime\b/i, /\bgaming\b/i, /\bvideo game/i, /\bfranchise\b/i, /\blore\b/i, /\bcanon\b/i],
-    },
+    { key: "lore_diver_base", label: "The Lore Diver" },
+    { key: "universe_builder", label: "The Universe Builder" },
+    { key: "deep_canon_fan", label: "The Deep-Canon Fan" },
   ],
-
   completionist: [
-    { key: "completionist_base", label: "The Completionist", tier: "default" },
-    { key: "loop_closer", label: "The Loop Closer", tier: "default" },
-    { key: "full_arc_finisher", label: "The Full-Arc Finisher", tier: "default" },
-    {
-      key: "series_finisher",
-      label: "The Series Finisher",
-      tier: "earned",
-      earnedReason: "Explicitly finishes full book series, trilogies, or multi-season TV arcs",
-      earnedPatterns: [/\btrilog/i, /\bseries\b/i, /\bevery season\b/i, /\bfinish everything\b/i, /\bcomplete\b/i],
-    },
-    {
-      key: "catalog_sweeper",
-      label: "The Catalog Sweeper",
-      tier: "earned",
-      earnedReason: "Explicitly works through an author's, director's, or artist's full catalog",
-      earnedPatterns: [/\bfilmography\b/i, /\bdiscography\b/i, /\bevery book by\b/i, /\bfull catalog\b/i, /\bbacklist\b/i],
-    },
+    { key: "completionist_base", label: "The Completionist" },
+    { key: "loop_closer", label: "The Loop Closer" },
+    { key: "full_arc_finisher", label: "The Full-Arc Finisher" },
   ],
-
   mood_matcher: [
-    { key: "mood_matcher_base", label: "The Mood Matcher", tier: "default" },
-    { key: "vibe_first_picker", label: "The Vibe-First Picker", tier: "default" },
-    { key: "moment_curator", label: "The Moment Curator", tier: "default" },
-    {
-      key: "escapist_curator",
-      label: "The Escapist Curator",
-      tier: "earned",
-      earnedReason: "Explicitly watches/reads to escape, unwind, or reset their mood",
-      earnedPatterns: [/\bescap(e|ism|ist)\b/i, /\bunwind\b/i, /\bturn my brain off\b/i, /\bfeel[\s-]?good\b/i, /\bcozy\b/i],
-    },
-    {
-      key: "soundtrack_of_life_listener",
-      label: "The Soundtrack-of-Life Listener",
-      tier: "earned",
-      earnedReason: "Explicit music, albums, playlists, or podcast-first identity",
-      earnedPatterns: [/\bmusic\b/i, /\balbums?\b/i, /\bplaylist/i, /\bsoundtrack\b/i, /\bconcert/i, /\bvinyl\b/i],
-    },
+    { key: "mood_matcher_base", label: "The Mood Matcher" },
+    { key: "vibe_first_picker", label: "The Vibe-First Picker" },
+    { key: "moment_curator", label: "The Moment Curator" },
   ],
-
   culture_tracker: [
-    { key: "culture_tracker_base", label: "The Culture Tracker", tier: "default" },
-    { key: "zeitgeist_watcher", label: "The Zeitgeist Watcher", tier: "default" },
-    { key: "in_the_room_fan", label: "The In-The-Room Fan", tier: "default" },
-    {
-      key: "opening_weekend_regular",
-      label: "The Opening-Weekend Regular",
-      tier: "earned",
-      earnedReason: "Explicitly loves new releases, theaters, or opening-weekend drops",
-      earnedPatterns: [/\bopening weekend\b/i, /\bnew release/i, /\bmovie theater/i, /\bday one\b/i, /\bpremiere\b/i],
-    },
-    {
-      key: "discourse_insider",
-      label: "The Discourse Insider",
-      tier: "earned",
-      earnedReason: "Explicit pop culture, trending, or cultural-moment interest",
-      earnedPatterns: [/\bpop culture\b/i, /\btrending\b/i, /\bzeitgeist\b/i, /\beveryone is talking\b/i, /\bviral\b/i],
-    },
+    { key: "culture_tracker_base", label: "The Culture Tracker" },
+    { key: "zeitgeist_watcher", label: "The Zeitgeist Watcher" },
+    { key: "in_the_room_fan", label: "The In-The-Room Fan" },
   ],
-
   nostalgia_keeper: [
-    { key: "nostalgia_keeper_base", label: "The Nostalgia Keeper", tier: "default" },
-    { key: "throwback_loyalist", label: "The Throwback Loyalist", tier: "default" },
-    { key: "time_capsule_fan", label: "The Time-Capsule Fan", tier: "default" },
-    {
-      key: "nineties_2000s_classicist",
-      label: "The 90s/2000s Classicist",
-      tier: "earned",
-      earnedReason: "Explicit 80s, 90s, 2000s, retro, or vintage favorites",
-      earnedPatterns: [/\b(70s|80s|90s|2000s|y2k)\b/i, /\bretro\b/i, /\bvintage\b/i, /\bthrowback\b/i, /\bclassic\b/i],
-    },
-    {
-      key: "childhood_fandom_keeper",
-      label: "The Childhood-Fandom Keeper",
-      tier: "earned",
-      earnedReason: "Explicit childhood favorites, Disney, Pixar, animation, or growing-up nostalgia",
-      earnedPatterns: [/\bchildhood\b/i, /\bgrew up\b/i, /\bnostalg/i, /\bdisney\b/i, /\bpixar\b/i, /\bghibli\b/i, /\banimat(ed|ion)\b/i],
-    },
+    { key: "nostalgia_keeper_base", label: "The Nostalgia Keeper" },
+    { key: "throwback_loyalist", label: "The Throwback Loyalist" },
+    { key: "time_capsule_fan", label: "The Time-Capsule Fan" },
   ],
 };
 
@@ -387,18 +113,8 @@ export function getDisplayVariants(archetypeKey: string): ArchetypeDisplayVarian
     {
       key: `${archetypeKey}_base`,
       label: getArchetype(archetypeKey)?.displayName || "Entertainment DNA",
-      tier: "default",
     },
   ];
-}
-
-export function getUnlockedEarnedVariants(archetypeKey: string, explicitUserText: string): ArchetypeDisplayVariant[] {
-  // Strip TMDB's bundled "Sci-Fi & Fantasy" compound tag so sci-fi shows like Stranger Things
-  // never falsely unlock "The Fantasy Worldbuilder" when the user didn't pick Fantasy.
-  const text = (explicitUserText || "").replace(/\bsci[\s-]?fi\s*&\s*fantasy\b/gi, "sci-fi");
-  return getDisplayVariants(archetypeKey).filter(
-    (v) => v.tier === "earned" && (v.earnedPatterns || []).some((pattern) => pattern.test(text)),
-  );
 }
 
 /** Deterministic non-negative hash so tie-breaking is stable per userId but spreads across friends. */
@@ -413,7 +129,7 @@ export function stableHash(input: string): number {
 
 /**
  * Rebalanced archetype scoring combining behavioral signals AND onboarding survey/open-paragraph text.
- * Designed so all 18 core families can win naturally on day 1 instead of clustering 63% into 3 buckets.
+ * Designed so all 18 core families can win naturally on day 1 instead of clustering into 3 buckets.
  */
 export function scoreArchetypesFromEvidence({
   signals,
@@ -462,7 +178,7 @@ export function scoreArchetypesFromEvidence({
 
   const hasGenre = (...names: string[]) => names.some((n) => topGenres.includes(n));
 
-  // Behavioral scoring (rebalanced so broad defaults don't drown out specific families)
+  // Behavioral scoring
   if (triviaAccuracy > 0.7) scores.theory_crafter += 2.5;
   else if (triviaAccuracy > 0.5) scores.theory_crafter += 1;
   if (triviaCorrect > 20) scores.theory_crafter += 1.5;
@@ -526,7 +242,7 @@ export function scoreArchetypesFromEvidence({
 
   // Explicit survey / open-paragraph / "Not quite you?" feedback boosts
   const combinedSurvey = `${surveyText}\n${loveNote}\n${feedback}`;
-  const strongNote = `${loveNote}\n${feedback}`; // higher weight for user's own words
+  const strongNote = `${loveNote}\n${feedback}`;
 
   const boostIf = (key: string, pattern: RegExp, surveyPts: number, ownWordsPts: number) => {
     if (pattern.test(strongNote)) scores[key] += ownWordsPts;
@@ -556,10 +272,10 @@ export function scoreArchetypesFromEvidence({
 }
 
 /**
- * Resolve the final core_archetype + curated display label with:
+ * Resolve the final core_archetype + genre-free display label with:
  * 1. Routine-refresh stickiness (prevents random jumping on background updates)
- * 2. Two-tier guardrails (Earned Specifics only unlock when supported by evidenceText)
- * 3. Deterministic userId-based spreading across the 3 default variants when no earned variant applies
+ * 2. Strict whitelist of the 54 genre-free personality titles (3 per family)
+ * 3. Deterministic userId-based spreading across the 3 variants so friends get variety while staying stable
  * 4. Explicit rejection avoidance when the user taps "Not quite you?"
  */
 export function resolveArchetypeAndLabel({
@@ -567,7 +283,6 @@ export function resolveArchetypeAndLabel({
   scores,
   aiCoreArchetype,
   aiDisplayLabel,
-  evidenceText,
   previousArchetype,
   previousLabel,
   isRoutineRefresh = false,
@@ -578,7 +293,7 @@ export function resolveArchetypeAndLabel({
   scores: Record<string, number>;
   aiCoreArchetype?: string | null;
   aiDisplayLabel?: string | null;
-  evidenceText: string;
+  evidenceText?: string;
   previousArchetype?: string | null;
   previousLabel?: string | null;
   isRoutineRefresh?: boolean;
@@ -614,8 +329,6 @@ export function resolveArchetypeAndLabel({
     }
   }
 
-  // If scores are completely flat (brand-new user with minimal signal) and AI picked one of
-  // the 3 over-clustered defaults while another family tied at the same score, break ties deterministically.
   if (!explicitAdjustment && topScore === 0 && !aiCoreArchetype) {
     const idx = stableHash(`${userId}:core`) % DNA_ARCHETYPES.length;
     chosenCore = DNA_ARCHETYPES[idx].key;
@@ -623,62 +336,35 @@ export function resolveArchetypeAndLabel({
 
   const normalizedRejected = (rejectedLabel || "").trim().toLowerCase();
   const variants = getDisplayVariants(chosenCore);
-  const defaultVariants = variants.filter((v) => v.tier === "default");
-  const unlockedEarned = getUnlockedEarnedVariants(chosenCore, evidenceText);
-
   const isNotRejected = (label: string) =>
     !normalizedRejected || label.trim().toLowerCase() !== normalizedRejected;
 
-  // 2. Check if the AI explicitly picked an unlocked Earned Specific (highest priority when earned).
+  const nonRejected = variants.filter((v) => isNotRejected(v.label));
+  const pool = nonRejected.length > 0 ? nonRejected : variants;
+
   const aiLabelNorm = (aiDisplayLabel || "").trim().toLowerCase();
-  const matchedEarned = unlockedEarned.find(
-    (v) => v.label.toLowerCase() === aiLabelNorm && isNotRejected(v.label),
-  );
-  if (matchedEarned) {
-    return { coreArchetype: chosenCore, displayLabel: matchedEarned.label, keptPrevious: false };
-  }
-
-  // If an Earned Specific is strongly unlocked by the user's explicit words (even if AI used the generic base name),
-  // prefer the unlocked earned variant so "I love horror" actually lands on "The Midnight Horror Devotee".
-  const nonRejectedEarned = unlockedEarned.filter((v) => isNotRejected(v.label));
-  if (nonRejectedEarned.length > 0) {
-    const pick = nonRejectedEarned[stableHash(`${userId}:earned:${chosenCore}`) % nonRejectedEarned.length];
-    return { coreArchetype: chosenCore, displayLabel: pick.label, keptPrevious: false };
-  }
-
-  // 3. Otherwise choose from Safe & Witty Defaults (never an unearned specific!).
-  const nonRejectedDefaults = defaultVariants.filter((v) => isNotRejected(v.label));
-  const pool = nonRejectedDefaults.length > 0 ? nonRejectedDefaults : defaultVariants;
-
-  const matchedDefault = pool.find((v) => v.label.toLowerCase() === aiLabelNorm);
+  const matchedVariant = pool.find((v) => v.label.toLowerCase() === aiLabelNorm);
   const baseFamilyName = (getArchetype(chosenCore)?.displayName || "").toLowerCase();
 
-  // If AI picked one of the non-base default variants explicitly, honor it!
-  if (matchedDefault && matchedDefault.label.toLowerCase() !== baseFamilyName) {
-    return { coreArchetype: chosenCore, displayLabel: matchedDefault.label, keptPrevious: false };
+  // Honor an explicit non-base variant pick from the AI
+  if (matchedVariant && matchedVariant.label.toLowerCase() !== baseFamilyName) {
+    return { coreArchetype: chosenCore, displayLabel: matchedVariant.label, keptPrevious: false };
   }
 
-  // If AI picked the base family name (or an unearned/invalid name), spread deterministically
-  // across the 3 Safe & Witty Defaults using userId so identical day-1 friends get distinct names
-  // while staying 100% consistent for each individual user.
+  // Spread deterministically across the 3 genre-free personality variants using userId
   const salt = explicitAdjustment ? `${userId}:adj:${normalizedRejected}` : `${userId}:def:${chosenCore}`;
-  const chosenDefault = pool[stableHash(salt) % pool.length];
+  const chosen = pool[stableHash(salt) % pool.length];
   return {
     coreArchetype: chosenCore,
-    displayLabel: chosenDefault?.label || getArchetype(chosenCore)?.displayName || "Entertainment DNA",
+    displayLabel: chosen?.label || getArchetype(chosenCore)?.displayName || "Entertainment DNA",
     keptPrevious: false,
   };
 }
 
-/** Format all 18 families + their 5 variants for the GPT prompt. */
-export function formatArchetypeVariantsForPrompt(evidenceText: string): string {
+/** Format all 18 families + their 3 genre-free display titles for the GPT prompt. */
+export function formatArchetypeVariantsForPrompt(): string {
   return DNA_ARCHETYPES.map((a) => {
-    const variants = getDisplayVariants(a.key);
-    const defaults = variants.filter((v) => v.tier === "default").map((v) => `"${v.label}"`).join(", ");
-    const unlocked = getUnlockedEarnedVariants(a.key, evidenceText);
-    const earnedPart = unlocked.length > 0
-      ? ` | EARNED SPECIFICS (unlocked by user's evidence): ${unlocked.map((v) => `"${v.label}"`).join(", ")}`
-      : "";
-    return `- ${a.displayName} [key: ${a.key}]: ${a.oneLiner}\n  Defaults: ${defaults}${earnedPart}`;
+    const labels = getDisplayVariants(a.key).map((v) => `"${v.label}"`).join(", ");
+    return `- ${a.displayName} [key: ${a.key}]: ${a.oneLiner}\n  Display titles: ${labels}`;
   }).join("\n");
 }
