@@ -117,3 +117,33 @@ export function buildFeedConversation({
   return [...rows.filter(row => row.isOwnRating), ...rows.filter(row => !row.isOwnRating)];
 }
 
+/**
+ * Collects distinct people (excluding the primary card author) who actually
+ * wrote a take or comment on this specific media title. Star-only ratings with
+ * no written text and unrelated cards in the same carousel are excluded so the
+ * "N people talking about this" footer matches real conversations on the media
+ * detail page.
+ */
+export function collectMoreChatterPeople({
+  entries,
+  primaryAuthorId,
+}: {
+  entries: FeedConversationEntry[];
+  primaryAuthorId?: string | null;
+}): Array<{ name: string; avatar?: string }> {
+  const seen = new Map<string, { name: string; avatar?: string }>();
+  const primaryId = primaryAuthorId ? String(primaryAuthorId) : "";
+  const visit = (items: FeedConversationEntry[]) => {
+    for (const entry of items) {
+      const uid = entry.userId ? String(entry.userId) : "";
+      const hasWrittenText = Boolean(entry.content?.trim());
+      if (uid && uid !== primaryId && hasWrittenText && !seen.has(uid)) {
+        seen.set(uid, { name: entry.name, avatar: entry.avatar });
+      }
+      if (entry.children?.length) visit(entry.children);
+    }
+  };
+  visit(entries);
+  return Array.from(seen.values());
+}
+

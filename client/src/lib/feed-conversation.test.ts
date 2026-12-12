@@ -3,7 +3,7 @@ import test from "node:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
-import { buildFeedConversation, type RelatedFeedRating } from "./feed-conversation";
+import { buildFeedConversation, collectMoreChatterPeople, type RelatedFeedRating } from "./feed-conversation";
 import { FeedConversationSection, type FeedConversationEntry } from "../components/feed-conversation-section";
 import { FeedSpoilerDiscussion } from "../components/feed-spoiler-discussion";
 
@@ -465,4 +465,27 @@ test("unrated public takes from other users appear seamlessly in the thread with
   assert.match(html, /Morgan K\./);
   assert.match(html, /That ending had my jaw on the floor/);
   assert.doesNotMatch(html, /out of 5 stars/);
+});
+
+test("More Chatter count only includes distinct people with written takes or comments on this title", () => {
+  const entries = buildFeedConversation({
+    primaryAuthorId: "jill",
+    ratings: [
+      rating("jeeppler", { displayName: "Jeeppler", rating: 4, content: "Loved the editing", postId: "r1" }),
+      rating("randy", { displayName: "Randy R.", rating: 0, content: "What did I just watch", postId: "r2" }),
+      rating("frankie", { displayName: "Frankie S.", rating: 4.5, content: undefined, postId: "r3" }),
+    ],
+    comments: [
+      {
+        ...comment(1, "jeeppler", "She's lying to herself", [
+          { ...comment(2, "punkin", "Totally agree"), user: { id: "punkin", displayName: "Punkin" } },
+          { ...comment(3, "jill", "Right?!"), user: { id: "jill", displayName: "Jill P." } },
+        ]),
+        user: { id: "jeeppler", displayName: "Jeeppler" },
+      },
+    ],
+  });
+  const people = collectMoreChatterPeople({ entries, primaryAuthorId: "jill" });
+  // Excludes primary author (Jill), excludes star-only rating (Frankie), deduplicates Jeeppler.
+  assert.deepEqual(people.map(p => p.name), ["Jeeppler", "Punkin", "Randy R."]);
 });
