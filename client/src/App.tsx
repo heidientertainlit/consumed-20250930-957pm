@@ -662,9 +662,9 @@ function Router() {
           </Route>
 
           <Route path="/post/:id">
-            <ProtectedRoute>
+            <IdentityAwareRoute>
               <PostDetail />
-            </ProtectedRoute>
+            </IdentityAwareRoute>
           </Route>
 
           <Route path="/conversation/:takeId">

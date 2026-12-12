@@ -246,7 +246,7 @@ export default function MediaDetail() {
     }
     setLoadingComments(prev => new Set(prev).add(postId));
     try {
-      const tree = await fetchVisibleCommentTree(postId, session?.access_token || "", requestVisibilityKey, () => commentVisibilityRef.current);
+      const tree = await fetchVisibleCommentTree(postId, session?.access_token || SUPABASE_ANON_KEY, requestVisibilityKey, () => commentVisibilityRef.current);
       if (tree && isCurrentCommentVisibility(requestVisibilityKey, commentVisibilityRef.current)) {
         setExpandedComments(prev => ({ ...prev, [postId]: tree }));
         setFailedComments(prev => { const next = new Set(prev); next.delete(postId); return next; });
@@ -279,7 +279,7 @@ export default function MediaDetail() {
     const requestVisibilityKey = commentVisibilityRef.current;
     setLoadingPreviews((previous) => new Set(previous).add(postId));
     try {
-      const tree = await fetchVisibleCommentTree(postId, session?.access_token || "", requestVisibilityKey, () => commentVisibilityRef.current);
+      const tree = await fetchVisibleCommentTree(postId, session?.access_token || SUPABASE_ANON_KEY, requestVisibilityKey, () => commentVisibilityRef.current);
       if (tree === null) return;
       if (isCurrentCommentVisibility(requestVisibilityKey, commentVisibilityRef.current)) {
         setPreviewComments((previous) => ({ ...previous, [postId]: tree }));
@@ -654,6 +654,7 @@ export default function MediaDetail() {
             {remainingReplyCount(childReplies, childLimit) > 0 && (
                 <button
                 type="button"
+                data-guest-allowed
                 onClick={() => setExpandedReplyCounts((current) => ({ ...current, [commentId]: childLimit + 10 }))}
                   className={isThreadPilot ? "inline-flex items-center gap-1.5 rounded-full bg-violet-100 px-3 py-1.5 text-[12px] font-semibold text-violet-800 hover:bg-violet-200" : "py-1 text-[11px] font-semibold text-violet-700 hover:text-violet-900"}
                 data-testid={`thread-more-${commentId}`}
@@ -874,7 +875,8 @@ export default function MediaDetail() {
   // observer batch has two workers and no preview enters the full-thread
   // polling cache, so collapsed takes never trigger a polling loop.
   useEffect(() => {
-    if (!session?.access_token || !blockedUsers.isSuccess || typeof IntersectionObserver === "undefined") return;
+    const blockFilterReady = !user?.id || blockedUsers.isSuccess;
+    if (!blockFilterReady || typeof IntersectionObserver === "undefined") return;
     const requested = new Set<string>();
     const queue: string[] = [];
     let disposed = false;
@@ -927,7 +929,7 @@ export default function MediaDetail() {
       queue.length = 0;
       if (previewPumpRef.current === pump) previewPumpRef.current = () => {};
     };
-  }, [socialActivityRows, commentVisibilityKey, session?.access_token, blockedUsers.isSuccess]);
+  }, [socialActivityRows, commentVisibilityKey, session?.access_token, user?.id, blockedUsers.isSuccess]);
 
   // Fetch ALL ratings for this media so every rater shows up in the conversation,
   // even users whose rating never produced a social post.
@@ -1813,6 +1815,7 @@ export default function MediaDetail() {
               onClick={toggleExpand}
               className="inline-flex items-center gap-1.5 py-1 text-[13px] hover:text-[#7950a8]"
               data-testid={`take-reply-${post.id}`}
+              data-guest-allowed
             >
               <MessageCircle size={16} strokeWidth={1.75} />
               {commentCount > 0 && <span className="font-medium tabular-nums">{commentCount}</span>}
@@ -1822,6 +1825,7 @@ export default function MediaDetail() {
               className="ml-auto inline-flex items-center py-1 text-[13px] hover:text-[#7950a8]"
               aria-label="Share"
               data-testid={`take-share-${post.id}`}
+              data-guest-allowed
             >
               <Forward size={17} strokeWidth={1.75} />
             </button>
@@ -1850,7 +1854,7 @@ export default function MediaDetail() {
               </button>
               <ReportButton contentType="post" contentId={String(post.id)} className="ml-auto inline-flex min-h-9 items-center justify-center text-slate-500 hover:text-red-500 [&_svg]:h-4 [&_svg]:w-4" />
             </div>
-            {commentCount > 0 && <button type="button" onClick={toggleExpand} className="mt-1 inline-flex items-center gap-2 rounded-full bg-violet-100 px-4 py-2 text-[14px] font-semibold text-violet-800 transition-colors hover:bg-violet-200" data-testid={`take-thread-toggle-${post.id}`}>
+            {commentCount > 0 && <button type="button" data-guest-allowed onClick={toggleExpand} className="mt-1 inline-flex items-center gap-2 rounded-full bg-violet-100 px-4 py-2 text-[14px] font-semibold text-violet-800 transition-colors hover:bg-violet-200" data-testid={`take-thread-toggle-${post.id}`}>
               <ChevronDown size={18} className={`transition-transform ${isExpanded ? "rotate-180" : ""}`} />
               {commentCount} {commentCount === 1 ? "reply" : "replies"}
             </button>}
@@ -1865,7 +1869,7 @@ export default function MediaDetail() {
               </div>
             ))}
             {previewRemainder > 0 && (
-              <button type="button" onClick={toggleExpand} className={isThreadPilot ? "inline-flex items-center gap-1.5 rounded-full bg-violet-100 px-3 py-1.5 text-[12px] font-semibold text-violet-800 hover:bg-violet-200" : "text-[11px] font-semibold text-violet-700 hover:text-violet-900"} data-testid={`preview-more-${post.id}`}>
+              <button type="button" data-guest-allowed onClick={toggleExpand} className={isThreadPilot ? "inline-flex items-center gap-1.5 rounded-full bg-violet-100 px-3 py-1.5 text-[12px] font-semibold text-violet-800 hover:bg-violet-200" : "text-[11px] font-semibold text-violet-700 hover:text-violet-900"} data-testid={`preview-more-${post.id}`}>
                 {isThreadPilot && <ChevronDown size={15} />}
                 View {previewRemainder} more {previewRemainder === 1 ? "reply" : "replies"}
               </button>
@@ -1881,7 +1885,7 @@ export default function MediaDetail() {
         {!post._ratingOnly && !isExpanded && failedPreviews.has(post.id) && (
           <div className="mt-2 ml-2 border-l border-violet-200 pl-3 text-[11px] text-slate-500" role="alert">
             Reply previews couldn’t load.
-            <button type="button" onClick={() => fetchPreviewComments(post.id, true)} className="ml-2 font-semibold text-violet-700 underline" data-testid={`preview-retry-${post.id}`}>Try again</button>
+            <button type="button" data-guest-allowed onClick={() => fetchPreviewComments(post.id, true)} className="ml-2 font-semibold text-violet-700 underline" data-testid={`preview-retry-${post.id}`}>Try again</button>
           </div>
         )}
 
@@ -1914,6 +1918,7 @@ export default function MediaDetail() {
               onClick={toggleExpand}
               className="text-[12px] font-semibold active:text-purple-600"
               data-testid={`take-reply-${post.id}`}
+              data-guest-allowed
             >
               Reply{commentCount > 0 ? ` · ${commentCount}` : ''}
             </button>
@@ -1921,6 +1926,7 @@ export default function MediaDetail() {
               onClick={handleShare}
               className="text-[12px] font-semibold active:text-purple-600"
               data-testid={`take-share-${post.id}`}
+              data-guest-allowed
             >
               Share
             </button>
@@ -1941,7 +1947,7 @@ export default function MediaDetail() {
               {failedComments.has(post.id) && !loadingComments.has(post.id) && (
                 <div className="mb-3 rounded-xl border border-rose-100 bg-rose-50 px-3 py-2 text-xs text-rose-800" role="alert">
                   Couldn’t load this thread.
-                  <button type="button" onClick={() => fetchComments(post.id, true)} className="ml-2 font-semibold underline">Try again</button>
+                  <button type="button" data-guest-allowed onClick={() => fetchComments(post.id, true)} className="ml-2 font-semibold underline">Try again</button>
                 </div>
               )}
               {rootComments.length > 0 && (
@@ -1950,6 +1956,7 @@ export default function MediaDetail() {
                   {remainingReplyCount(rootComments, rootVisibleLimit) > 0 && (
                     <button
                       type="button"
+                      data-guest-allowed
                       onClick={() => setExpandedReplyCounts((current) => ({
                         ...current,
                         [`root:${post.id}`]: rootVisibleLimit + 20,
@@ -2014,6 +2021,7 @@ export default function MediaDetail() {
             onClick={() => setLocation('/', { replace: true })}
             className="mb-3 -ml-2 text-gray-300 hover:text-white hover:bg-white/10 h-8"
             data-testid="button-back"
+            data-guest-allowed
           >
             <ArrowLeft size={18} className="text-gray-300" />
             <span className="ml-1 text-sm">Back</span>
@@ -2066,6 +2074,7 @@ export default function MediaDetail() {
                   className="flex-shrink-0 p-1.5 -mr-1 text-gray-400 hover:text-white hover:bg-white/10 rounded-full transition-colors"
                   data-testid="button-share"
                   aria-label="Share"
+                  data-guest-allowed
                 >
                   <Share size={18} />
                 </button>
@@ -2173,7 +2182,7 @@ export default function MediaDetail() {
                             </>
                           );
                           return platform.url ? (
-                            <a key={index} href={platform.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 px-1.5 py-0.5 rounded-md hover:bg-white/10 transition-colors">
+                            <a key={index} href={platform.url} target="_blank" rel="noopener noreferrer" data-guest-allowed className="flex items-center gap-1.5 px-1.5 py-0.5 rounded-md hover:bg-white/10 transition-colors">
                               {inner}
                             </a>
                           ) : (
@@ -2186,6 +2195,7 @@ export default function MediaDetail() {
                           <button
                             type="button"
                             onClick={() => setShowAllPlatforms(v => !v)}
+                            data-guest-allowed
                             className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-sm text-violet-300 hover:bg-white/10 transition-colors"
                           >
                             <span>{showAllPlatforms ? 'less' : `+${hiddenCount} more`}</span>
@@ -2269,6 +2279,7 @@ export default function MediaDetail() {
                 onClick={() => setShowAbout(!showAbout)}
                 className="mt-0.5 text-sm text-purple-300 hover:text-purple-200 transition-colors"
                 data-testid="button-toggle-description"
+                data-guest-allowed
               >
                 {showAbout ? 'Show less' : 'Read more'}
               </button>
