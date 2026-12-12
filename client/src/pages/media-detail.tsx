@@ -1032,34 +1032,43 @@ export default function MediaDetail() {
     return result;
   })();
 
-  // When arriving from Trending Chatter (?post=<id>), wait until the page is no
-  // longer showing its loading skeleton, open Takes, expand that exact thread,
-  // and scroll straight down to it (or to the Takes section if not yet matched).
+  // When arriving from a notification or Trending Chatter (?post=<id>), open Takes,
+  // expand that exact thread, and land directly on it without choppy multi-jumps.
+  const hasMatchedTargetPost = Boolean(
+    targetPostId && (mergedTakes as any[]).some((t: any) => String(t.id) === targetPostId)
+  );
   useEffect(() => {
-    if (!targetPostId || isLoading || scrolledTargetPostRef.current === targetPostId) return;
+    if (!targetPostId || isLoading || !hasMatchedTargetPost) return;
+    if (scrolledTargetPostRef.current === targetPostId) return;
+
     setMediaTab('takes');
     const matched = (mergedTakes as any[]).find((t: any) => String(t.id) === targetPostId);
     if (matched && !matched._ratingOnly) {
       setExpandedTake(`trending:${matched.id}`);
       void fetchComments(String(matched.id));
     }
-    const timer = window.setTimeout(() => {
-      const cardEl = document.querySelector(`[data-testid="take-card-${CSS.escape(targetPostId)}"]`);
-      if (cardEl) {
+
+    let raf2 = 0;
+    const raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        const cardEl = document.querySelector<HTMLElement>(`[data-testid="take-card-${CSS.escape(targetPostId)}"]`);
+        if (!cardEl) return;
         scrolledTargetPostRef.current = targetPostId;
-        cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        return;
-      }
-      if (mergedTakes.length > 0) {
-        const panelEl = document.getElementById('media-panel-takes');
-        if (panelEl) {
-          scrolledTargetPostRef.current = targetPostId;
-          panelEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      }
-    }, 220);
-    return () => window.clearTimeout(timer);
-  }, [targetPostId, isLoading, mergedTakes]);
+        cardEl.scrollIntoView({ behavior: 'auto', block: 'start' });
+        cardEl.style.transition = 'background-color 0.6s ease';
+        cardEl.style.backgroundColor = 'rgba(139, 92, 246, 0.08)';
+        cardEl.style.borderRadius = '12px';
+        window.setTimeout(() => {
+          cardEl.style.backgroundColor = 'transparent';
+        }, 1600);
+      });
+    });
+
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
+    };
+  }, [targetPostId, isLoading, hasMatchedTargetPost]);
   const distinctFanIds = Array.from(new Set((socialActivity as any[]).map((p: any) => p.user_id).filter(Boolean)));
   const fansCount = distinctFanIds.length;
   // Theories feature has no backend yet — real count is 0 until built.
@@ -1612,7 +1621,7 @@ export default function MediaDetail() {
     };
     if (isCompactRating) {
       return (
-        <div key={cardId} className={`py-3 ${isThreadPilot || isUniversalPilot ? "border-b border-[#e9e3e9]" : ""}`} data-testid={`take-card-${post.id}`} data-thread-pilot={isThreadPilot ? "true" : undefined} data-universal-conversation-pilot={isUniversalPilot ? "true" : undefined}>
+        <div key={cardId} className={`scroll-mt-24 py-3 ${isThreadPilot || isUniversalPilot ? "border-b border-[#e9e3e9]" : ""}`} data-testid={`take-card-${post.id}`} data-thread-pilot={isThreadPilot ? "true" : undefined} data-universal-conversation-pilot={isUniversalPilot ? "true" : undefined}>
           {isUniversalPilot ? (
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="h-9 w-9 text-xs flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#eee7f5] font-semibold text-[#7950a8] ring-1 ring-[#e7dfed]">
@@ -1685,7 +1694,7 @@ export default function MediaDetail() {
     }
     // YouTube-style: byline on top, take as body, actions row underneath.
     return (
-      <article key={cardId} className={`py-4 ${isThreadPilot || isUniversalPilot ? "border-b border-[#efeaf2] last:border-b-0 py-4" : ""}`} data-testid={`take-card-${post.id}`} data-thread-pilot={isThreadPilot ? "true" : undefined} data-universal-conversation-pilot={isUniversalPilot ? "true" : undefined}>
+      <article key={cardId} className={`scroll-mt-24 py-4 ${isThreadPilot || isUniversalPilot ? "border-b border-[#efeaf2] last:border-b-0 py-4" : ""}`} data-testid={`take-card-${post.id}`} data-thread-pilot={isThreadPilot ? "true" : undefined} data-universal-conversation-pilot={isUniversalPilot ? "true" : undefined}>
         <div className="flex items-center gap-2 min-w-0">
           <div className={`${isThreadPilot ? "h-10 w-10 text-sm" : isUniversalPilot ? "h-9 w-9 text-xs bg-[#eee7f5] text-[#7950a8] ring-[#e7dfed]" : "h-8 w-8 text-xs"} flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-violet-100 font-semibold text-violet-700 ring-1 ring-violet-100`}>
             {avatarUrl ? <img src={avatarUrl} alt="" className="h-full w-full object-cover" /> : initial}

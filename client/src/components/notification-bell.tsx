@@ -139,19 +139,56 @@ export function NotificationBell() {
     };
   }, [blockedUsersReady, blockedUserIdsKey, refetch, userId]);
 
+  // Prefetch media destinations for post notifications so clicking navigates instantaneously
+  const postIdsToResolve = Array.from(
+    new Set(notifications.map((n) => n.post_id).filter((id): id is string => Boolean(id)))
+  );
+  const { data: postMediaMap = {} } = useQuery<Record<string, { media_type?: string | null; media_external_source?: string | null; media_external_id?: string | null }>>({
+    queryKey: ['notification-post-media', postIdsToResolve.join(',')],
+    queryFn: async () => {
+      if (!postIdsToResolve.length) return {};
+      const { data } = await supabase
+        .from('social_posts')
+        .select('id, media_type, media_external_source, media_external_id')
+        .in('id', postIdsToResolve);
+      const map: Record<string, { media_type?: string | null; media_external_source?: string | null; media_external_id?: string | null }> = {};
+      for (const row of data || []) {
+        map[row.id] = row;
+      }
+      return map;
+    },
+    enabled: postIdsToResolve.length > 0,
+    staleTime: 60_000,
+  });
+
+  const buildMediaPostUrl = (
+    post: { media_type?: string | null; media_external_source?: string | null; media_external_id?: string | null } | undefined,
+    postId: string,
+    commentSuffix: string,
+  ) => {
+    if (!post?.media_external_source || !post?.media_external_id) return null;
+    const rawType = String(post.media_type || 'movie').toLowerCase();
+    const normalizedType = rawType === 'book_series' ? 'book' : (rawType === 'tv show' || rawType === 'television') ? 'tv' : rawType;
+    const normalizedSource = post.media_external_source === 'openai' ? 'openlibrary' : post.media_external_source;
+    return `/media/${encodeURIComponent(normalizedType)}/${encodeURIComponent(normalizedSource)}/${encodeURIComponent(post.media_external_id)}?post=${encodeURIComponent(postId)}${commentSuffix}`;
+  };
+
   const navigateToPost = async (postId: string, commentId?: string | null) => {
     const commentSuffix = commentId ? `&comment=${encodeURIComponent(commentId)}` : '';
+    const cachedUrl = buildMediaPostUrl(postMediaMap[postId], postId, commentSuffix);
+    if (cachedUrl) {
+      setLocation(cachedUrl);
+      return;
+    }
     try {
       const { data: post } = await supabase
         .from('social_posts')
         .select('media_type, media_external_source, media_external_id')
         .eq('id', postId)
         .maybeSingle();
-      if (post?.media_external_source && post?.media_external_id) {
-        const rawType = String(post.media_type || 'movie').toLowerCase();
-        const normalizedType = rawType === 'book_series' ? 'book' : (rawType === 'tv show' || rawType === 'television') ? 'tv' : rawType;
-        const normalizedSource = post.media_external_source === 'openai' ? 'openlibrary' : post.media_external_source;
-        setLocation(`/media/${encodeURIComponent(normalizedType)}/${encodeURIComponent(normalizedSource)}/${encodeURIComponent(post.media_external_id)}?post=${encodeURIComponent(postId)}${commentSuffix}`);
+      const resolvedUrl = buildMediaPostUrl(post || undefined, postId, commentSuffix);
+      if (resolvedUrl) {
+        setLocation(resolvedUrl);
         return;
       }
     } catch {
