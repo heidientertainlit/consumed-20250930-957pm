@@ -23,10 +23,17 @@ type ShareCardPayload = {
   eyebrow: string;
   title: string;
   description: string;
+  authorName?: string;
+  mediaTitle?: string;
+  mediaType?: string;
+  rating?: number;
+  quote?: string;
+  posterUrl?: string;
 };
 
 type ArtworkAssets = {
   logo: string;
+  purpleLogo: string | null;
   regular: string;
   semibold: string;
   bold: string;
@@ -62,10 +69,19 @@ function fileData(...segments: string[]): string {
   return fs.readFileSync(path.resolve(process.cwd(), ...segments)).toString("base64");
 }
 
+function optionalFileData(...segments: string[]): string | null {
+  try {
+    return fs.readFileSync(path.resolve(process.cwd(), ...segments)).toString("base64");
+  } catch {
+    return null;
+  }
+}
+
 function loadArtworkAssets(): ArtworkAssets {
   if (artworkAssets) return artworkAssets;
   artworkAssets = {
     logo: fileData("client", "public", "consumed-logo-white.png"),
+    purpleLogo: optionalFileData("client", "src", "assets", "consumed_logo_purple_trimmed.png"),
     regular: fileData("server", "assets", "Poppins-Regular.ttf"),
     semibold: fileData("server", "assets", "Poppins-SemiBold.ttf"),
     bold: fileData("server", "assets", "Poppins-Bold.ttf"),
@@ -193,6 +209,163 @@ function renderShareCardSvg(payload: ShareCardPayload): string {
   </svg>`;
 }
 
+function formatPostRating(rating: number): string {
+  return Number.isInteger(rating) ? String(rating) : rating.toFixed(2).replace(/0$/, "");
+}
+
+function starPolygonPoints(cx: number, cy: number, r: number): string {
+  const pts: string[] = [];
+  for (let i = 0; i < 10; i++) {
+    const angle = (Math.PI / 5) * i - Math.PI / 2;
+    const rad = i % 2 === 0 ? r : r * 0.45;
+    pts.push(`${(cx + Math.cos(angle) * rad).toFixed(1)},${(cy + Math.sin(angle) * rad).toFixed(1)}`);
+  }
+  return pts.join(" ");
+}
+
+function renderPostShareCardSvg(payload: ShareCardPayload, hasPoster: boolean): string {
+  const assets = loadArtworkAssets();
+  const author = compact(payload.authorName || "Someone", 32);
+  const mediaTitle = compact(payload.mediaTitle || payload.title, 70);
+  const titleLines = wrapText(mediaTitle, 24, 2);
+  const quoteText = compact(payload.quote || "", 150);
+  const quoteLines = quoteText ? wrapText(`“${quoteText}”`, 36, 3) : [];
+  const rawType = (payload.mediaType || "").trim();
+  const typeLabel = rawType
+    ? (rawType.toLowerCase() === "tv" ? "TV" : rawType.charAt(0).toUpperCase() + rawType.slice(1).toLowerCase())
+    : "";
+  const ratingVal = typeof payload.rating === "number" && Number.isFinite(payload.rating) && payload.rating > 0
+    ? Math.min(5, Math.max(0, payload.rating))
+    : null;
+
+  const contentX = 436;
+  let cursorY = 178;
+  const titleLineHeight = 52;
+  const titleTspans = titleLines
+    .map((line, i) => `<tspan x="${contentX}" dy="${i === 0 ? 0 : titleLineHeight}">${escapeXml(line)}</tspan>`)
+    .join("");
+  cursorY += (titleLines.length - 1) * titleLineHeight;
+
+  const starsY = cursorY + 48;
+  let starsSvg = "";
+  if (ratingVal !== null) {
+    const starR = 19;
+    const starGap = 46;
+    const starClips: string[] = [];
+    const starShapes: string[] = [];
+    for (let i = 1; i <= 5; i++) {
+      const cx = contentX + starR + (i - 1) * starGap;
+      const pts = starPolygonPoints(cx, starsY, starR);
+      starShapes.push(`<polygon points="${pts}" fill="#e5e1f0"/>`);
+      const fillPct = Math.max(0, Math.min(1, ratingVal - (i - 1)));
+      if (fillPct > 0) {
+        const clipId = `sc-${i}`;
+        starClips.push(`<clipPath id="${clipId}"><rect x="${cx - starR}" y="${starsY - starR}" width="${(starR * 2 * fillPct).toFixed(1)}" height="${starR * 2}"/></clipPath>`);
+        starShapes.push(`<polygon points="${pts}" fill="#facc15" clip-path="url(#${clipId})"/>`);
+      }
+    }
+    const ratingTextX = contentX + 5 * starGap + 12;
+    starsSvg = `
+      <defs>${starClips.join("")}</defs>
+      ${starShapes.join("")}
+      <text x="${ratingTextX}" y="${starsY + 10}" fill="#b45309" font-family="Poppins" font-size="26" font-weight="700">${escapeXml(formatPostRating(ratingVal))} / 5</text>
+    `;
+    cursorY = starsY + 64;
+  } else {
+    cursorY += 54;
+  }
+
+  const quoteTspans = quoteLines
+    .map((line, i) => `<tspan x="${contentX}" dy="${i === 0 ? 0 : 40}">${escapeXml(line)}</tspan>`)
+    .join("");
+  const attributionY = quoteLines.length > 0 ? cursorY + quoteLines.length * 40 + 18 : cursorY + 8;
+
+  const pillW = typeLabel ? Math.max(92, typeLabel.length * 14 + 40) : 0;
+  const pillX = 1140 - pillW;
+
+  const posterFallback = hasPoster ? "" : `
+    <rect x="64" y="72" width="324" height="486" rx="22" fill="#ede9f8"/>
+    ${wrapText(mediaTitle, 14, 4).map((line, idx, arr) => {
+      const y = 315 - ((arr.length - 1) * 20) + idx * 40;
+      return `<text x="226" y="${y}" text-anchor="middle" fill="#7c6bb0" font-family="Poppins" font-size="28" font-weight="600">${escapeXml(line)}</text>`;
+    }).join("")}
+  `;
+
+  const logoSvg = assets.purpleLogo
+    ? `<image href="data:image/png;base64,${assets.purpleLogo}" x="436" y="514" width="210" height="48" preserveAspectRatio="xMinYMid meet"/>`
+    : `<text x="436" y="550" fill="#5b21b6" font-family="Poppins" font-size="36" font-weight="700">consumed</text>`;
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+    <defs>
+      <style>
+        @font-face { font-family: "Poppins"; src: url(data:font/ttf;base64,${assets.regular}) format("truetype"); font-weight: 400; }
+        @font-face { font-family: "Poppins"; src: url(data:font/ttf;base64,${assets.semibold}) format("truetype"); font-weight: 600; }
+        @font-face { font-family: "Poppins"; src: url(data:font/ttf;base64,${assets.bold}) format("truetype"); font-weight: 700; }
+        @font-face { font-family: "Fraunces"; src: url(data:font/ttf;base64,${assets.fraunces}) format("truetype"); font-weight: 100 900; }
+      </style>
+    </defs>
+
+    <rect width="1200" height="630" fill="#ffffff"/>
+    <rect x="10" y="10" width="1180" height="610" rx="28" fill="#ffffff" stroke="#ede9f5" stroke-width="2"/>
+
+    <rect x="64" y="84" width="324" height="486" rx="22" fill="#4c1d95" opacity="0.12"/>
+    ${posterFallback}
+
+    <text x="${contentX}" y="96" fill="#1f1b2e" font-family="Poppins" font-size="26" font-weight="600">${escapeXml(author)}</text>
+    <text x="${contentX}" y="126" fill="#8b84a0" font-family="Poppins" font-size="20" font-weight="400">shared on @consumed</text>
+
+    ${typeLabel ? `
+      <rect x="${pillX}" y="68" width="${pillW}" height="42" rx="21" fill="#f3effc"/>
+      <text x="${pillX + pillW / 2}" y="96" text-anchor="middle" fill="#7c3aed" font-family="Poppins" font-size="19" font-weight="600">${escapeXml(typeLabel)}</text>
+    ` : ""}
+
+    <text x="${contentX}" y="190" fill="#1f1b2e" font-family="Poppins" font-size="44" font-weight="600" letter-spacing="-0.8">${titleTspans}</text>
+
+    ${starsSvg}
+
+    ${quoteLines.length > 0 ? `
+      <text x="${contentX}" y="${cursorY}" fill="#3f3a52" font-family="Fraunces" font-style="italic" font-size="28" font-weight="400">${quoteTspans}</text>
+      <text x="${contentX}" y="${Math.min(attributionY, 492)}" fill="#6b6580" font-family="Poppins" font-size="22" font-weight="600">— ${escapeXml(author)}</text>
+    ` : ""}
+
+    ${logoSvg}
+    <text x="1140" y="546" text-anchor="end" fill="#7c3aed" font-family="Poppins" font-size="20" font-weight="600">Tap to read take →</text>
+  </svg>`;
+}
+
+async function fetchRoundedPosterBuffer(posterUrl: string): Promise<Buffer | null> {
+  try {
+    const parsed = new URL(posterUrl);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+    const host = parsed.hostname.toLowerCase();
+    if (host === "localhost" || host === "127.0.0.1" || host.startsWith("10.") || host.startsWith("192.168.") || host.endsWith(".internal")) {
+      return null;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2500);
+    try {
+      const response = await fetch(parsed.toString(), {
+        signal: controller.signal,
+        headers: { "User-Agent": "ConsumedShareCard/1.0" },
+      });
+      if (!response.ok) return null;
+      const buf = Buffer.from(await response.arrayBuffer());
+      const mask = Buffer.from(
+        `<svg width="324" height="486"><rect x="0" y="0" width="324" height="486" rx="22" ry="22" fill="#fff"/></svg>`
+      );
+      return await sharp(buf)
+        .resize(324, 486, { fit: "cover", position: "center" })
+        .composite([{ input: mask, blend: "dest-in" }])
+        .png()
+        .toBuffer();
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch {
+    return null;
+  }
+}
+
 export function createShareCardToken(input: Omit<ShareCardPayload, "version">): string | null {
   if (!signingSecret()) return null;
   const payload: ShareCardPayload = {
@@ -201,6 +374,12 @@ export function createShareCardToken(input: Omit<ShareCardPayload, "version">): 
     eyebrow: compact(input.eyebrow, 28),
     title: compact(input.title, 90),
     description: compact(input.description, 120),
+    ...(input.authorName ? { authorName: compact(input.authorName, 40) } : {}),
+    ...(input.mediaTitle ? { mediaTitle: compact(input.mediaTitle, 80) } : {}),
+    ...(input.mediaType ? { mediaType: compact(input.mediaType, 24) } : {}),
+    ...(typeof input.rating === "number" && Number.isFinite(input.rating) && input.rating > 0 ? { rating: input.rating } : {}),
+    ...(input.quote ? { quote: compact(input.quote, 180) } : {}),
+    ...(input.posterUrl ? { posterUrl: input.posterUrl.slice(0, 500) } : {}),
   };
   const encodedPayload = Buffer.from(JSON.stringify(payload)).toString("base64url");
   return `${encodedPayload}.${sign(encodedPayload)}`;
@@ -238,9 +417,19 @@ export async function handleShareCardImageRequest(req: any, res: any) {
   const payload = verifyShareCardToken(token);
   if (!payload) return res.status(400).json({ error: "Invalid share card" });
 
-  const png = await sharp(Buffer.from(renderShareCardSvg(payload)))
-    .png({ compressionLevel: 9 })
-    .toBuffer();
+  let png: Buffer;
+  if (payload.kind === "post" && payload.mediaTitle) {
+    const posterBuf = payload.posterUrl ? await fetchRoundedPosterBuffer(payload.posterUrl) : null;
+    const base = sharp(Buffer.from(renderPostShareCardSvg(payload, Boolean(posterBuf))));
+    png = await (posterBuf
+      ? base.composite([{ input: posterBuf, left: 64, top: 72 }])
+      : base
+    ).png({ compressionLevel: 9 }).toBuffer();
+  } else {
+    png = await sharp(Buffer.from(renderShareCardSvg(payload)))
+      .png({ compressionLevel: 9 })
+      .toBuffer();
+  }
   res.setHeader("Content-Type", "image/png");
   res.setHeader("Content-Length", String(png.length));
   res.setHeader("Cache-Control", "public, max-age=31536000, immutable");

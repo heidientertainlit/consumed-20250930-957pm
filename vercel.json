@@ -4,7 +4,7 @@
       "includeFiles": "dist/public/**"
     },
     "api/share-card-image.ts": {
-      "includeFiles": "{server/assets/Poppins-*.ttf,server/assets/Fraunces.ttf,client/public/consumed-logo-white.png}"
+      "includeFiles": "{server/assets/Poppins-*.ttf,server/assets/Fraunces.ttf,client/public/consumed-logo-white.png,client/src/assets/consumed_logo_purple_trimmed.png}"
     }
   },
   "headers": [

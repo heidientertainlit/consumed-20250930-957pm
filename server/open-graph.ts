@@ -13,7 +13,15 @@ type OpenGraphTags = {
   url: string;
   cardTitle?: string;
   cardDescription?: string;
+  authorName?: string;
+  mediaTitle?: string;
+  mediaType?: string;
+  rating?: number;
+  quote?: string;
+  posterUrl?: string;
 };
+
+const LINK_PREVIEW_CRAWLER_RE = /(facebookexternalhit|Facebot|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|TelegramBot|Applebot|Pinterestbot|SkypeUriPreview|Iframely|Embedly|Messages|LinkPresentation|CFNetwork)/i;
 
 type CachedTags = {
   expiresAt: number;
@@ -232,13 +240,19 @@ function responseTags(
     eyebrow,
     title: compactText(values.cardTitle, 90) || title,
     description: compactText(values.cardDescription, 120) || description,
+    ...(values.authorName ? { authorName: values.authorName } : {}),
+    ...(values.mediaTitle ? { mediaTitle: values.mediaTitle } : {}),
+    ...(values.mediaType ? { mediaType: values.mediaType } : {}),
+    ...(typeof values.rating === "number" && values.rating > 0 ? { rating: values.rating } : {}),
+    ...(values.quote ? { quote: values.quote } : {}),
+    ...(values.posterUrl ? { posterUrl: values.posterUrl } : {}),
   });
   return {
     ...values,
     title,
     description,
     image: cardToken
-      ? `${requestBase(req)}/api/share-card-image?token=${encodeURIComponent(cardToken)}&v=2`
+      ? `${requestBase(req)}/api/share-card-image?token=${encodeURIComponent(cardToken)}&v=3`
       : values.image,
     url: values.url || requestUrl(req),
   };
@@ -295,10 +309,11 @@ export function registerOpenGraphRoutes(app: Express, supabase: SupabaseClient):
     resolve: (req: Request) => Promise<OpenGraphTags>,
   ) => {
     app.get(pathPattern, async (req, res, next) => {
-      // In development, let Vite serve and transform the application shell.
-      // Sending client/index.html directly skips the React refresh preamble and
-      // leaves direct preview links on a blank screen.
-      if (process.env.NODE_ENV !== "production") {
+      // In development, let Vite serve and transform the application shell for
+      // real browsers (keeping the React refresh preamble intact), while still
+      // serving real Open Graph tags to link-preview crawlers like iMessage.
+      const userAgent = String(req.headers["user-agent"] || "");
+      if (process.env.NODE_ENV !== "production" && !LINK_PREVIEW_CRAWLER_RE.test(userAgent)) {
         next();
         return;
       }
@@ -358,7 +373,7 @@ export function registerOpenGraphRoutes(app: Express, supabase: SupabaseClient):
   route("/post/:id", async (req) => {
     const { data: post } = await supabase
       .from("social_posts")
-      .select("user_id,post_type,rating,media_title,media_creator,image_url,visibility")
+      .select("user_id,post_type,rating,content,media_title,media_type,media_creator,image_url,visibility")
       .eq("id", req.params.id)
       .eq("visibility", "public")
       .maybeSingle();
@@ -372,19 +387,36 @@ export function registerOpenGraphRoutes(app: Express, supabase: SupabaseClient):
 
     const { data: user } = await supabase
       .from("public_user_profiles")
-      .select("display_name,user_name")
+      .select("display_name,user_name,first_name,last_name")
       .eq("id", post.user_id)
       .maybeSingle();
-    const name = compactText(user?.display_name || user?.user_name, 40) || "Someone";
-    const mediaTitle = compactText(post.media_title, 60);
+    const shortName = (() => {
+      const first = compactText(user?.first_name, 30);
+      const last = compactText(user?.last_name, 30);
+      if (first && last) return `${first} ${last.charAt(0).toUpperCase()}.`;
+      if (first) return first;
+      return compactText(user?.display_name || user?.user_name, 40) || "Someone";
+    })();
+    const mediaTitle = compactText(post.media_title, 70);
+    const quote = compactText(post.content, 160);
+    const ratingVal = post.rating != null && Number(post.rating) > 0 ? Number(post.rating) : undefined;
     const headline = mediaTitle
-      ? `${name} shared a take on ${mediaTitle}`
-      : `${name} shared a take`;
+      ? `${shortName} on ${mediaTitle}`
+      : `${shortName} shared a take`;
+    const description = quote
+      ? `“${quote}”`
+      : "See the full take and join the conversation on Consumed.";
 
     return responseTags(req, {
       title: headline,
-      description: "See the full take and join the conversation on Consumed.",
+      description,
       image: post.image_url,
+      authorName: shortName,
+      mediaTitle: mediaTitle || undefined,
+      mediaType: compactText(post.media_type, 24) || undefined,
+      rating: ratingVal,
+      quote: quote || undefined,
+      posterUrl: absoluteHttpUrl(post.image_url) || undefined,
     });
   });
 
