@@ -1,10 +1,10 @@
 ---
-name: DNA archetype naming
-description: Stick to the original 18 canonical Entertainment DNA archetypes (no genre-specific or extra display variants)
+name: DNA Taste Signatures
+description: Entertainment DNA uses 100 editorial Taste Signatures scored from 14 approved tones ("what makes your taste yours", not personality types)
 ---
 
-Entertainment DNA must use only the original 18 canonical archetype names from `DNA_ARCHETYPES` — no genre-specific labels (like "The Fantasy Worldbuilder" or "The Sitcom Regular") and no expanded variant names for now.
+Entertainment DNA user-facing titles use the approved library of **100 Taste Signatures** (e.g., *Off Script*, *Hidden Layers*, *Cerebral Escapism*, *Cozy Chaos*, *Dark & Dreamy*, *Heart & Grit*), mapped via 2–3 tone tags from 14 approved tones (`warm, funny, dark, mysterious, smart, emotional, romantic, messy, escapist, nostalgic, weird, intense, hopeful, curious`).
 
-**Why:** Real onboarding testing showed that genre-specific and extra display variants felt too specific or over-engineered compared to the original 18 personality archetypes, which stay safely broad and accurate for multi-genre users.
+**Why:** "This is what makes your taste yours. Not this is who you are." Cool before cute. Taste Signatures describe multi-genre taste blends without making unverified claims about viewing habits or rigid personality labels, and spread naturally across real users.
 
-**How to apply:** Keep `label` equal to `getArchetype(core_archetype).displayName` from the original 18, while keeping rebalanced scoring (so all 18 get used), routine-refresh stickiness (preventing random jumping), onboarding signal wait, and the onboarding reveal "Not quite you?" adjustment.
+**How to apply:** Keep `core_archetype` quietly populated under the hood (one of the 18 keys) so friend matching, Tribes, and legacy queries stay intact; store the canonical Taste Signature `name`, `tagline`, and `tastePills` in `dna_profiles.label`, `tagline`, and `flavor_notes`. Enforce 2-tone vs 3-tone evidence thresholds, routine-refresh stickiness, and never let AI invent names outside the 100.
