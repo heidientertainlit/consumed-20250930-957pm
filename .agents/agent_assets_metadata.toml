@@ -832,3 +832,17 @@ mtime_ms = 1796937576962
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:b8e97142-1e2f-4984-85d7-841fe132d810/cb327aca-8f70-468c-9428-b60033595047/fdde4ca3-e211-4cf2-b021-c65bd9bde951"
 storage_version_token = "1796937593340779"
 content_type = "image/jpeg"
+
+[[outputs]]
+id = "fuvLkgu3gCc1o41bLGGj_"
+uri = "file://generated-artifacts/pick-ten-preview.jpg"
+type = "image"
+title = "Step 4 — Pick 10 you like or love"
+description = "Preview of the updated onboarding title picker with the 10-pick progress bar, live search, searched-title pills, and Suggested for you poster rows."
+logical_id = "21e38a11-310c-4633-afe5-e7bdcbac6920"
+content_hash = "sha256:20d3c38c38830c04956a672e50a8bb3fda3f509e905d86e5603fc22f025cf87b"
+size = 67801
+mtime_ms = 1797035139768
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:b8e97142-1e2f-4984-85d7-841fe132d810/21e38a11-310c-4633-afe5-e7bdcbac6920/1aa82a1e-0add-47b3-b6a7-2f84ded5b39b"
+storage_version_token = "1797035149620602"
+content_type = "image/jpeg"

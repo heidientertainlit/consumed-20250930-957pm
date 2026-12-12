@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent } from "react";
 import { useLocation } from "wouter";
-import { ArrowLeft, ArrowRight, Brain, Camera, Check, ChevronRight, CircleUser, Dna, Download, Eye, Feather, Gamepad2, Heart, HeartHandshake, HelpCircle, Home, Leaf, Loader2, Mic, Music, Palette, Plane, Rocket, Search, Share2, Sparkles, Trophy, Tv, Users, Video, Wand2, Youtube, Zap, Clapperboard, Smile, Skull, Crown, Drama, BookOpen } from "lucide-react";
+import { ArrowLeft, ArrowRight, Brain, Camera, Check, ChevronRight, CircleUser, Dna, Download, Eye, Feather, Gamepad2, Heart, HeartHandshake, HelpCircle, Home, Leaf, Loader2, Mic, Music, Palette, Plane, Rocket, Search, Share2, Sparkles, Trophy, Tv, Users, Video, Wand2, X, Youtube, Zap, Clapperboard, Smile, Skull, Crown, Drama, BookOpen } from "lucide-react";
 import {
   dismissOnboardingPrompt,
   loadOnboardingProgress,
@@ -440,6 +440,79 @@ export default function OnboardingPage() {
   } | null>(null);
   const [showTenPrompt, setShowTenPrompt] = useState(false);
   const [tenPromptShown, setTenPromptShown] = useState(false);
+  const [lovedSearchQuery, setLovedSearchQuery] = useState("");
+  const [lovedSearchResults, setLovedSearchResults] = useState<Array<{
+    title: string;
+    poster: string;
+    externalId: string;
+    source: string;
+    mediaType: string;
+    creator?: string;
+    year?: string;
+    mediaSubtype?: string;
+  }>>([]);
+  const [lovedSearching, setLovedSearching] = useState(false);
+  const [customLovedItems, setCustomLovedItems] = useState<Record<string, {
+    title: string;
+    poster: string;
+    externalId: string;
+    source: string;
+    mediaType: string;
+    creator?: string;
+    mediaSubtype?: string;
+  }>>({});
+
+  useEffect(() => {
+    const q = lovedSearchQuery.trim();
+    if (step !== "loved" || q.length < 2 || !session?.access_token) {
+      setLovedSearchResults([]);
+      setLovedSearching(false);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      setLovedSearching(true);
+      try {
+        const res = await fetch(`${SUPABASE_URL}/functions/v1/media-search`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ query: q }),
+        });
+        if (!res.ok) throw new Error(`search ${res.status}`);
+        const data = await res.json();
+        const items = Array.isArray(data?.results) ? data.results : [];
+        if (!cancelled) {
+          setLovedSearchResults(
+            items
+              .filter((r: any) => r?.title && r?.external_id && r?.external_source)
+              .slice(0, 6)
+              .map((r: any) => ({
+                title: String(r.title),
+                poster: String(r.poster_url || r.image || ""),
+                externalId: String(r.external_id),
+                source: String(r.external_source),
+                mediaType: String(r.type || r.media_type || "movie"),
+                creator: r.creator ? String(r.creator) : undefined,
+                year: r.year ? String(r.year) : undefined,
+                mediaSubtype: r.media_subtype ? String(r.media_subtype) : undefined,
+              })),
+          );
+        }
+      } catch (err) {
+        console.error("[onboarding loved search]", err);
+        if (!cancelled) setLovedSearchResults([]);
+      } finally {
+        if (!cancelled) setLovedSearching(false);
+      }
+    }, 260);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [lovedSearchQuery, step, session?.access_token]);
   const [isDownloadingDna, setIsDownloadingDna] = useState(false);
   const [isSharingDna, setIsSharingDna] = useState(false);
   const [showAdjustForm, setShowAdjustForm] = useState(false);
@@ -1066,7 +1139,12 @@ export default function OnboardingPage() {
     pendingSaves.current = (async () => {
     try {
       if (user?.id && loved.length > 0) {
-        const picks = allLovedItems.filter((i) => loved.includes(i.title));
+        const curatedPicks = allLovedItems.filter((i) => loved.includes(i.title));
+        const curatedTitles = new Set(curatedPicks.map((p) => p.title));
+        const searchedPicks = loved
+          .filter((title) => !curatedTitles.has(title) && customLovedItems[title])
+          .map((title) => customLovedItems[title]);
+        const picks = [...curatedPicks, ...searchedPicks];
         const typeByLabel: Record<string, string> = {
           Movies: "movie", "TV Shows": "tv", Books: "book", Podcasts: "podcast", Music: "music",
           Gaming: "game", YouTube: "youtube",
@@ -1076,6 +1154,9 @@ export default function OnboardingPage() {
           for (const it of row.items) {
             typeByTitle[it.title] = typeByLabel[row.label] || "movie";
           }
+        for (const sp of searchedPicks) {
+          typeByTitle[sp.title] = sp.mediaType || "movie";
+        }
         await Promise.all(
           picks.map(async (p) => {
             const { error } = await supabase.from("media_ratings").upsert(
@@ -1886,7 +1967,10 @@ export default function OnboardingPage() {
       </div>
     );
 
-  if (step === "loved")
+  if (step === "loved") {
+    const tenProgressPct = Math.min(100, Math.round((loved.length / 10) * 100));
+    const remainingToTen = Math.max(0, 10 - loved.length);
+    const searchedSelectedTitles = loved.filter((t) => Boolean(customLovedItems[t]));
     return (
       <div className="min-h-screen w-full flex items-stretch justify-center bg-[#fcfaf2]">
         <div className="w-full max-w-[430px] flex flex-col relative bg-[#fcfaf2]">
@@ -1900,31 +1984,173 @@ export default function OnboardingPage() {
 
           <div className="flex-1 flex flex-col px-4 pt-3 pb-7">
             <div className={`${CARD_CLASS} px-5 py-5`}>
-              <p className="text-[11px] tracking-[0.16em] font-bold uppercase text-[#6f58c9]">Question 4</p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] tracking-[0.16em] font-bold uppercase text-[#6f58c9]">Question 4</p>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold border ${
+                    loved.length >= 10
+                      ? "bg-[#eae3fc] border-[#1d1135] text-[#19112b]"
+                      : "bg-[#fcfaf2] border-[#e5e0d5] text-[#5c536b]"
+                  }`}
+                  data-testid="loved-ten-counter"
+                >
+                  {loved.length >= 10 && <Check size={11} strokeWidth={3} />}
+                  {loved.length} / 10
+                </span>
+              </div>
               <h2 className="text-[22px] leading-[1.15] font-extrabold tracking-[-0.025em] text-[#19112b] mt-1">
-                Tap at least 3 you love.
+                Pick 10 you like or love.
               </h2>
+              <p className="text-[12.5px] text-[#5c536b] mt-1 leading-snug">
+                Search for your favorites or tap from suggestions below. 10 unlocks your sharpest DNA &amp; Friend Match.
+              </p>
+
+              {/* Live 10-pick progress bar */}
+              <div className="mt-2.5 h-1.5 w-full rounded-full bg-[#efeae0] overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-[#6f58c9] transition-all duration-300"
+                  style={{ width: `${tenProgressPct}%` }}
+                />
+              </div>
+
+              {/* Search bar for any favorite title */}
+              <div className="relative mt-3">
+                <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7c728d]" />
+                <input
+                  type="text"
+                  value={lovedSearchQuery}
+                  onChange={(e) => setLovedSearchQuery(e.target.value)}
+                  placeholder="Search movies, shows, books, music..."
+                  className="w-full h-10 rounded-xl border-[1.5px] border-[#e5e0d5] bg-[#fcfaf2] pl-9 pr-9 text-[13.5px] text-[#19112b] placeholder:text-[#8f86a0] outline-none focus:border-[#1d1135] focus:bg-white transition-colors"
+                  data-testid="onboarding-loved-search-input"
+                />
+                {lovedSearchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLovedSearchQuery("");
+                      setLovedSearchResults([]);
+                    }}
+                    aria-label="Clear search"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#7c728d] hover:text-[#19112b] p-0.5"
+                  >
+                    <X size={15} />
+                  </button>
+                )}
+              </div>
+
+              {/* Live search results dropdown */}
+              {lovedSearchQuery.trim().length >= 2 && (
+                <div className="mt-2 rounded-xl border-[1.5px] border-[#1d1135] bg-white shadow-[2px_3px_0_#1d1135] overflow-hidden">
+                  {lovedSearching ? (
+                    <div className="flex items-center justify-center gap-2 py-3 text-[12.5px] text-[#6d647c]">
+                      <Loader2 size={14} className="animate-spin text-[#6f58c9]" />
+                      Searching...
+                    </div>
+                  ) : lovedSearchResults.length === 0 ? (
+                    <p className="py-3 px-3.5 text-[12.5px] text-[#6d647c]">
+                      No matches found. Try another title.
+                    </p>
+                  ) : (
+                    <div className="divide-y divide-[#f1ece4]">
+                      {lovedSearchResults.map((item) => {
+                        const added = loved.includes(item.title);
+                        return (
+                          <button
+                            key={`${item.source}:${item.externalId}`}
+                            type="button"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => {
+                              setCustomLovedItems((prev) => ({ ...prev, [item.title]: item }));
+                              addLoved(item.title);
+                              if (!added) {
+                                setLovedSearchQuery("");
+                                setLovedSearchResults([]);
+                              }
+                            }}
+                            className="w-full flex items-center gap-2.5 px-3 py-2 text-left hover:bg-[#faf7f2] transition-colors"
+                          >
+                            {item.poster ? (
+                              <img
+                                src={item.poster}
+                                alt={item.title}
+                                className="w-8 h-11 rounded-md object-cover bg-[#efeae0] shrink-0"
+                              />
+                            ) : (
+                              <div className="w-8 h-11 rounded-md bg-[#eae3fc] shrink-0" />
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <p className="text-[13px] font-semibold text-[#19112b] truncate">{item.title}</p>
+                              <p className="text-[11px] text-[#6d647c] truncate capitalize">
+                                {[item.mediaType, item.creator, item.year].filter(Boolean).join(" · ")}
+                              </p>
+                            </div>
+                            <span
+                              className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold border ${
+                                added
+                                  ? "bg-[#1d1135] border-[#1d1135] text-white"
+                                  : "bg-[#eae3fc] border-[#1d1135] text-[#19112b]"
+                              }`}
+                            >
+                              {added ? "Added" : "+ Add"}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Pills for titles added via search */}
+              {searchedSelectedTitles.length > 0 && (
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {searchedSelectedTitles.map((title) => (
+                    <button
+                      key={title}
+                      type="button"
+                      onClick={() => addLoved(title)}
+                      className="inline-flex items-center gap-1 rounded-full border border-[#1d1135] bg-[#eae3fc] px-2.5 py-1 text-[11.5px] font-semibold text-[#19112b]"
+                    >
+                      <span className="max-w-[160px] truncate">{title}</span>
+                      <X size={11} strokeWidth={2.5} />
+                    </button>
+                  ))}
+                </div>
+              )}
+
               <button
                 type="button"
                 onClick={submitLoved}
                 disabled={loved.length < 3 || saving}
                 className={`mt-3 flex w-full items-center justify-center gap-2 rounded-full px-4 py-2.5 text-[13px] transition-all disabled:cursor-not-allowed ${
-                  loved.length >= 3
+                  loved.length >= 10
+                    ? "border-2 border-[#1d1135] bg-[#eae3fc] text-[#1d1135] font-bold shadow-[2px_3px_0_#1d1135] hover:bg-[#dfd5f8] active:translate-x-[1px] active:translate-y-[2px] active:shadow-none"
+                    : loved.length >= 3
                     ? "border-2 border-[#1d1135] bg-[#f3effa] text-[#1d1135] font-bold shadow-[2px_3px_0_#1d1135] hover:bg-[#ebe4f7] active:translate-x-[1px] active:translate-y-[2px] active:shadow-none"
                     : "border-[1.5px] border-[#e5e0d5] bg-[#fcfaf2] text-[#4a4259] font-medium"
                 }`}
               >
-                {loved.length >= 3 ? (
+                {loved.length >= 10 ? (
                   <>
                     <span>{saving ? "Saving..." : `Continue with ${loved.length} picks`}</span>
                     {!saving && <ArrowRight size={15} strokeWidth={2.5} />}
                   </>
+                ) : loved.length >= 3 ? (
+                  <>
+                    <span>{saving ? "Saving..." : `Continue (${remainingToTen} more for full DNA)`}</span>
+                    {!saving && <ArrowRight size={15} strokeWidth={2.5} />}
+                  </>
                 ) : (
-                  <span>{loved.length} of 3 picks — keep choosing</span>
+                  <span>{loved.length} of 10 picks — keep choosing</span>
                 )}
               </button>
 
-              <div className="mt-4 space-y-4">
+              <div className="mt-4 pt-3 border-t border-[#f0ebe2]">
+                <p className="text-[10.5px] font-bold tracking-[0.16em] text-[#6f58c9] uppercase mb-3">
+                  Suggested for you
+                </p>
+                <div className="space-y-4">
               {titleRows.map((row) => {
                 const visible = row.items;
                 return (
@@ -1986,6 +2212,7 @@ export default function OnboardingPage() {
                   </div>
                 );
               })}
+                </div>
               </div>
             </div>
 
@@ -1999,7 +2226,7 @@ export default function OnboardingPage() {
               None of these — I'll do it later
             </button>
             <p className="text-center text-[12px] text-gray-400 mt-1.5">
-              Pick at least 3. You can always add more later.
+              Pick 10 for your sharpest DNA (or continue anytime after 3).
             </p>
           </div>
 
@@ -2024,7 +2251,7 @@ export default function OnboardingPage() {
                 That's 10!
               </h3>
               <p className="text-sm text-gray-600 mt-2 leading-relaxed">
-                You've started to unlock your Entertainment DNA™ Profile.
+                You've unlocked your full Entertainment DNA™ read and Friend Match.
               </p>
               <button
                 onClick={() => {
@@ -2034,7 +2261,7 @@ export default function OnboardingPage() {
                 className="w-full py-3 rounded-full font-bold text-[15px] text-white mt-5 active:scale-95 transition-transform"
                 style={{ background: "linear-gradient(90deg, #7c3aed, #a855f7)" }}
               >
-                See my DNA now
+                Continue
               </button>
             </div>
           </div>
@@ -2043,6 +2270,7 @@ export default function OnboardingPage() {
         </div>
       </div>
     );
+  }
 
   const titlesShapingDNA = existingTitles.length > 0 ? existingTitles : loved;
   const selectedTopicText = selectedTopics

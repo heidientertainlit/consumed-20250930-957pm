@@ -26,6 +26,7 @@ export const modules: ModuleMap = {
   "./components/mockups/nav-plus/VariantC.tsx": () => import("../components/mockups/nav-plus/VariantC.tsx"),
   "./components/mockups/nav-plus/VariantD.tsx": () => import("../components/mockups/nav-plus/VariantD.tsx"),
   "./components/mockups/onboarding-flow/ConversationalOnboarding.tsx": () => import("../components/mockups/onboarding-flow/ConversationalOnboarding.tsx"),
+  "./components/mockups/onboarding-flow/PickTenStep.tsx": () => import("../components/mockups/onboarding-flow/PickTenStep.tsx"),
   "./components/mockups/persona-conversations/ConversationStudioFixture.tsx": () => import("../components/mockups/persona-conversations/ConversationStudioFixture.tsx"),
   "./components/mockups/play-card/VariantA.tsx": () => import("../components/mockups/play-card/VariantA.tsx"),
   "./components/mockups/play-card/VariantB.tsx": () => import("../components/mockups/play-card/VariantB.tsx"),
