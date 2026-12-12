@@ -874,3 +874,17 @@ mtime_ms = 1797035695292
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:b8e97142-1e2f-4984-85d7-841fe132d810/f714ddaa-fb33-455e-a5b5-c9fe080b1373/04ae8396-bfc0-4954-9629-c799d4f67fa2"
 storage_version_token = "1797035705733692"
 content_type = "image/jpeg"
+
+[[outputs]]
+id = "M1EdoRJZVjaYnk34MVtbJ"
+uri = "file://client/public/og-consumed-share-20261212-1200x630.png"
+type = "image"
+title = "Consumed Generic Share Card (1200×630)"
+description = "Matches the warm cream login screen with the headline \"Where entertainment is basically your personality.\""
+logical_id = "459c707a-98b2-4e87-899b-cb87838574c9"
+content_hash = "sha256:5ccc0fc8305adc4ecbd7408539f4c1b2e32294a7a623fbb84348964e7a322b4b"
+size = 287356
+mtime_ms = 1797102708222
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:b8e97142-1e2f-4984-85d7-841fe132d810/459c707a-98b2-4e87-899b-cb87838574c9/e79cbb5d-da1d-4755-9292-1bd2ade456d4"
+storage_version_token = "1797102798864892"
+content_type = "image/png"

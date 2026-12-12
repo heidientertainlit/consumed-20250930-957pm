@@ -162,11 +162,11 @@ function readIndexHtml(): string {
 }
 
 function injectOpenGraphTags(html: string, rawTags: OpenGraphTags): string {
-  const fallbackImage = `${appBase()}/og-consumed-share-20260901-v3-1200x630.png`;
-  const title = escapeHtml(compactText(rawTags.title, 90) || "Consumed");
+  const fallbackImage = `${appBase()}/og-consumed-share-20261212-1200x630.png`;
+  const title = escapeHtml(compactText(rawTags.title, 90) || "You have thoughts. We have a place for them.");
   const description = escapeHtml(
     compactText(rawTags.description, 200)
-      || "Track what you watch, read, and listen to. Discover what connects you on Consumed.",
+      || "The social app for everything you watch, read, listen to & play.",
   );
   const image = escapeHtml(absoluteHttpUrl(rawTags.image) || fallbackImage);
   const url = escapeHtml(absoluteHttpUrl(rawTags.url) || appBase());
