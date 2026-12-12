@@ -3106,6 +3106,12 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
       const people = collectMoreChatterPeople({
         entries: discussionEntries,
         primaryAuthorId: post.user?.id,
+        primaryAuthor: post.user?.id
+          ? {
+              name: formatFeedName(post.user?.displayName, post.user?.username),
+              avatar: post.user?.avatar,
+            }
+          : undefined,
       });
       if (people.length === 0) return undefined;
       return {

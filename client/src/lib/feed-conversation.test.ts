@@ -467,7 +467,14 @@ test("unrated public takes from other users appear seamlessly in the thread with
   assert.doesNotMatch(html, /out of 5 stars/);
 });
 
-test("More Chatter count only includes distinct people with written takes or comments on this title", () => {
+test("More Chatter count includes all distinct people participating on this title and stays hidden on solo posts", () => {
+  const solo = collectMoreChatterPeople({
+    entries: [],
+    primaryAuthorId: "jill",
+    primaryAuthor: { name: "Jill P." },
+  });
+  assert.deepEqual(solo, []);
+
   const entries = buildFeedConversation({
     primaryAuthorId: "jill",
     ratings: [
@@ -485,7 +492,11 @@ test("More Chatter count only includes distinct people with written takes or com
       },
     ],
   });
-  const people = collectMoreChatterPeople({ entries, primaryAuthorId: "jill" });
-  // Excludes primary author (Jill), excludes star-only rating (Frankie), deduplicates Jeeppler.
-  assert.deepEqual(people.map(p => p.name), ["Jeeppler", "Punkin", "Randy R."]);
+  const people = collectMoreChatterPeople({
+    entries,
+    primaryAuthorId: "jill",
+    primaryAuthor: { name: "Jill P." },
+  });
+  // Includes everyone participating on this title (deduplicated) to match the media detail page.
+  assert.deepEqual(people.map(p => p.name), ["Jeeppler", "Punkin", "Jill P.", "Randy R.", "Frankie S."]);
 });

@@ -118,32 +118,39 @@ export function buildFeedConversation({
 }
 
 /**
- * Collects distinct people (excluding the primary card author) who actually
- * wrote a take or comment on this specific media title. Star-only ratings with
- * no written text and unrelated cards in the same carousel are excluded so the
- * "N people talking about this" footer matches real conversations on the media
- * detail page.
+ * Collects distinct people participating in the conversation for this specific
+ * media title so the "N people talking about this" footer matches the people
+ * shown on the media detail page. Only returns a non-empty list when at least
+ * one person besides the primary card author is participating (so "More Chatter"
+ * never appears on a solo post with no other activity).
  */
 export function collectMoreChatterPeople({
   entries,
   primaryAuthorId,
+  primaryAuthor,
 }: {
   entries: FeedConversationEntry[];
   primaryAuthorId?: string | null;
+  primaryAuthor?: { name: string; avatar?: string };
 }): Array<{ name: string; avatar?: string }> {
   const seen = new Map<string, { name: string; avatar?: string }>();
   const primaryId = primaryAuthorId ? String(primaryAuthorId) : "";
+  let hasOtherPerson = false;
   const visit = (items: FeedConversationEntry[]) => {
     for (const entry of items) {
       const uid = entry.userId ? String(entry.userId) : "";
-      const hasWrittenText = Boolean(entry.content?.trim());
-      if (uid && uid !== primaryId && hasWrittenText && !seen.has(uid)) {
+      if (uid && !seen.has(uid)) {
         seen.set(uid, { name: entry.name, avatar: entry.avatar });
+        if (uid !== primaryId) hasOtherPerson = true;
       }
       if (entry.children?.length) visit(entry.children);
     }
   };
   visit(entries);
+  if (!hasOtherPerson) return [];
+  if (primaryId && primaryAuthor && !seen.has(primaryId)) {
+    seen.set(primaryId, { name: primaryAuthor.name, avatar: primaryAuthor.avatar });
+  }
   return Array.from(seen.values());
 }
 
