@@ -3,11 +3,14 @@ import { X, Share2, Download, Loader2 } from "lucide-react";
 import { createPortal } from "react-dom";
 import logoPath from "@/assets/consumed_logo_purple_trimmed.png";
 import { shareImageBlob } from "@/lib/share-image-blob";
+import { urlFor } from "@/lib/share";
 import { formatRating } from "@/lib/rating";
 
 interface ShareRatingCardProps {
   isOpen: boolean;
   onClose: () => void;
+  postId?: string | number | null;
+  shareUrl?: string | null;
   mediaTitle: string;
   mediaImage?: string | null;
   mediaType?: string | null;
@@ -288,13 +291,17 @@ export function ShareRatingCard(props: ShareRatingCardProps) {
 
   if (!isOpen) return null;
 
+  const resolvedShareUrl = props.shareUrl?.trim()
+    || (props.postId ? urlFor("post", String(props.postId)) : "");
+
   const handleShare = async (forceDownload = false) => {
-    if (!blobRef.current || sharing) return;
+    if (sharing) return;
+    if (forceDownload && !blobRef.current) return;
     setSharing(true);
     setNotice(null);
     try {
       if (forceDownload) {
-        const url = URL.createObjectURL(blobRef.current);
+        const url = URL.createObjectURL(blobRef.current!);
         const a = document.createElement("a");
         a.href = url;
         a.download = `consumed-${props.mediaTitle.replace(/[^a-z0-9]+/gi, "-").toLowerCase().slice(0, 40) || "rating"}.png`;
@@ -303,7 +310,47 @@ export function ShareRatingCard(props: ShareRatingCardProps) {
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 5000);
         setNotice("Image saved");
-      } else {
+      } else if (resolvedShareUrl) {
+        const firstName = (props.displayName || "").trim().split(/\s+/)[0];
+        const shareText = firstName
+          ? `${firstName}'s take on ${props.mediaTitle} — what's yours?`
+          : `Check out this take on ${props.mediaTitle} — what's yours?`;
+        const shareTitle = `${props.mediaTitle} on Consumed`;
+
+        const cap = (window as any).Capacitor;
+        if (cap?.isNativePlatform?.() && cap.Plugins?.Share) {
+          try {
+            await cap.Plugins.Share.share({
+              title: shareTitle,
+              text: shareText,
+              url: resolvedShareUrl,
+            });
+            return;
+          } catch (err: any) {
+            if (err?.message?.toLowerCase?.().includes("cancel")) return;
+          }
+        }
+
+        if (typeof navigator.share === "function") {
+          try {
+            await navigator.share({
+              title: shareTitle,
+              text: shareText,
+              url: resolvedShareUrl,
+            });
+            return;
+          } catch (err: any) {
+            if (err?.name === "AbortError") return;
+          }
+        }
+
+        try {
+          await navigator.clipboard.writeText(resolvedShareUrl);
+          setNotice("Link copied — paste to share");
+        } catch {
+          setNotice("Couldn't copy link — please try again");
+        }
+      } else if (blobRef.current) {
         const firstName = (props.displayName || "").trim().split(/\s+/)[0];
         const shareTitle = firstName
           ? `${firstName}'s take on ${props.mediaTitle} — what's yours? (via Consumed)`
@@ -352,7 +399,7 @@ export function ShareRatingCard(props: ShareRatingCardProps) {
           </button>
           <button
             onClick={() => handleShare(false)}
-            disabled={!previewUrl || sharing}
+            disabled={(!resolvedShareUrl && !previewUrl) || sharing}
             className="w-full flex items-center justify-center gap-2 rounded-full border border-white/20 bg-white/5 hover:bg-white/10 disabled:opacity-50 text-white/90 font-medium text-[15px] py-3 active:scale-[0.98] transition-transform"
           >
             {sharing ? <Loader2 size={17} className="animate-spin" /> : <Share2 size={17} />}

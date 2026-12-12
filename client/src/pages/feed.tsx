@@ -3558,6 +3558,7 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
         <ShareRatingCard
           isOpen={shareCardOpen}
           onClose={() => setShareCardOpen(false)}
+          postId={post.id}
           mediaTitle={post.mediaTitle || ''}
           mediaImage={post.mediaImage}
           mediaType={post.mediaType}
