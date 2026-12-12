@@ -1,5 +1,5 @@
 import React, { useId, useMemo, useState } from "react";
-import { ChevronDown, ChevronRight, Flag, Heart, MoreHorizontal, Star, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronUp, Flag, Heart, MoreHorizontal, Star, Trash2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { FeedSpoilerText } from "./feed-spoiler-text";
 import { FeedSpoilerDiscussion } from "./feed-spoiler-discussion";
@@ -35,6 +35,7 @@ export interface FeedConversationSectionProps {
   entries: FeedConversationEntry[];
   expanded: boolean;
   onExpand: () => void;
+  onCollapse?: () => void;
   onVote: (entry: FeedConversationEntry, direction: "up" | "down") => void;
   votePending?: boolean;
   canInteract: boolean;
@@ -386,6 +387,7 @@ export function FeedConversationSection({
   entries,
   expanded,
   onExpand,
+  onCollapse,
   onVote,
   votePending = false,
   canInteract,
@@ -412,24 +414,19 @@ export function FeedConversationSection({
   const ratingEntries = orderedEntries.filter((entry) => entry.kind === "rating");
   const commentEntries = orderedEntries.filter((entry) => entry.kind === "comment");
   const streamEntries = pilotUniversal ? orderedEntries : commentEntries;
-  const ownCount = streamEntries.filter((entry) => Boolean(entry.isOwnRating)).length;
-  const collapsedLimit = ownCount + 4;
-  const expandedLimit = pilotUniversal ? ownCount + 6 : streamEntries.length;
+  const totalStreamCount = streamEntries.reduce((total, entry) => total + 1 + countDescendants(entry), 0);
+  const firstEntry = streamEntries[0];
+  const isFirstEntryLong = Boolean(firstEntry?.content && firstEntry.content.trim().length > 95);
+  const useCompactPreview = !expanded && streamEntries.length > 0 && (totalStreamCount > 1 || isFirstEntryLong);
   const visibleEntries = expanded
-    ? streamEntries.slice(0, expandedLimit)
-    : streamEntries.slice(0, collapsedLimit);
-  const expandableEntries = streamEntries.slice(0, expandedLimit);
-  const visibleOtherCount = Math.max(0, visibleEntries.length - ownCount);
-  const remainingCount = Math.max(0, expandableEntries.length - ownCount - visibleOtherCount);
-  const hiddenChildCount = expanded
-    ? 0
-    : expandableEntries.reduce((total, entry) => total + countDescendants(entry), 0);
-  const totalRemaining = remainingCount + hiddenChildCount;
-  const moreLabel = "replies";
+    ? streamEntries
+    : useCompactPreview
+      ? streamEntries.slice(0, 1)
+      : streamEntries;
 
   return (
     <section
-      className={`mx-3 px-1 sm:mx-4 sm:px-1 ${pilotUniversal ? "" : "border-t border-[#e9e5eb]"}`}
+      className="mx-3 border-t border-[#ece8f0] px-1 pt-2 sm:mx-4 sm:px-1"
       aria-label="Conversation"
       data-universal-conversation-pilot={pilotUniversal ? "true" : undefined}
     >
@@ -466,36 +463,77 @@ export function FeedConversationSection({
               Comments
             </div>
           )}
-          {visibleEntries.length > 0 && (
-          <div className={pilotUniversal ? "-mt-1 ml-2 mb-2.5 space-y-1 border-l border-violet-200 pl-3" : undefined}>
-            {visibleEntries.map((entry) => (
-              <EntryRow
-                key={entry.id}
-                entry={entry}
-                canInteract={canInteract}
-                currentUserId={currentUserId}
-                onVote={onVote}
-                votePending={votePending}
-                onReply={onReply}
-                onDelete={onDelete}
-                onReport={onReport}
-                renderReply={renderReply}
-                expanded={expanded}
-              />
-            ))}
-          </div>
-          )}
-          {totalRemaining > 0 && !expanded && (
-            <button
-              type="button"
-              data-guest-allowed
-              onClick={onExpand}
-              aria-label={`View ${totalRemaining} more ${totalRemaining === 1 ? "reply" : moreLabel}`}
-              className={`mb-2 inline-flex min-h-9 items-center gap-1 pl-[3px] pr-2 text-[14px] font-semibold tracking-[-0.01em] text-[#8047d4] transition-colors hover:text-[#6530b4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a979d2] sm:text-[15px] ${pilotUniversal ? "ml-5" : ""}`}
-            >
-              View {totalRemaining} more {totalRemaining === 1 ? "reply" : moreLabel}
-              <ChevronDown size={18} strokeWidth={2.5} className="ml-0.5" />
-            </button>
+          {useCompactPreview && firstEntry ? (
+            <div className="py-1" data-testid="compact-comment-preview">
+              <div
+                className="flex min-w-0 cursor-pointer items-start gap-2.5"
+                data-guest-allowed
+                onClick={onExpand}
+              >
+                <Avatar entry={firstEntry} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <span className="max-w-full truncate text-[13px] font-semibold leading-4 text-slate-900">
+                      {firstEntry.isOwnRating ? "You" : firstEntry.name}
+                    </span>
+                    {firstEntry.rating !== undefined && firstEntry.rating > 0 && (
+                      <RatingStars rating={firstEntry.rating} />
+                    )}
+                  </div>
+                  {firstEntry.content?.trim() && (
+                    <FeedSpoilerText
+                      contentId={firstEntry.postId || firstEntry.id}
+                      text={firstEntry.kind === "rating" ? `“${firstEntry.content}”` : firstEntry.content}
+                      containsSpoilers={firstEntry.containsSpoilers}
+                      className="mt-0.5 line-clamp-2 break-words text-[13px] leading-[1.4] text-slate-700"
+                    />
+                  )}
+                </div>
+              </div>
+              <button
+                type="button"
+                data-guest-allowed
+                onClick={onExpand}
+                aria-label={totalStreamCount > 1 ? `View all ${totalStreamCount} comments` : "View full comment"}
+                className="mt-1.5 ml-9 inline-flex items-center gap-1 py-0.5 text-[13px] font-medium text-[#6d4fc2] transition-colors hover:text-[#5839ad] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a979d2]"
+              >
+                {totalStreamCount > 1 ? `View all ${totalStreamCount} comments` : "Read more"}
+                <ChevronDown size={15} strokeWidth={2} className="mt-px" aria-hidden="true" />
+              </button>
+            </div>
+          ) : (
+            <>
+              {visibleEntries.length > 0 && (
+                <div className={pilotUniversal && expanded ? "mb-1.5 space-y-0.5" : undefined}>
+                  {visibleEntries.map((entry) => (
+                    <EntryRow
+                      key={entry.id}
+                      entry={entry}
+                      canInteract={canInteract}
+                      currentUserId={currentUserId}
+                      onVote={onVote}
+                      votePending={votePending}
+                      onReply={onReply}
+                      onDelete={onDelete}
+                      onReport={onReport}
+                      renderReply={renderReply}
+                      expanded={expanded}
+                    />
+                  ))}
+                </div>
+              )}
+              {expanded && onCollapse && (totalStreamCount > 1 || isFirstEntryLong) && (
+                <button
+                  type="button"
+                  data-guest-allowed
+                  onClick={onCollapse}
+                  className="mb-1.5 ml-9 inline-flex items-center gap-1 py-0.5 text-[13px] font-medium text-[#6d4fc2] transition-colors hover:text-[#5839ad] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a979d2]"
+                >
+                  Hide comments
+                  <ChevronUp size={15} strokeWidth={2} className="mt-px" aria-hidden="true" />
+                </button>
+              )}
+            </>
           )}
           {pilotUniversal && moreChatter && moreChatter.count > 0 && (
             <button
@@ -503,8 +541,8 @@ export function FeedConversationSection({
               data-guest-allowed
               data-testid="more-chatter-footer"
               onClick={moreChatter.onOpen}
-              className={`flex w-full items-center justify-between gap-3 border-t border-[#e9e5eb] py-3 text-left transition-colors hover:bg-[#faf8fc] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a979d2] ${
-                visibleEntries.length > 0 ? "mt-1" : ""
+              className={`flex w-full items-center justify-between gap-3 py-3 text-left transition-colors hover:bg-[#faf8fc] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a979d2] ${
+                visibleEntries.length > 0 ? "mt-1 border-t border-[#e9e5eb]" : ""
               }`}
             >
               <span className="min-w-0 flex-1">

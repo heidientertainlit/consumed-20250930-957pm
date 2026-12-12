@@ -257,7 +257,7 @@ test("nested replies remain nested; blocked roots and descendants never become v
   assert.equal(entries[0].children?.length, 1);
   assert.equal(entries[0].children?.[0].children?.length, 0);
   assert.doesNotMatch(render(entries), /Nested/);
-  assert.match(render(entries), /View 1 more reply/);
+  assert.match(render(entries), /View all 2 comments/);
   assert.match(render(entries, true), /Nested/);
   assert.doesNotMatch(render(entries, true), /Hidden descendant/);
 });
@@ -362,10 +362,13 @@ test("comment controls use text Reply and show only positive heart counts", () =
 
 test("guest expansion is allowed, write reactions are disabled, and moderation is not shown", () => {
   const entries = buildFeedConversation({ ratings: [], comments: [1, 2, 3, 4, 5, 6, 7].map(id => comment(id, "friend")) });
-  const html = render(entries, false, false);
-  assert.match(html, /disabled=""/);
-  assert.match(html, /data-guest-allowed="true"/);
-  assert.doesNotMatch(html, /aria-label="Options for|aria-label="Delete your|aria-label="Flag /);
+  const collapsedHtml = render(entries, false, false);
+  assert.match(collapsedHtml, /data-guest-allowed="true"/);
+  assert.match(collapsedHtml, /View all 7 comments/);
+  assert.doesNotMatch(collapsedHtml, /aria-label="Options for|aria-label="Delete your|aria-label="Flag /);
+  const expandedHtml = render(entries, true, false);
+  assert.match(expandedHtml, /disabled=""/);
+  assert.doesNotMatch(expandedHtml, /aria-label="Options for|aria-label="Delete your|aria-label="Flag /);
 });
 
 test("half stars use an actual clipped half-filled icon instead of rounding up", () => {
@@ -419,12 +422,28 @@ test("universal conversation pilot renders ratings and comments in one stream wi
   assert.match(html, /data-universal-conversation-pilot="true"/);
   assert.doesNotMatch(html, /related-ratings-toggle/);
   assert.doesNotMatch(html, /conversation-comments-label/);
-  assert.match(html, /4 out of 5 stars/);
-  assert.match(html, /5 out of 5 stars/);
+  assert.match(html, /compact-comment-preview/);
+  assert.match(html, /line-clamp-2/);
   assert.match(html, /So curious why people went to see this!/);
+  assert.match(html, /View all 3 comments/);
   assert.match(html, /more-chatter-footer/);
   assert.match(html, /More Chatter about You Can See Everything/);
   assert.match(html, /4 people talking about this/);
+  const expandedHtml = renderToStaticMarkup(React.createElement(FeedConversationSection, {
+    entries,
+    expanded: true,
+    canInteract: true,
+    pilotUniversal: true,
+    onExpand() {},
+    onCollapse() {},
+    onVote() {},
+    onReply() {},
+    onDelete() {},
+    onReport() {},
+  }));
+  assert.match(expandedHtml, /4 out of 5 stars/);
+  assert.match(expandedHtml, /5 out of 5 stars/);
+  assert.match(expandedHtml, /Hide comments/);
 });
 
 test("unrated public takes from other users appear seamlessly in the thread without inventing stars", () => {

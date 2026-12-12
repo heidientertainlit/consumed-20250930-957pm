@@ -2939,10 +2939,10 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
             style={{ animation: `seen-it-${enterDir} 0.24s cubic-bezier(0.25, 0.46, 0.45, 0.94) both` }}
           >
             {/* Poster anchor (left) */}
-            <div className="relative w-[120px] shrink-0 self-start">
+            <div className="relative w-[96px] shrink-0 self-start">
             <div
               className="relative w-full rounded-xl overflow-hidden bg-gray-900 cursor-pointer"
-              style={{ height: 180, boxShadow: '0 6px 20px rgba(0,0,0,0.22)' }}
+              style={{ height: 144, boxShadow: '0 6px 20px rgba(0,0,0,0.22)' }}
               role="link"
               tabIndex={0}
               aria-label={`Open ${post.mediaTitle} media details`}
@@ -3031,7 +3031,7 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
             </div>
 
             {/* Take (right) */}
-            <div className="flex-1 min-w-0 flex flex-col" style={{ minHeight: 180 }} onClick={(e) => e.stopPropagation()}>
+            <div className="flex-1 min-w-0 flex flex-col" style={{ minHeight: 144 }} onClick={(e) => e.stopPropagation()}>
               {(
                 <div className="mb-2 flex min-w-0 items-center gap-2">
                   <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-violet-500 text-[9px] font-bold text-white ring-1 ring-violet-100" aria-hidden="true">
@@ -3227,6 +3227,7 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
                 entries={discussionEntries}
                 expanded={showAllComments}
                 onExpand={() => setShowAllComments(true)}
+                onCollapse={() => setShowAllComments(false)}
                 onVote={voteDiscussionEntry}
                 votePending={conversationVotePending}
                 canInteract={!!session?.access_token}
