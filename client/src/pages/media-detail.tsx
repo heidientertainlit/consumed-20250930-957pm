@@ -828,6 +828,7 @@ export default function MediaDetail() {
           visibility,
           rating,
           content,
+          image_url,
           contains_spoilers,
           created_at,
           likes_count,
@@ -1527,10 +1528,28 @@ export default function MediaDetail() {
   const resolvedImageUrl = (() => {
     const src = params?.source || mediaItem?.external_source;
     const eid = params?.id || mediaItem?.external_id;
-    // Prefer the artwork returned directly by the API (already validated/HTTPS-corrected)
     const apiArtwork = mediaItem?.artwork || mediaItem?.image_url || mediaItem?.poster_url || '';
-    console.log('[media-detail] resolvedImageUrl debug:', { src, eid, artwork: mediaItem?.artwork, image_url: mediaItem?.image_url, poster_url: mediaItem?.poster_url });
+    const isGoogleBooksUrl = (url: string) => /books\.google\.com/i.test(url);
+    const savedPostArtwork = (socialActivity as any[])
+      .map((p: any) => (typeof p?.image_url === 'string' ? p.image_url.trim() : ''))
+      .find((url: string) => /^https?:\/\//i.test(url) && !isGoogleBooksUrl(url))
+      || (socialActivity as any[])
+        .map((p: any) => (typeof p?.image_url === 'string' ? p.image_url.trim() : ''))
+        .find((url: string) => /^https?:\/\//i.test(url))
+      || '';
+    // Keep the media detail page aligned with Chatter & share links when we already
+    // have a non-Google-Books cover saved on a post (e.g. NYT Bestsellers final cover)
+    // and the live lookup returned a Google Books image (which can be a pre-release placeholder).
+    if (
+      savedPostArtwork
+      && isBookArtworkType(params?.type || mediaItem?.type)
+      && !isGoogleBooksUrl(savedPostArtwork)
+      && (!apiArtwork || isGoogleBooksUrl(apiArtwork))
+    ) {
+      return savedPostArtwork;
+    }
     if (apiArtwork) return apiArtwork;
+    if (savedPostArtwork) return savedPostArtwork;
     // A verified empty result must not fall through to a rejected/constructed image.
     if (mediaItem?.artwork_resolution_version === 1) return '';
     // Google volume IDs alone never prove that cover artwork exists.
