@@ -40,7 +40,7 @@ test("DNA stays above the feed; trending and reviews lead only feed content", ()
   assert.ok(feed.indexOf("data-feed-content") < trendingHeading);
   assert.ok(talkingCard > reviewHeading);
   assert.ok(feed.indexOf("data-testid=\"guest-banner\"") < trendingHeading);
-  assert.ok(feed.indexOf("From notification") < trendingHeading);
+  assert.ok(feed.indexOf("Trending Chatter") < trendingHeading);
   assert.equal((feed.match(/<FeedIdentityZone/g) || []).length, 1);
   assert.match(identityZone, /<FeedIdentityHero\s*\/>/);
   assert.match(identityZone, /<HeroCTAButtons\s*\/>/);

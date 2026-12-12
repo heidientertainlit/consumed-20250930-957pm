@@ -139,6 +139,27 @@ export function NotificationBell() {
     };
   }, [blockedUsersReady, blockedUserIdsKey, refetch, userId]);
 
+  const navigateToPost = async (postId: string, commentId?: string | null) => {
+    const commentSuffix = commentId ? `&comment=${encodeURIComponent(commentId)}` : '';
+    try {
+      const { data: post } = await supabase
+        .from('social_posts')
+        .select('media_type, media_external_source, media_external_id')
+        .eq('id', postId)
+        .maybeSingle();
+      if (post?.media_external_source && post?.media_external_id) {
+        const rawType = String(post.media_type || 'movie').toLowerCase();
+        const normalizedType = rawType === 'book_series' ? 'book' : (rawType === 'tv show' || rawType === 'television') ? 'tv' : rawType;
+        const normalizedSource = post.media_external_source === 'openai' ? 'openlibrary' : post.media_external_source;
+        setLocation(`/media/${encodeURIComponent(normalizedType)}/${encodeURIComponent(normalizedSource)}/${encodeURIComponent(post.media_external_id)}?post=${encodeURIComponent(postId)}${commentSuffix}`);
+        return;
+      }
+    } catch {
+      // Fall back to /activity if lookup fails
+    }
+    setLocation(`/activity?post=${encodeURIComponent(postId)}${commentSuffix}`);
+  };
+
   const handleNotificationClick = (notification: Notification) => {
     // Mark as read
     if (!notification.read) {
@@ -160,6 +181,10 @@ export function NotificationBell() {
       return;
     }
     if (notification.action_url) {
+      if (notification.post_id && /^\/activity\?.*post=/.test(notification.action_url)) {
+        void navigateToPost(notification.post_id, notification.comment_id);
+        return;
+      }
       setLocation(notification.action_url.startsWith('/room') || notification.action_url.startsWith('/rooms') ? '/activity' : notification.action_url);
       return;
     }
@@ -173,10 +198,7 @@ export function NotificationBell() {
       case 'comment_like':
       case 'post_like':
         if (notification.post_id) {
-          const url = notification.comment_id 
-            ? `/activity?post=${notification.post_id}&comment=${notification.comment_id}`
-            : `/activity?post=${notification.post_id}`;
-          setLocation(url);
+          void navigateToPost(notification.post_id, notification.comment_id);
         } else {
           setLocation('/activity');
         }
@@ -222,7 +244,7 @@ export function NotificationBell() {
 
       default:
         if (notification.post_id) {
-          setLocation(`/activity?post=${notification.post_id}`);
+          void navigateToPost(notification.post_id, notification.comment_id);
         } else if (notification.list_id) {
           setLocation(`/list/${notification.list_id}`);
         } else {

@@ -8079,6 +8079,25 @@ export default function Feed() {
   
   useEffect(() => {
     if (!highlightPostId || !highlightedPost) return;
+
+    // For notification links (?post=... without source=chatter), route straight to
+    // the media page where the post actually lives instead of showing a separate bubble.
+    if (!highlightFromChatter) {
+      const media = highlightedPost.mediaItems?.[0];
+      const extSource = media?.externalSource || highlightedPost.externalSource || highlightedPost.media_external_source;
+      const extId = media?.externalId || highlightedPost.externalId || highlightedPost.media_external_id;
+      const rawMediaType = media?.mediaType || highlightedPost.mediaType || highlightedPost.media_type;
+      if (extSource && extId) {
+        const lower = String(rawMediaType || 'movie').toLowerCase();
+        const normalizedType = lower === 'book_series' ? 'book' : (lower === 'tv show' || lower === 'television') ? 'tv' : lower;
+        const normalizedSource = extSource === 'openai' ? 'openlibrary' : extSource;
+        const commentSuffix = highlightCommentId ? `&comment=${encodeURIComponent(highlightCommentId)}` : '';
+        setHighlightPostId(null);
+        setHighlightCommentId(null);
+        setLocation(`/media/${encodeURIComponent(normalizedType)}/${encodeURIComponent(normalizedSource)}/${encodeURIComponent(extId)}?post=${encodeURIComponent(highlightPostId)}${commentSuffix}`);
+        return;
+      }
+    }
     
     // Clean up any previous scroll intervals
     if (scrollIntervalRef.current) { clearInterval(scrollIntervalRef.current); scrollIntervalRef.current = null; }
@@ -9442,14 +9461,14 @@ export default function Feed() {
                 </div>
               )}
 
-              {/* Highlighted post from notification - rendered at top of feed */}
-              {highlightPostId && highlightedPost && (
+              {/* Highlighted post from Trending Chatter fallback (non-media posts only) */}
+              {highlightPostId && highlightedPost && highlightFromChatter && (
                 <div 
                   id={`post-${highlightedPost.id}`}
                   className="rounded-2xl border-2 border-purple-200 bg-white shadow-sm overflow-hidden"
                 >
                   <div className="px-4 pt-3 pb-1 flex items-center justify-between">
-                    <span className="text-xs text-purple-500 font-medium">{highlightFromChatter ? "Trending Chatter" : "From notification"}</span>
+                    <span className="text-xs text-purple-500 font-medium">Trending Chatter</span>
                     <button 
                       onClick={() => { setHighlightPostId(null); setHighlightCommentId(null); }}
                       className="text-gray-400 hover:text-gray-600 p-1"
