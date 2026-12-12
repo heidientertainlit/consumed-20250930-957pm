@@ -1,123 +1,11 @@
 // ============================================================
-// Consumed Entertainment DNA — 54 Genre-Free Display Variants,
-// Signal+Survey Scoring, and Stability / Tie-Breaking Logic
-// ============================================================
-// Keeps the 18 core_archetype keys untouched for friend matching,
-// Tribes, and DNA Compare while giving each family 3 safe, witty,
-// genre-free personality titles (54 total) so users never get
-// pigeonholed into a single genre.
+// Consumed Entertainment DNA — Original 18 Archetype Scoring,
+// Stability / Stickiness, and "Not Quite You?" Adjustment Logic
 // ============================================================
 
 import { DNA_ARCHETYPES, getArchetype } from "./dna-taxonomy.ts";
 
-export interface ArchetypeDisplayVariant {
-  key: string;
-  label: string;
-}
-
-export const ARCHETYPE_DISPLAY_VARIANTS: Record<string, ArchetypeDisplayVariant[]> = {
-  theory_crafter: [
-    { key: "theory_crafter_base", label: "The Theory Crafter" },
-    { key: "clue_collector", label: "The Clue Collector" },
-    { key: "plot_twist_detective", label: "The Plot-Twist Detective" },
-  ],
-  comfort_rewatcher: [
-    { key: "comfort_rewatcher_base", label: "The Comfort Rewatcher" },
-    { key: "familiar_favorite", label: "The Familiar Favorite" },
-    { key: "cozy_classicist", label: "The Cozy Classicist" },
-  ],
-  prestige_detective: [
-    { key: "prestige_detective_base", label: "The Prestige Detective" },
-    { key: "sharp_writing_seeker", label: "The Sharp-Writing Seeker" },
-    { key: "subtext_reader", label: "The Subtext Reader" },
-  ],
-  emotional_binger: [
-    { key: "emotional_binger_base", label: "The Emotional Binger" },
-    { key: "late_night_devotee", label: "The Late-Night Devotee" },
-    { key: "heart_first_viewer", label: "The Heart-First Viewer" },
-  ],
-  first_episode_judge: [
-    { key: "first_episode_judge_base", label: "The First Episode Judge" },
-    { key: "instant_decider", label: "The Instant Decider" },
-    { key: "high_standards_sampler", label: "The High-Standards Sampler" },
-  ],
-  hidden_gem_hunter: [
-    { key: "hidden_gem_hunter_base", label: "The Hidden Gem Hunter" },
-    { key: "deep_cut_finder", label: "The Deep-Cut Finder" },
-    { key: "off_radar_explorer", label: "The Off-Radar Explorer" },
-  ],
-  dark_season_devotee: [
-    { key: "dark_season_devotee_base", label: "The Dark Season Devotee" },
-    { key: "midnight_mood_seeker", label: "The Midnight Mood Seeker" },
-    { key: "heavy_story_fan", label: "The Heavy-Story Fan" },
-  ],
-  story_sharer: [
-    { key: "story_sharer_base", label: "The Story Sharer" },
-    { key: "group_chat_narrator", label: "The Group-Chat Narrator" },
-    { key: "watch_party_starter", label: "The Watch-Party Starter" },
-  ],
-  slow_burn_devotee: [
-    { key: "slow_burn_devotee_base", label: "The Slow Burn Devotee" },
-    { key: "patient_immersionist", label: "The Patient Immersionist" },
-    { key: "atmosphere_seeker", label: "The Atmosphere Seeker" },
-  ],
-  genre_loyalist: [
-    { key: "genre_loyalist_base", label: "The Genre Loyalist" },
-    { key: "home_lane_expert", label: "The Home-Lane Expert" },
-    { key: "devoted_specialist", label: "The Devoted Specialist" },
-  ],
-  era_hopper: [
-    { key: "era_hopper_base", label: "The Era Hopper" },
-    { key: "phase_chaser", label: "The Phase Chaser" },
-    { key: "all_in_explorer", label: "The All-In Explorer" },
-  ],
-  taste_signaler: [
-    { key: "taste_signaler_base", label: "The Taste Signaler" },
-    { key: "selective_curator", label: "The Selective Curator" },
-    { key: "five_star_gatekeeper", label: "The Five-Star Gatekeeper" },
-  ],
-  chaos_watcher: [
-    { key: "chaos_watcher_base", label: "The Chaos Watcher" },
-    { key: "high_drama_devotee", label: "The High-Drama Devotee" },
-    { key: "messy_plot_enthusiast", label: "The Messy-Plot Enthusiast" },
-  ],
-  lore_diver: [
-    { key: "lore_diver_base", label: "The Lore Diver" },
-    { key: "universe_builder", label: "The Universe Builder" },
-    { key: "deep_canon_fan", label: "The Deep-Canon Fan" },
-  ],
-  completionist: [
-    { key: "completionist_base", label: "The Completionist" },
-    { key: "loop_closer", label: "The Loop Closer" },
-    { key: "full_arc_finisher", label: "The Full-Arc Finisher" },
-  ],
-  mood_matcher: [
-    { key: "mood_matcher_base", label: "The Mood Matcher" },
-    { key: "vibe_first_picker", label: "The Vibe-First Picker" },
-    { key: "moment_curator", label: "The Moment Curator" },
-  ],
-  culture_tracker: [
-    { key: "culture_tracker_base", label: "The Culture Tracker" },
-    { key: "zeitgeist_watcher", label: "The Zeitgeist Watcher" },
-    { key: "in_the_room_fan", label: "The In-The-Room Fan" },
-  ],
-  nostalgia_keeper: [
-    { key: "nostalgia_keeper_base", label: "The Nostalgia Keeper" },
-    { key: "throwback_loyalist", label: "The Throwback Loyalist" },
-    { key: "time_capsule_fan", label: "The Time-Capsule Fan" },
-  ],
-};
-
-export function getDisplayVariants(archetypeKey: string): ArchetypeDisplayVariant[] {
-  return ARCHETYPE_DISPLAY_VARIANTS[archetypeKey] || [
-    {
-      key: `${archetypeKey}_base`,
-      label: getArchetype(archetypeKey)?.displayName || "Entertainment DNA",
-    },
-  ];
-}
-
-/** Deterministic non-negative hash so tie-breaking is stable per userId but spreads across friends. */
+/** Deterministic non-negative hash for tie-breaking when brand-new signals are completely flat. */
 export function stableHash(input: string): number {
   let hash = 2166136261;
   for (let i = 0; i < input.length; i++) {
@@ -129,7 +17,7 @@ export function stableHash(input: string): number {
 
 /**
  * Rebalanced archetype scoring combining behavioral signals AND onboarding survey/open-paragraph text.
- * Designed so all 18 core families can win naturally on day 1 instead of clustering into 3 buckets.
+ * Designed so all 18 original archetypes can win naturally on day 1 instead of clustering into 3 buckets.
  */
 export function scoreArchetypesFromEvidence({
   signals,
@@ -272,17 +160,15 @@ export function scoreArchetypesFromEvidence({
 }
 
 /**
- * Resolve the final core_archetype + genre-free display label with:
+ * Resolve the final core_archetype + display label strictly from the original 18 archetypes:
  * 1. Routine-refresh stickiness (prevents random jumping on background updates)
- * 2. Strict whitelist of the 54 genre-free personality titles (3 per family)
- * 3. Deterministic userId-based spreading across the 3 variants so friends get variety while staying stable
- * 4. Explicit rejection avoidance when the user taps "Not quite you?"
+ * 2. Exact canonical displayName from the original 18 DNA_ARCHETYPES
+ * 3. Explicit rejection avoidance when the user taps "Not quite you?"
  */
 export function resolveArchetypeAndLabel({
   userId,
   scores,
   aiCoreArchetype,
-  aiDisplayLabel,
   previousArchetype,
   previousLabel,
   isRoutineRefresh = false,
@@ -309,21 +195,20 @@ export function resolveArchetypeAndLabel({
     aiCoreArchetype && validKeys.has(aiCoreArchetype) ? aiCoreArchetype : topScoredKey;
 
   // 1. Stability ("stickiness"): on routine background refreshes (not explicit adjustments),
-  // keep the user's previous core archetype & display label unless the new winner clearly
-  // outperforms the old one by at least 2.5 points.
+  // keep the user's previous core archetype unless the new winner clearly outperforms by >= 2.5 pts.
   if (
     isRoutineRefresh &&
     !explicitAdjustment &&
     previousArchetype &&
-    validKeys.has(previousArchetype) &&
-    previousLabel
+    validKeys.has(previousArchetype)
   ) {
     const prevScore = scores[previousArchetype] ?? 0;
     const chosenScore = scores[chosenCore] ?? 0;
     if (chosenCore === previousArchetype || chosenScore - prevScore < 2.5) {
+      const canonicalPrev = getArchetype(previousArchetype)?.displayName || previousLabel || "Entertainment DNA";
       return {
         coreArchetype: previousArchetype,
-        displayLabel: previousLabel,
+        displayLabel: canonicalPrev,
         keptPrevious: true,
       };
     }
@@ -334,37 +219,27 @@ export function resolveArchetypeAndLabel({
     chosenCore = DNA_ARCHETYPES[idx].key;
   }
 
+  // 2. If user tapped "Not quite you?" and the chosen archetype still matches what they rejected,
+  // move to the next-highest-scoring archetype from the 18.
   const normalizedRejected = (rejectedLabel || "").trim().toLowerCase();
-  const variants = getDisplayVariants(chosenCore);
-  const isNotRejected = (label: string) =>
-    !normalizedRejected || label.trim().toLowerCase() !== normalizedRejected;
-
-  const nonRejected = variants.filter((v) => isNotRejected(v.label));
-  const pool = nonRejected.length > 0 ? nonRejected : variants;
-
-  const aiLabelNorm = (aiDisplayLabel || "").trim().toLowerCase();
-  const matchedVariant = pool.find((v) => v.label.toLowerCase() === aiLabelNorm);
-  const baseFamilyName = (getArchetype(chosenCore)?.displayName || "").toLowerCase();
-
-  // Honor an explicit non-base variant pick from the AI
-  if (matchedVariant && matchedVariant.label.toLowerCase() !== baseFamilyName) {
-    return { coreArchetype: chosenCore, displayLabel: matchedVariant.label, keptPrevious: false };
+  if (explicitAdjustment && normalizedRejected) {
+    const chosenName = (getArchetype(chosenCore)?.displayName || "").toLowerCase();
+    if (chosenName === normalizedRejected) {
+      const alternative = sorted.find(
+        ([key]) => (getArchetype(key)?.displayName || "").toLowerCase() !== normalizedRejected,
+      );
+      if (alternative) chosenCore = alternative[0];
+    }
   }
 
-  // Spread deterministically across the 3 genre-free personality variants using userId
-  const salt = explicitAdjustment ? `${userId}:adj:${normalizedRejected}` : `${userId}:def:${chosenCore}`;
-  const chosen = pool[stableHash(salt) % pool.length];
   return {
     coreArchetype: chosenCore,
-    displayLabel: chosen?.label || getArchetype(chosenCore)?.displayName || "Entertainment DNA",
+    displayLabel: getArchetype(chosenCore)?.displayName || "Entertainment DNA",
     keptPrevious: false,
   };
 }
 
-/** Format all 18 families + their 3 genre-free display titles for the GPT prompt. */
+/** Format the original 18 archetypes for the GPT prompt. */
 export function formatArchetypeVariantsForPrompt(): string {
-  return DNA_ARCHETYPES.map((a) => {
-    const labels = getDisplayVariants(a.key).map((v) => `"${v.label}"`).join(", ");
-    return `- ${a.displayName} [key: ${a.key}]: ${a.oneLiner}\n  Display titles: ${labels}`;
-  }).join("\n");
+  return DNA_ARCHETYPES.map((a) => `- ${a.displayName} [key: ${a.key}]: ${a.oneLiner}`).join("\n");
 }

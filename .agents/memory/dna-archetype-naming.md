@@ -1,10 +1,10 @@
 ---
 name: DNA archetype naming
-description: Keep Entertainment DNA display titles genre-free and personality-based (54 titles across 18 core families)
+description: Stick to the original 18 canonical Entertainment DNA archetypes (no genre-specific or extra display variants)
 ---
 
-Entertainment DNA display titles must stay genre-free and personality-based (the 54 titles: 3 per family across the 18 core archetypes), rather than genre-specific labels like "The Fantasy Worldbuilder" or "The Sitcom Regular."
+Entertainment DNA must use only the original 18 canonical archetype names from `DNA_ARCHETYPES` — no genre-specific labels (like "The Fantasy Worldbuilder" or "The Sitcom Regular") and no expanded variant names for now.
 
-**Why:** Real onboarding testing showed that genre-specific titles feel pigeonholing for normal multi-genre users (e.g., liking The Office alongside Stranger Things and Severance does not make someone "The Sitcom Regular"), whereas personality-based titles stay accurate and relatable while still giving 3x variety across friends.
+**Why:** Real onboarding testing showed that genre-specific and extra display variants felt too specific or over-engineered compared to the original 18 personality archetypes, which stay safely broad and accurate for multi-genre users.
 
-**How to apply:** When updating DNA archetype selection or prompts, keep all display titles inside the 54 genre-free variants, keep `core_archetype` one of the 18 keys for matching/Tribes, and keep routine refreshes sticky unless the user explicitly adjusts ("Not quite you?") or long-term behavior clearly shifts.
+**How to apply:** Keep `label` equal to `getArchetype(core_archetype).displayName` from the original 18, while keeping rebalanced scoring (so all 18 get used), routine-refresh stickiness (preventing random jumping), onboarding signal wait, and the onboarding reveal "Not quite you?" adjustment.
