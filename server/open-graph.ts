@@ -10,6 +10,8 @@ type OpenGraphTags = {
   title: string;
   description: string;
   image?: string | null;
+  imageWidth?: number;
+  imageHeight?: number;
   url: string;
   cardTitle?: string;
   cardDescription?: string;
@@ -169,14 +171,16 @@ function injectOpenGraphTags(html: string, rawTags: OpenGraphTags): string {
       || "The social app for everything you watch, read, listen to & play.",
   );
   const image = escapeHtml(absoluteHttpUrl(rawTags.image) || fallbackImage);
+  const imageWidth = rawTags.imageWidth || 1200;
+  const imageHeight = rawTags.imageHeight || 630;
   const url = escapeHtml(absoluteHttpUrl(rawTags.url) || appBase());
   const tags = `
     <meta name="description" content="${description}" />
     <meta property="og:title" content="${title}" />
     <meta property="og:description" content="${description}" />
     <meta property="og:image" content="${image}" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
+    <meta property="og:image:width" content="${imageWidth}" />
+    <meta property="og:image:height" content="${imageHeight}" />
     <meta property="og:image:alt" content="${title}" />
     <meta property="og:url" content="${url}" />
     <meta property="og:type" content="website" />
@@ -249,12 +253,14 @@ function responseTags(
     ...(values.quote ? { quote: values.quote } : {}),
     ...(values.posterUrl ? { posterUrl: values.posterUrl } : {}),
   });
+  const isPortraitCard = (kind === "post" || kind === "media") && Boolean(values.mediaTitle);
   return {
     ...values,
     title,
     description,
+    ...(isPortraitCard ? { imageWidth: 900, imageHeight: 1120 } : {}),
     image: cardToken
-      ? `${requestBase(req)}/api/share-card-image?token=${encodeURIComponent(cardToken)}&v=3`
+      ? `${requestBase(req)}/api/share-card-image?token=${encodeURIComponent(cardToken)}&v=4`
       : values.image,
     url: values.url || requestUrl(req),
   };
