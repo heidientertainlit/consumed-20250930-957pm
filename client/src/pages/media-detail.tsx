@@ -2076,7 +2076,7 @@ export default function MediaDetail() {
                   aria-label="Share"
                   data-guest-allowed
                 >
-                  <Share size={18} />
+                  <Forward size={18} strokeWidth={1.75} />
                 </button>
               </div>
               {(() => {
