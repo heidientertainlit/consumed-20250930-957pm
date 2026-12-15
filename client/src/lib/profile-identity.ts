@@ -20,6 +20,22 @@ export function normalizeUsername(value: string): string {
   return value.trim().replace(/^@+/, "").toLowerCase();
 }
 
+export function generateAutoUsername(
+  firstName?: string | null,
+  lastName?: string | null,
+  email?: string | null,
+): string {
+  const rawBase = `${firstName || ""}${lastName ? `_${lastName}` : ""}`
+    .toLowerCase()
+    .replace(/[^a-z0-9_]+/g, "")
+    .replace(/^_+|_+$/g, "")
+    || String(email || "").split("@")[0].toLowerCase().replace(/[^a-z0-9_]+/g, "").replace(/^_+|_+$/g, "")
+    || "member";
+  const prefix = rawBase.slice(0, 14).replace(/_+$/g, "") || "member";
+  const suffix = String(Math.floor(1000 + Math.random() * 9000));
+  return `${prefix}_${suffix}`.slice(0, 20);
+}
+
 export function hasConfirmedProfileIdentity(
   profile?: { identity_confirmed_at?: string | null } | null,
 ): boolean {

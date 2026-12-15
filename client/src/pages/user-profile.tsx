@@ -1775,10 +1775,19 @@ export default function UserProfile() {
     }
     const firstName = editFirstName.trim();
     const lastName = editLastName.trim();
+    const normalizedUsername = editUsername.trim().replace(/^@+/, "").toLowerCase();
     if (!firstName || !lastName) {
       toast({
         title: "Name required",
         description: "Please enter your first and last name.",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (!/^[a-z0-9_]{3,20}$/.test(normalizedUsername)) {
+      toast({
+        title: "Invalid username",
+        description: "Username must be 3–20 characters using only letters, numbers, and underscores.",
         variant: "destructive",
       });
       return;
@@ -1797,17 +1806,17 @@ export default function UserProfile() {
           body: JSON.stringify({
             first_name: firstName,
             last_name: lastName,
-            username: editUsername,
+            username: normalizedUsername,
           }),
         },
       );
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "Failed to update profile.");
 
-      // Update local state with new profile data (keep existing username)
+      const savedUsername = result.profile?.user_name || normalizedUsername;
       setUserProfileData((current: any) => ({
         ...current,
-        user_name: editUsername,
+        user_name: savedUsername,
         first_name: firstName,
         last_name: lastName,
         display_name: `${firstName} ${lastName}`,
@@ -5954,17 +5963,22 @@ export default function UserProfile() {
               {/* Username */}
               <div>
                 <Label htmlFor="username" className="text-sm font-medium text-black mb-2 block">
-                  Username
+                  Username <span className="font-normal text-gray-500">(optional)</span>
                 </Label>
                 <Input
                   id="username"
                   value={editUsername}
-                  disabled
-                  className="w-full bg-gray-100 text-gray-600 border-gray-300 cursor-not-allowed"
+                  onChange={(e) => setEditUsername(e.target.value.replace(/^@+/, "").toLowerCase())}
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  maxLength={20}
+                  placeholder="your_handle"
+                  className="w-full bg-white text-black border-gray-300 placeholder:text-gray-500"
                   data-testid="input-username"
                 />
                 <p className="text-xs text-gray-600 mt-1">
-                  Usernames cannot be changed to prevent broken mentions
+                  Customize your @handle anytime (3–20 letters, numbers, or underscores)
                 </p>
               </div>
 

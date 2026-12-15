@@ -207,26 +207,66 @@ serve(async (req) => {
       });
     }
 
-    const username = normalizeUsername(body.username);
+    const buildAutoUsername = (firstName: string, lastName: string, email: string) => {
+      const rawBase = `${firstName}${lastName ? `_${lastName}` : ""}`
+        .toLowerCase()
+        .replace(/[^a-z0-9_]+/g, "")
+        .replace(/^_+|_+$/g, "")
+        || email.split("@")[0].toLowerCase().replace(/[^a-z0-9_]+/g, "").replace(/^_+|_+$/g, "")
+        || "member";
+      const prefix = rawBase.slice(0, 14).replace(/_+$/g, "") || "member";
+      const suffix = String(Math.floor(1000 + Math.random() * 9000));
+      return `${prefix}_${suffix}`.slice(0, 20);
+    };
+
+    const isUsernameTaken = async (candidate: string) => {
+      const { data: conflict, error: conflictError } = await admin
+        .from("users")
+        .select("id")
+        .ilike("user_name", candidate)
+        .neq("id", user.id)
+        .limit(1)
+        .maybeSingle();
+      if (conflictError) throw conflictError;
+      return Boolean(conflict);
+    };
+
+    const allowAutoUsername = body.auto_username === true;
+    let username = normalizeUsername(body.username);
     if (!/^[a-z0-9_]{3,20}$/.test(username)) {
-      return json({ error: "Username must be 3-20 characters using only letters, numbers, and underscores." }, 400);
-    }
-    if (
-      existingProfile?.identity_confirmed_at
-      && normalizeUsername(existingProfile.user_name) !== username
-    ) {
-      return json({ error: "Usernames cannot be changed after profile setup." }, 400);
+      if (allowAutoUsername) {
+        username = buildAutoUsername(
+          String(body.first_name || existingProfile?.first_name || ""),
+          String(body.last_name || existingProfile?.last_name || ""),
+          user.email,
+        );
+      } else {
+        return json({ error: "Username must be 3-20 characters using only letters, numbers, and underscores." }, 400);
+      }
     }
 
-    const { data: conflict, error: conflictError } = await admin
-      .from("users")
-      .select("id")
-      .ilike("user_name", username)
-      .neq("id", user.id)
-      .limit(1)
-      .maybeSingle();
-    if (conflictError) throw conflictError;
-    if (conflict) return json({ available: false, error: "That username is already taken." }, 409);
+    if (await isUsernameTaken(username)) {
+      if (allowAutoUsername) {
+        let resolved = "";
+        for (let attempt = 0; attempt < 6; attempt += 1) {
+          const candidate = buildAutoUsername(
+            String(body.first_name || existingProfile?.first_name || ""),
+            String(body.last_name || existingProfile?.last_name || ""),
+            user.email,
+          );
+          if (!(await isUsernameTaken(candidate))) {
+            resolved = candidate;
+            break;
+          }
+        }
+        if (!resolved) {
+          return json({ available: false, error: "We couldn't generate an available handle. Please try again." }, 409);
+        }
+        username = resolved;
+      } else {
+        return json({ available: false, error: "That username is already taken." }, 409);
+      }
+    }
     if (body.action === "check") return json({ available: true });
 
     const firstName = String(body.first_name || "").trim();

@@ -1,4 +1,5 @@
 import {
+  generateAutoUsername,
   getIdentityProvider,
   getProfileIdentityDefaults,
   hasCompleteProfileIdentity,
@@ -47,8 +48,7 @@ export async function resolveKnownProfileIdentity(
   }
 
   if (
-    provider === "email"
-    && defaults.firstName
+    defaults.firstName
     && defaults.lastName
     && defaults.hasCanonicalUsername
     && hasCompleteProfileIdentity(profile)
@@ -65,28 +65,35 @@ export async function resolveKnownProfileIdentity(
     }
   }
 
-  if (
-    provider === "email"
-    && defaults.firstName
-    && defaults.lastName
-    && (defaults.hasCanonicalUsername || defaults.hasMetadataUsername)
-    && USERNAME_PATTERN.test(defaults.username)
-  ) {
-    try {
-      profile = await completeProfile({
-        first_name: defaults.firstName,
-        last_name: defaults.lastName,
-        username: defaults.username,
-      });
-      defaults = getProfileIdentityDefaults(user, profile);
-      return { complete: true, profile, provider, defaults };
-    } catch (error) {
-      if (
-        !(error instanceof ProfileCompletionError)
-        || !isCorrectableProfileCompletionStatus(error.status)
-      ) throw error;
+  if (defaults.firstName && defaults.lastName) {
+    const preferredUsername =
+      (defaults.hasCanonicalUsername || defaults.hasMetadataUsername) && USERNAME_PATTERN.test(defaults.username)
+        ? defaults.username
+        : generateAutoUsername(defaults.firstName, defaults.lastName, user.email);
 
-      if (error.status === 409 || error.status === 400) {
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const candidateUsername =
+        attempt === 0
+          ? preferredUsername
+          : generateAutoUsername(defaults.firstName, defaults.lastName, user.email);
+      try {
+        profile = await completeProfile({
+          first_name: defaults.firstName,
+          last_name: defaults.lastName,
+          username: candidateUsername,
+          auto_username: true,
+        });
+        defaults = getProfileIdentityDefaults(user, profile);
+        return { complete: true, profile, provider, defaults };
+      } catch (error) {
+        if (
+          !(error instanceof ProfileCompletionError)
+          || !isCorrectableProfileCompletionStatus(error.status)
+        ) throw error;
+
+        if (attempt === 0 && (error.status === 409 || error.status === 400)) {
+          continue;
+        }
         defaults = {
           ...defaults,
           missingUsername: true,

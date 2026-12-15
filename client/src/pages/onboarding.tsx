@@ -13,6 +13,7 @@ import { useFirstSessionHooks } from "@/components/first-session-hooks";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import {
+  generateAutoUsername,
   normalizeUsername,
   USERNAME_PATTERN,
 } from "@/lib/profile-identity";
@@ -766,7 +767,10 @@ export default function OnboardingPage() {
     if (identitySaving || !session?.access_token || !user) return;
     const firstName = identityFirstName.trim();
     const lastName = identityLastName.trim();
-    const username = normalizeUsername(identityUsername);
+    const normalizedExisting = normalizeUsername(identityUsername);
+    const username = USERNAME_PATTERN.test(normalizedExisting)
+      ? normalizedExisting
+      : generateAutoUsername(firstName, lastName, user.email);
     if (!firstName || !lastName) {
       setIdentityError("Please enter your first and last name.");
       return;
@@ -784,10 +788,6 @@ export default function OnboardingPage() {
       setIdentityError("Please select male or female.");
       return;
     }
-    if (!USERNAME_PATTERN.test(username)) {
-      setIdentityError("Username must be 3-20 characters using only letters, numbers, and underscores.");
-      return;
-    }
 
     setIdentitySaving(true);
     setIdentityError(null);
@@ -802,6 +802,7 @@ export default function OnboardingPage() {
           first_name: firstName,
           last_name: lastName,
           username,
+          auto_username: true,
           birth_date: identityBirthDate || null,
           gender: identityGender || null,
         }),
@@ -811,6 +812,7 @@ export default function OnboardingPage() {
         if (response.status === 409) setIdentityUsernameStatus("taken");
         throw new Error(result.error || "We couldn't save your profile.");
       }
+      const savedUsername = result.profile?.user_name || username;
       if (identityPhotoBlob && uploadPhoto) {
         const form = new FormData();
         form.set("action", "upload-avatar");
@@ -827,7 +829,7 @@ export default function OnboardingPage() {
       cacheCompletedProfileIdentity(user, {
         first_name: firstName,
         last_name: lastName,
-        user_name: username,
+        user_name: savedUsername,
         identity_confirmed_at: result.profile?.identity_confirmed_at || new Date().toISOString(),
       });
 
@@ -1534,9 +1536,6 @@ export default function OnboardingPage() {
                 <p className="mt-0.5 truncate text-sm font-semibold text-[#6f58c9]">
                   {generatedProfile?.label || "Your Entertainment DNA™ Profile"}
                 </p>
-                <p className="mt-0.5 truncate text-xs text-[#6d647c]">
-                  @{normalizeUsername(identityUsername) || "yourusername"}
-                </p>
               </div>
             </div>
 
@@ -1571,34 +1570,6 @@ export default function OnboardingPage() {
                   data-testid="onboarding-last-name"
                 />
               </label>
-            </div>
-
-            <label className="mt-3.5 block text-sm font-semibold text-[#19112b]">
-              Choose a username
-              <div className="relative mt-1.5">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6d647c]">@</span>
-                <input
-                  value={identityUsername}
-                  onChange={(event) => {
-                    setIdentityUsername(normalizeUsername(event.target.value));
-                    setIdentityError(null);
-                  }}
-                  autoComplete="username"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  maxLength={20}
-                  className="w-full rounded-xl border-[1.5px] border-[#e5e0d5] bg-[#fcfaf2]/60 py-2.5 pl-8 pr-3 text-base text-[#19112b] outline-none focus:border-[#1d1135] focus:bg-white transition-colors"
-                  data-testid="onboarding-username"
-                />
-              </div>
-            </label>
-            <div className="mt-1 min-h-4 text-xs">
-              {identityUsernameStatus === "checking" && <span className="text-[#6d647c]">Checking availability…</span>}
-              {identityUsernameStatus === "available" && <span className="font-semibold text-green-600">@{normalizeUsername(identityUsername)} is available</span>}
-              {identityUsernameStatus === "taken" && <span className="font-semibold text-red-600">That username is already taken</span>}
-              {identityUsernameStatus === "idle" && (
-                <span className="text-[#6d647c]">3–20 letters, numbers, or underscores</span>
-              )}
             </div>
 
             <label className="mt-3.5 block min-w-0 overflow-hidden text-sm font-semibold text-[#19112b]">
@@ -1674,9 +1645,6 @@ export default function OnboardingPage() {
                 identitySaving
                 || !identityFirstName.trim()
                 || !identityLastName.trim()
-                || !USERNAME_PATTERN.test(normalizeUsername(identityUsername))
-                || (identityNeedsUsername && identityUsernameStatus === "checking")
-                || (identityNeedsUsername && identityUsernameStatus === "taken")
               }
               className="mt-5 w-full rounded-full border-2 border-[#1d1135] bg-[#f3effa] py-3.5 text-[15px] font-bold text-[#1d1135] shadow-[2px_4px_0_#1d1135] transition-all hover:bg-[#ebe4f7] active:translate-x-[2px] active:translate-y-[3px] active:shadow-none disabled:opacity-40 disabled:shadow-none disabled:pointer-events-none flex items-center justify-center gap-2"
               data-testid="save-onboarding-identity"

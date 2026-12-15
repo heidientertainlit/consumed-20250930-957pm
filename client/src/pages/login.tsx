@@ -5,7 +5,8 @@ import { useLocation } from "wouter";
 import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { Eye, EyeOff, Mail, Lock, AtSign, ArrowRight, ArrowLeft } from "lucide-react";
+import { Eye, EyeOff, Mail, Lock, ArrowRight, ArrowLeft } from "lucide-react";
+import { generateAutoUsername } from "@/lib/profile-identity";
 import { SiApple, SiGoogle } from "react-icons/si";
 import { authNavigationIntent, NAVIGATION_ATTEMPT_PARAM } from "@/lib/auth-navigation-intent";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -27,7 +28,6 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
-  const [username, setUsername] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [isForgotPasswordOpen, setIsForgotPasswordOpen] = useState(false);
   const [resetEmail, setResetEmail] = useState("");
@@ -142,28 +142,6 @@ export default function LoginPage() {
       setSubmitting(false);
       return;
     }
-    
-    if (!username || username.trim() === '') {
-      toast({
-        title: "Username Required",
-        description: "Please enter a username.",
-        variant: "destructive",
-      });
-      setSubmitting(false);
-      return;
-    }
-
-    const normalizedUsername = username.trim().replace(/^@+/, "").toLowerCase();
-    const usernameRegex = /^[a-z0-9_]{3,20}$/;
-    if (!usernameRegex.test(normalizedUsername)) {
-      toast({
-        title: "Invalid Username",
-        description: "Username must be 3-20 characters and contain only letters, numbers, and underscores (no spaces).",
-        variant: "destructive",
-      });
-      setSubmitting(false);
-      return;
-    }
 
     const normalizedEmail = email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
@@ -175,13 +153,14 @@ export default function LoginPage() {
       setSubmitting(false);
       return;
     }
-    
+
+    const autoUsername = generateAutoUsername(firstName.trim(), lastName.trim(), normalizedEmail);
     setSubmitting(true);
-    
+
     const { error, data } = await signUp(normalizedEmail, password, {
       firstName: firstName.trim(),
       lastName: lastName.trim(),
-      username: normalizedUsername
+      username: autoUsername
     }, { termsAccepted: signUpTermsAccepted });
     
     if (error) {
@@ -192,9 +171,8 @@ export default function LoginPage() {
       });
       setSubmitting(false);
     } else {
-      // Email/password signup already asks the user to explicitly choose these
-      // fields. Canonically confirm them now when Supabase returns a session;
-      // email-verification flows will confirm on first login instead.
+      // Email/password signup confirms name + auto-generated internal handle now
+      // when Supabase returns a session; email-verification flows confirm on first login.
       if (data?.session?.access_token) {
         try {
           const profileResponse = await fetch(
@@ -209,7 +187,8 @@ export default function LoginPage() {
                 action: "initialize-profile",
                 first_name: firstName.trim(),
                 last_name: lastName.trim(),
-                username: normalizedUsername,
+                username: autoUsername,
+                auto_username: true,
               }),
             },
           );
@@ -440,7 +419,7 @@ export default function LoginPage() {
                   </span>
                 </h1>
                 <p className="mt-1.5 max-w-[300px] mx-auto text-[13px] leading-snug text-[#5c536b]">
-                  Add your name and pick a username to finish signing up.
+                  Add your name to finish signing up.
                 </p>
               </>
             )
@@ -659,21 +638,6 @@ export default function LoginPage() {
                   className={compactNameInputClasses}
                 />
               </div>
-              <div className="relative">
-                <AtSign className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6d647c]" />
-                <input
-                  id="signup-username"
-                  type="text"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  required
-                  autoComplete="username"
-                  placeholder="Create a username"
-                  data-testid="input-signup-username"
-                  className={inputClasses}
-                />
-              </div>
-              <p className="text-[11px] text-[#6d647c] ml-1 -mt-1.5">3-20 characters, letters, numbers, underscores</p>
               <div className="pt-1">
                 <Button
                   type="submit"

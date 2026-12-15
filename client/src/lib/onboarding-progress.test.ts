@@ -113,7 +113,7 @@ test("correctable profile completion responses are distinguished from outages", 
   assert.equal(isCorrectableProfileCompletionStatus(503), false);
 });
 
-test("duplicate email signup username reaches editable onboarding after login", async () => {
+test("duplicate signup username retries with a fresh auto-generated handle", async () => {
   const user = {
     email: "new@example.com",
     app_metadata: { provider: "email" },
@@ -129,20 +129,75 @@ test("duplicate email signup username reaches editable onboarding after login", 
     null,
     async (body) => {
       attemptedBodies.push(body);
-      throw new ProfileCompletionError("That username is already taken.", 409);
+      if (attemptedBodies.length === 1) {
+        throw new ProfileCompletionError("That username is already taken.", 409);
+      }
+      return {
+        first_name: String(body.first_name),
+        last_name: String(body.last_name),
+        user_name: String(body.username),
+        identity_confirmed_at: "2026-12-14T18:00:00Z",
+      };
     },
   );
 
-  assert.deepEqual(attemptedBodies, [{
-    first_name: "New",
-    last_name: "Person",
-    username: "already_taken",
-  }]);
-  assert.equal(result.complete, false);
+  assert.equal(attemptedBodies.length, 2);
+  assert.equal(attemptedBodies[0].username, "already_taken");
+  assert.equal(attemptedBodies[0].auto_username, true);
+  assert.notEqual(attemptedBodies[1].username, "already_taken");
+  assert.equal(result.complete, true);
   assert.equal(result.defaults.firstName, "New");
   assert.equal(result.defaults.lastName, "Person");
-  assert.equal(result.defaults.username, "already_taken");
-  assert.equal(result.defaults.missingUsername, true);
+});
+
+test("Google OAuth user with name auto-confirms silently without a username screen", async () => {
+  const attemptedBodies: Record<string, unknown>[] = [];
+  const result = await resolveKnownProfileIdentity(
+    {
+      email: "new-oauth@gmail.com",
+      app_metadata: { provider: "google" },
+      user_metadata: { full_name: "Taylor Swift" },
+    },
+    null,
+    async (body) => {
+      attemptedBodies.push(body);
+      return {
+        first_name: String(body.first_name),
+        last_name: String(body.last_name),
+        user_name: String(body.username),
+        identity_confirmed_at: "2026-12-14T18:00:00Z",
+      };
+    },
+  );
+
+  assert.equal(attemptedBodies.length, 1);
+  assert.equal(attemptedBodies[0].first_name, "Taylor");
+  assert.equal(attemptedBodies[0].last_name, "Swift");
+  assert.equal(attemptedBodies[0].auto_username, true);
+  assert.match(String(attemptedBodies[0].username), /^[a-z0-9_]{3,20}$/);
+  assert.equal(result.complete, true);
+});
+
+test("Apple OAuth user without a shared name still enters name-only setup", async () => {
+  let called = false;
+  const result = await resolveKnownProfileIdentity(
+    {
+      email: "relay@privaterelay.appleid.com",
+      identities: [{ provider: "apple" }],
+      user_metadata: {},
+    },
+    null,
+    async () => {
+      called = true;
+      throw new Error("Should not auto-confirm when first/last name are missing.");
+    },
+    { allowLegacyDnaBypass: false },
+  );
+
+  assert.equal(called, false);
+  assert.equal(result.complete, false);
+  assert.equal(result.defaults.missingFirstName, true);
+  assert.equal(result.defaults.missingLastName, true);
 });
 
 test("completed DNA keeps a legacy profile with missing names out of identity setup", async () => {
@@ -170,22 +225,22 @@ test("completed DNA keeps a legacy profile with missing names out of identity se
   assert.equal(completionAttempted, false);
 });
 
-test("newly generated DNA cannot bypass incomplete identity", async () => {
+test("newly generated DNA without names cannot bypass incomplete identity", async () => {
   const result = await resolveKnownProfileIdentity(
     {
       email: "new-oauth@example.com",
-      app_metadata: { provider: "google" },
-      user_metadata: { full_name: "New Person" },
+      app_metadata: { provider: "apple" },
+      user_metadata: {},
     },
     null,
     async () => {
-      throw new Error("No automatic completion expected for OAuth.");
+      throw new Error("No automatic completion expected when names are missing.");
     },
     { allowLegacyDnaBypass: false },
   );
 
   assert.equal(result.complete, false);
-  assert.equal(result.defaults.missingUsername, true);
+  assert.equal(result.defaults.missingFirstName, true);
 });
 
 test("only pre-rollout DNA rows receive the legacy identity bypass", () => {
