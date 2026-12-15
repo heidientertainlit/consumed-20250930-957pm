@@ -343,10 +343,14 @@ export function identifyUser(_userId: string, properties: Record<string, any> = 
   const expectedUuid = _userId;
   void refreshGatewayAuthorization(expectedUuid).then((authorized) => {
     if (!authorized || !currentContext(authorized)) return;
-    const email = properties?.email as string | undefined;
+    const rawEmail = properties?.email as string | undefined;
+    const normalizedEmail = rawEmail?.trim().toLowerCase() || '';
     const is_internal =
-      (!!email &&
-        (email.startsWith('thinkhp+') || email.endsWith('@consumedapp.com'))) ||
+      (!!normalizedEmail &&
+        (normalizedEmail.startsWith('thinkhp') ||
+          normalizedEmail.endsWith('@consumedapp.com') ||
+          normalizedEmail === 'heidi+marietag@alostspaceman.com' ||
+          normalizedEmail === 'treytag@gmail.com')) ||
       (typeof window !== 'undefined' && window.location.hostname.includes('localhost'));
     const envelope = {
       event: '$identify',
