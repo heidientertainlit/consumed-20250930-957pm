@@ -1,4 +1,42 @@
+import { App as CapApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
+import { getAppSurfaceLabels } from './posthog-surface';
 import { supabase } from './supabase';
+
+type SessionPlatform = {
+  isNativePlatform(): boolean;
+  getPlatform(): string;
+};
+
+export async function buildSessionClientMetadata(
+  platform: SessionPlatform = Capacitor,
+  getAppInfo: () => Promise<{ version?: string }> = () => CapApp.getInfo(),
+) {
+  const isNative = platform.isNativePlatform();
+  const surfaceLabels = getAppSurfaceLabels(platform);
+  let appVersion: string | null = null;
+
+  if (isNative) {
+    try {
+      const info = await getAppInfo();
+      if (typeof info?.version === 'string' && info.version.trim()) {
+        appVersion = info.version.trim();
+      }
+    } catch {
+      appVersion = null;
+    }
+  }
+
+  return {
+    user_agent: typeof navigator !== 'undefined' ? navigator.userAgent : '',
+    platform: typeof navigator !== 'undefined' ? navigator.platform : '',
+    screen_width: typeof window !== 'undefined' ? window.screen.width : 0,
+    screen_height: typeof window !== 'undefined' ? window.screen.height : 0,
+    surface: surfaceLabels?.surface ?? null,
+    is_native: isNative,
+    app_version: appVersion,
+  };
+}
 
 interface PageView {
   page: string;
@@ -29,6 +67,8 @@ class SessionTracker {
     this.sessionId = crypto.randomUUID();
 
     try {
+      const clientMetadata = await buildSessionClientMetadata();
+
       // Create session in database
       const { error } = await supabase
         .from('user_sessions')
@@ -36,12 +76,7 @@ class SessionTracker {
           user_id: userId,
           session_id: this.sessionId,
           started_at: new Date().toISOString(),
-          client_metadata: {
-            user_agent: navigator.userAgent,
-            platform: navigator.platform,
-            screen_width: window.screen.width,
-            screen_height: window.screen.height,
-          },
+          client_metadata: clientMetadata,
         });
 
       if (error) {
