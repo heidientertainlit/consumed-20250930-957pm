@@ -184,12 +184,12 @@ function EntryRow({
               return (
                 <button
                   type="button"
-                  disabled={!canVote}
-                  onClick={() => onVote(entry, "up")}
+                  disabled={votePending || !hasReactionTarget}
+                  onClick={() => { if (canVote) onVote(entry, "up"); }}
                   aria-label={`${selected ? "Remove like" : "Like"} ${isOwn ? "on your" : "on " + entry.name + "'s"} ${contentLabel}`}
                   aria-pressed={selected}
                   className={`inline-flex min-h-6 items-center justify-start gap-1 rounded-full py-0.5 text-[11px] tabular-nums text-slate-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a979d2] ${
-                    canVote ? "hover:text-rose-500" : "cursor-not-allowed opacity-70"
+                    votePending ? "cursor-not-allowed opacity-70" : "hover:text-rose-500"
                   }`}
                 >
                   <Heart size={13} strokeWidth={1.75} className={selected ? "fill-rose-500 text-rose-500" : ""} />

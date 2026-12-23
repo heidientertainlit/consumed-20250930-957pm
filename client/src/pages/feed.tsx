@@ -3343,34 +3343,39 @@ function UGCGroupCard({ post, onLike, isLiked, session, fetchComments, currentUs
 
           {/* Primary review actions stay above the discussion they open. */}
           <div data-testid="rating-card-actions" className="flex flex-wrap items-center justify-start gap-1 px-4 pb-1 pt-1" onClick={(e) => e.stopPropagation()}>
-            {/* Reply — reveals the conversation bar */}
-            {session?.access_token && (
+            {/* Reply — reveals the conversation bar (GuestGate intercepts clicks when logged out) */}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (!session?.access_token) return;
+                const nextOpen = !replyOpen;
+                setReplyOpen(nextOpen);
+                if (nextOpen) {
+                  setShowComments(true);
+                  setTimeout(() => {
+                    const el = takeBarRef.current?.querySelector('input, textarea, [contenteditable]') as HTMLElement | null;
+                    el?.focus();
+                  }, 50);
+                }
+              }}
+              aria-label="Reply"
+              aria-expanded={replyOpen}
+              className="flex h-11 items-center justify-start gap-1 px-1 active:scale-95 transition-transform"
+            >
+              <MessageCircle size={16} className="text-[#89909D]" strokeWidth={1.75} />
+              <span className="text-[13px] font-medium tabular-nums text-[#89909D]" data-testid="post-comment-count">{conversationCount}</span>
+            </button>
+
+            {/* Rate it — other user's post (GuestGate intercepts clicks when logged out) */}
+            {isOtherUser && (
               <button
+                type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  const nextOpen = !replyOpen;
-                  setReplyOpen(nextOpen);
-                  if (nextOpen) {
-                    setShowComments(true);
-                    setTimeout(() => {
-                      const el = takeBarRef.current?.querySelector('input, textarea, [contenteditable]') as HTMLElement | null;
-                      el?.focus();
-                    }, 50);
-                  }
+                  if (!session?.access_token) return;
+                  setShowInlineRater(v => !v);
                 }}
-                aria-label="Reply"
-                aria-expanded={replyOpen}
-                className="flex h-11 items-center justify-start gap-1 px-1 active:scale-95 transition-transform"
-              >
-                <MessageCircle size={16} className="text-[#89909D]" strokeWidth={1.75} />
-                <span className="text-[13px] font-medium tabular-nums text-[#89909D]" data-testid="post-comment-count">{conversationCount}</span>
-              </button>
-            )}
-
-            {/* Rate it — other user's post */}
-            {isOtherUser && session?.access_token && (
-              <button
-                onClick={(e) => { e.stopPropagation(); setShowInlineRater(v => !v); }}
                 aria-label="Rate"
                 className="flex h-11 items-center justify-center px-1 active:scale-95 transition-transform"
               >

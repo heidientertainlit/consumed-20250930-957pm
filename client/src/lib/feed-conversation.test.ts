@@ -360,14 +360,16 @@ test("comment controls use text Reply and show only positive heart counts", () =
   assert.doesNotMatch(nested, /<span>0<\/span>/);
 });
 
-test("guest expansion is allowed, write reactions are disabled, and moderation is not shown", () => {
+test("guest expansion is allowed, write actions remain clickable for GuestGate, and moderation is not shown", () => {
   const entries = buildFeedConversation({ ratings: [], comments: [1, 2, 3, 4, 5, 6, 7].map(id => comment(id, "friend")) });
   const collapsedHtml = render(entries, false, false);
   assert.match(collapsedHtml, /data-guest-allowed="true"/);
   assert.match(collapsedHtml, /View all 7 comments/);
   assert.doesNotMatch(collapsedHtml, /aria-label="Options for|aria-label="Delete your|aria-label="Flag /);
   const expandedHtml = render(entries, true, false);
-  assert.match(expandedHtml, /disabled=""/);
+  assert.doesNotMatch(expandedHtml, /disabled=""/);
+  assert.match(expandedHtml, /aria-label="(?:Like|Remove like) on /);
+  assert.match(expandedHtml, />Reply<\/button>/);
   assert.doesNotMatch(expandedHtml, /aria-label="Options for|aria-label="Delete your|aria-label="Flag /);
 });
 
