@@ -31,7 +31,9 @@ import {
   shouldShowReadMore,
   type MyMediaCommentaryPost,
 } from "@/lib/my-media-commentary";
-import { Star, User, Users, MessageCircle, Share, Play, BookOpen, Music, Film, Tv, Trophy, Heart, Plus, Settings, Calendar, TrendingUp, Clock, Headphones, Sparkles, Brain, Share2, ChevronDown, ChevronUp, CornerUpRight, RefreshCw, Loader2, ChevronLeft, ChevronRight, List, Search, X, LogOut, Mic, Gamepad2, Lock, Upload, HelpCircle, Medal, Flame, Target, BarChart3, Edit2, MoreHorizontal, Activity, MessageSquarePlus, Trash2, Dna, Send, Check, Flag, Ban, Youtube, SlidersHorizontal } from "lucide-react";
+import { Star, User, Users, MessageCircle, Share, Play, BookOpen, Music, Film, Tv, Trophy, Heart, Plus, Settings, Calendar, TrendingUp, Clock, Headphones, Sparkles, Brain, Share2, ChevronDown, ChevronUp, CornerUpRight, RefreshCw, Loader2, ChevronLeft, ChevronRight, List, Search, X, LogOut, Mic, Gamepad2, Lock, Upload, HelpCircle, Medal, Flame, Target, BarChart3, Edit2, MoreHorizontal, Activity, MessageSquarePlus, Trash2, Dna, Send, Check, Flag, Ban, Youtube, SlidersHorizontal, LayoutGrid, Forward } from "lucide-react";
+import { MonthlyMediaShareModal } from "@/components/monthly-media-share-modal";
+import type { MonthlyRecapFormat, MonthlyRecapMeta } from "@/lib/monthly-media-recap";
 import { FeedbackDialog } from "@/components/feedback-dialog";
 import { authNavigationIntent } from "@/lib/auth-navigation-intent";
 import { getGameAlignment } from "@/lib/identity-feedback";
@@ -277,6 +279,8 @@ export default function UserProfile() {
   const [isMediaFiltersOpen, setIsMediaFiltersOpen] = useState(false);
   const [openFilterDropdown, setOpenFilterDropdown] = useState<'year' | 'month' | 'type' | null>(null);
   const [showAllMediaHistory, setShowAllMediaHistory] = useState(false);
+  const [mediaHistoryViewMode, setMediaHistoryViewMode] = useState<MonthlyRecapFormat>("list");
+  const [monthlyShareMeta, setMonthlyShareMeta] = useState<MonthlyRecapMeta | null>(null);
 
   // Import media modal states
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
@@ -3070,6 +3074,52 @@ export default function UserProfile() {
     if (mediaHistoryDate === "select-year") return mediaHistorySelectedYear;
     return "All time";
   };
+
+  const stepSelectedMonth = (delta: number) => {
+    const base = (() => {
+      const now = new Date();
+      if (mediaHistoryDate === "select-month") {
+        return new Date(`${mediaHistorySelectedMonth}-01T12:00:00`);
+      }
+      if (mediaHistoryDate === "last-month") {
+        return new Date(now.getFullYear(), now.getMonth() - 1, 1, 12);
+      }
+      return new Date(now.getFullYear(), now.getMonth(), 1, 12);
+    })();
+    base.setMonth(base.getMonth() + delta);
+    setMediaHistorySelectedMonth(`${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, "0")}`);
+    setMediaHistoryDate("select-month");
+  };
+
+  const openMonthlyRecapShare = (heading: string, items: any[]) => {
+    if (!items.length) return;
+    const displayName =
+      userProfileData?.display_name ||
+      [userProfileData?.first_name, userProfileData?.last_name].filter(Boolean).join(" ") ||
+      userProfileData?.user_name ||
+      "";
+    setMonthlyShareMeta({
+      periodHeading: heading,
+      displayName,
+      mediaTypeFilter: mediaHistoryType,
+      listFilter: mediaHistoryList,
+      ratingFilter: mediaHistoryRating,
+      items: items.map((item: any) => ({
+        id: String(item.id),
+        title: String(item.title || "Untitled"),
+        creator: item.creator || null,
+        mediaType: String(item.media_type || "media"),
+        imageUrl: item.image_url || null,
+        rating:
+          item.user_rating !== null &&
+          item.user_rating !== undefined &&
+          String(item.user_rating).trim() !== "" &&
+          Number.isFinite(Number(item.user_rating))
+            ? Number(item.user_rating)
+            : null,
+      })),
+    });
+  };
   const getRatingLabel = () => mediaHistoryRating === 'all' ? 'Rating' : `${mediaHistoryRating}+`;
 
   // Years array for filter dropdown
@@ -4927,6 +4977,101 @@ export default function UserProfile() {
                   </div>
                 </div>
               )}
+              {/* Month at a glance + List/Posters toggle + Share */}
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  {mediaHistoryDate === "this-month" || mediaHistoryDate === "last-month" || mediaHistoryDate === "select-month" ? (
+                    <div className="inline-flex items-center gap-1 rounded-full border border-[#d6c4e8] bg-[#f4eef9] px-2 py-1">
+                      <button
+                        type="button"
+                        aria-label="Previous month"
+                        onClick={() => stepSelectedMonth(-1)}
+                        className="rounded-full p-0.5 text-[#55217f] hover:bg-white/70"
+                        data-testid="button-month-prev"
+                      >
+                        <ChevronLeft size={14} />
+                      </button>
+                      <span className="min-w-[84px] text-center text-xs font-semibold text-[#55217f]">
+                        {getPeriodHeading()}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label="Next month"
+                        onClick={() => stepSelectedMonth(1)}
+                        className="rounded-full p-0.5 text-[#55217f] hover:bg-white/70"
+                        data-testid="button-month-next"
+                      >
+                        <ChevronRight size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Show all dates"
+                        onClick={() => setMediaHistoryDate("anytime")}
+                        className="ml-0.5 rounded-full p-0.5 text-[#8a789c] hover:bg-white/70 hover:text-[#55217f]"
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const now = new Date();
+                        setMediaHistorySelectedMonth(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`);
+                        setMediaHistoryDate("this-month");
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#e3d9ee] bg-[#faf8fc] px-3 py-1.5 text-xs font-semibold text-[#55217f] transition hover:bg-[#f4eef9]"
+                      data-testid="button-month-at-a-glance"
+                    >
+                      <Calendar size={13} />
+                      <span>This month</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <div className="inline-flex rounded-full border border-[#e3d9ee] bg-[#f8f5fc] p-0.5" role="group" aria-label="Media view format">
+                    <button
+                      type="button"
+                      onClick={() => setMediaHistoryViewMode("list")}
+                      aria-label="List view"
+                      aria-pressed={mediaHistoryViewMode === "list"}
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition ${
+                        mediaHistoryViewMode === "list" ? "bg-[#68418f] text-white" : "text-[#6b5c7a] hover:text-[#3d3048]"
+                      }`}
+                      data-testid="button-my-media-view-list"
+                    >
+                      <List size={13} />
+                      <span>List</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMediaHistoryViewMode("posters")}
+                      aria-label="Poster view"
+                      aria-pressed={mediaHistoryViewMode === "posters"}
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition ${
+                        mediaHistoryViewMode === "posters" ? "bg-[#68418f] text-white" : "text-[#6b5c7a] hover:text-[#3d3048]"
+                      }`}
+                      data-testid="button-my-media-view-posters"
+                    >
+                      <LayoutGrid size={13} />
+                      <span>Posters</span>
+                    </button>
+                  </div>
+                  {filteredMediaHistory.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => openMonthlyRecapShare(getPeriodHeading(), filteredMediaHistory)}
+                      aria-label={`Share ${getPeriodHeading()}`}
+                      className="inline-flex items-center gap-1 rounded-full border border-[#d9cce8] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#55217f] transition hover:bg-[#f4eef9]"
+                      data-testid="button-share-filtered-media"
+                    >
+                      <Forward size={13} />
+                      <span>Share</span>
+                    </button>
+                  )}
+                </div>
+              </div>
               </div>
               </div>
               <div className="px-4 pb-5 sm:px-5">
@@ -4949,7 +5094,73 @@ export default function UserProfile() {
                 <div className="space-y-4">
                   {Object.entries(historyGroups).map(([group, items]) => (
                     <section key={group}>
-                      <p className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#9a8d80]">{group}</p>
+                      <div className="mb-2 flex items-center justify-between px-1">
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#9a8d80]">
+                          {group} <span className="font-normal text-[#b3a69a]">({items.length})</span>
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => openMonthlyRecapShare(group, items)}
+                          aria-label={`Share ${group}`}
+                          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold text-[#68418f] hover:bg-[#f4eef9] transition-colors"
+                          data-testid={`button-share-month-${group}`}
+                        >
+                          <Forward size={12} />
+                          <span>Share</span>
+                        </button>
+                      </div>
+                      {mediaHistoryViewMode === "posters" ? (
+                        <div className="grid grid-cols-3 gap-2.5" data-testid={`poster-grid-${group}`}>
+                          {items.map((item: any, index: number) => {
+                            const hasRating =
+                              item.user_rating !== null &&
+                              item.user_rating !== undefined &&
+                              String(item.user_rating).trim() !== "" &&
+                              Number.isFinite(Number(item.user_rating));
+                            return (
+                              <button
+                                key={`${item.id}-${index}`}
+                                type="button"
+                                onClick={() => {
+                                  if (item.external_id && item.external_source) {
+                                    setLocation(`/media/${item.media_type}/${item.external_source}/${item.external_id}`);
+                                  }
+                                }}
+                                className="group flex flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 rounded-xl"
+                                data-testid={`poster-item-${index}`}
+                              >
+                                <div className="relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-gray-200/80 bg-[#f4eef9] shadow-sm transition-transform group-hover:scale-[1.02]">
+                                  {item.image_url || isBookArtworkType(item.media_type) ? (
+                                    <BookArtworkImage
+                                      src={item.image_url}
+                                      alt={item.title}
+                                      coverAuthor={item.creator}
+                                      fallbackWhenMissing={isBookArtworkType(item.media_type)}
+                                      className="h-full w-full object-cover"
+                                    />
+                                  ) : (
+                                    <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-[#4c1d95] to-[#261248] p-2 text-center text-white">
+                                      {getMediaIcon(item.media_type)}
+                                      <span className="line-clamp-3 font-serif text-[11px] font-semibold leading-tight text-[#fcfaf2]">
+                                        {item.title}
+                                      </span>
+                                    </div>
+                                  )}
+                                  {hasRating && (
+                                    <span className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-0.5 rounded-full bg-[#19112b]/85 px-1.5 py-0.5 text-[10px] font-bold text-amber-300 backdrop-blur-sm">
+                                      <Star size={9} fill="currentColor" />
+                                      {formatRating(Number(item.user_rating))}
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="mt-1.5 line-clamp-1 px-0.5 text-[11px] font-semibold text-[#2d2238]">
+                                  {item.title}
+                                </p>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : (
                       <div className="space-y-3">
                   {items.map((item: any, index: number) => {
                     const hasRating =
@@ -5150,11 +5361,18 @@ export default function UserProfile() {
                     );
                   })}
                       </div>
+                      )}
                     </section>
                   ))}
                 </div>
               )}
               </div>
+              <MonthlyMediaShareModal
+                open={Boolean(monthlyShareMeta)}
+                onClose={() => setMonthlyShareMeta(null)}
+                meta={monthlyShareMeta}
+                initialFormat={mediaHistoryViewMode}
+              />
               {isOwnProfile && (
                 <DeleteLibraryMediaDialog
                   item={mediaToDelete}
