@@ -234,3 +234,5 @@ The current conversation-only follow-up approval above supersedes that older
 destination restriction without extending this full rating/review form.
 
 **How to apply:** Keep public posting behavior without restoring the removed explanatory copy. Keep both user-identified entry paths consistent; do not rewrite unrelated Currently Consuming flows. Never create real posts or library entries merely to verify the dialog.
+
+Save-moment lines: the app says only the user's lines. Genre lines require the title source to name that genre (history alone never counts); movies, books, podcasts first, TV later. Positive saves (4+ or Favorites): genre 50 / friend 30 / general 20. Unrecognized lists get a plain saved message, no joke.

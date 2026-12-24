@@ -26,3 +26,7 @@ verify_jwt = false
 # run inside the handler before any reads, provider validation or writes.
 [functions.media-pairing-suggestions]
 verify_jwt = false
+
+# Validates the signed-in session itself.
+[functions.resolve-genres]
+verify_jwt = false

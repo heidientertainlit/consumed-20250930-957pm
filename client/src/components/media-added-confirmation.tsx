@@ -13,7 +13,9 @@ import {
 import "./media-added-confirmation.css";
 import { playMediaAddedImpact } from "@/lib/media-added-haptics";
 import {
-  compareWithFriends, loadFriendRatings, pickSaveMomentLine, saveMomentKind, type FriendMoment,
+  cachedSaveMomentRows, chooseMomentSource, compareWithFriends, isPositiveSave, loadFriendRatings,
+  loadSaveGenres, pickSaveMomentLine, refreshSaveMomentLibrary, saveMomentKind, saveMomentLinesFor,
+  type FriendMoment, type SaveMomentGenre,
 } from "@/lib/save-moment";
 import { supabase } from "@/lib/supabase";
 import { BookArtworkImage, isBookArtworkType } from "./book-artwork-image";
@@ -21,8 +23,12 @@ import { SaveMomentFace } from "./save-moment-face";
 
 export const MEDIA_ADDED_IMPACT_MS = 190;
 export const MEDIA_ADDED_DURATION_MS = 3400;
-/** A slow friend lookup never holds up the card for longer than this. */
-const FRIEND_WAIT_MS = 1200;
+/** A slow friend or genre lookup never holds up the card for longer than this. */
+const LOOKUP_WAIT_MS = 1200;
+const within = <T,>(work: Promise<T>, fallback: T): Promise<T> => Promise.race([
+  work.catch(() => fallback),
+  new Promise<T>(resolve => window.setTimeout(() => resolve(fallback), LOOKUP_WAIT_MS)),
+]);
 
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 const getReducedMotion = () => window.matchMedia(reducedMotionQuery).matches;
@@ -33,7 +39,7 @@ function subscribeReducedMotion(listener: () => void) {
   return () => query.removeEventListener("change", listener);
 }
 
-interface Moment { id: number; line: string; friend: FriendMoment | null }
+interface Moment { id: number; line: string; friend: FriendMoment | null; plain: boolean }
 
 async function findFriendMoment(notice: MediaAddedNotice): Promise<FriendMoment | null> {
   const { media, rating } = notice;
@@ -42,6 +48,26 @@ async function findFriendMoment(notice: MediaAddedNotice): Promise<FriendMoment 
   const userId = data.session?.user?.id;
   if (!userId) return null;
   return compareWithFriends(rating, await loadFriendRatings(supabase, userId, media));
+}
+
+async function findGenres(notice: MediaAddedNotice): Promise<SaveMomentGenre[]> {
+  const { media } = notice;
+  if (!media?.externalId || !media.externalSource || !isPositiveSave(notice.listName, notice.rating)) return [];
+  return loadSaveGenres(supabase, media);
+}
+
+/** One line for this save: the friend comparison, the title's genre, or general. */
+function chooseMoment(notice: MediaAddedNotice, friend: FriendMoment | null, genres: SaveMomentGenre[]): Moment {
+  const { id, count, listName, rating } = notice;
+  if (count > 1) return { id, line: `${count} items added.`, friend: null, plain: false };
+  const rows = cachedSaveMomentRows();
+  const usable = genres.filter(genre => saveMomentLinesFor(`genre:${genre}`, rows).length);
+  const source = chooseMomentSource(isPositiveSave(listName, rating), !!friend, usable.length > 0);
+  if (source === "friend" && friend) return { id, line: friend.line, friend, plain: false };
+  const kind = saveMomentKind(listName, rating);
+  const category = source === "genre" ? `genre:${usable[Math.floor(Math.random() * usable.length)]}` : kind;
+  const line = pickSaveMomentLine(saveMomentLinesFor(category, rows));
+  return { id, line, friend: null, plain: category === "saved" };
 }
 
 function Cover({ notice, className }: { notice: MediaAddedNotice; className: string }) {
@@ -78,22 +104,15 @@ export function MediaAddedConfirmation() {
 
   useEffect(() => {
     if (!notice) return;
-    let settled = false;
-    const show = (friend: FriendMoment | null) => {
-      if (settled) return;
-      settled = true;
-      const line = friend ? friend.line
-        : notice.count > 1 ? `${notice.count} items added.`
-        : pickSaveMomentLine(saveMomentKind(notice.listName, notice.rating));
-      setMoment({ id: notice.id, line, friend });
-    };
-    if (!notice.rating || notice.count > 1) {
-      show(null);
+    let cancelled = false;
+    void refreshSaveMomentLibrary(supabase);
+    if (notice.count > 1 || (!notice.rating && !isPositiveSave(notice.listName, notice.rating))) {
+      setMoment(chooseMoment(notice, null, []));
       return;
     }
-    const wait = window.setTimeout(() => show(null), FRIEND_WAIT_MS);
-    findFriendMoment(notice).then(show, () => show(null));
-    return () => { settled = true; window.clearTimeout(wait); };
+    Promise.all([within(findFriendMoment(notice), null), within(findGenres(notice), [])])
+      .then(([friend, genres]) => { if (!cancelled) setMoment(chooseMoment(notice, friend, genres)); });
+    return () => { cancelled = true; };
   }, [notice?.id]);
 
   const current = notice && moment?.id === notice.id ? moment : null;
@@ -184,7 +203,7 @@ export function MediaAddedConfirmation() {
                       {notice.title && <strong>{notice.title}</strong>}
                       {notice.rating && notice.count === 1
                         ? <>You gave it<Stars value={notice.rating} /></>
-                        : saved}
+                        : current.plain ? null : saved}
                     </p>
                   </div>
                 </div>
