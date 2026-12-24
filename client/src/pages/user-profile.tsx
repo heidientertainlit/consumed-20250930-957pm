@@ -32,6 +32,7 @@ import {
   type MyMediaCommentaryPost,
 } from "@/lib/my-media-commentary";
 import { Star, User, Users, MessageCircle, Share, Play, BookOpen, Music, Film, Tv, Trophy, Heart, Plus, Settings, Calendar, TrendingUp, Clock, Headphones, Sparkles, Brain, Share2, ChevronDown, ChevronUp, CornerUpRight, RefreshCw, Loader2, ChevronLeft, ChevronRight, List, Search, X, LogOut, Mic, Gamepad2, Lock, Upload, HelpCircle, Medal, Flame, Target, BarChart3, Edit2, MoreHorizontal, Activity, MessageSquarePlus, Trash2, Dna, Send, Check, Flag, Ban, Youtube, SlidersHorizontal, LayoutGrid, Forward } from "lucide-react";
+import { groupMediaHistory, NO_FINISH_DATE_GROUP } from "@/lib/media-history-groups";
 import { MonthlyMediaShareModal } from "@/components/monthly-media-share-modal";
 import type { MonthlyRecapFormat, MonthlyRecapMeta } from "@/lib/monthly-media-recap";
 import { FeedbackDialog } from "@/components/feedback-dialog";
@@ -2867,7 +2868,13 @@ export default function UserProfile() {
         if (existing) {
           if (!existing.listNames.includes(list.title)) existing.listNames.push(list.title);
           if (new Date(item.created_at || 0).getTime() > new Date(existing.created_at || 0).getTime()) {
-            Object.assign(existing, item, { listNames: existing.listNames });
+            // A later copy on another list must not erase the finish date.
+            Object.assign(existing, item, {
+              listNames: existing.listNames,
+              completed_at: item.completed_at || existing.completed_at,
+            });
+          } else if (!existing.completed_at && item.completed_at) {
+            existing.completed_at = item.completed_at;
           }
         } else {
           byKey.set(uniqueKey, { ...item, listNames: [list.title] });
@@ -3036,11 +3043,7 @@ export default function UserProfile() {
   const pageProgressItems = filteredMediaHistory.filter(item => item.media_type === "book" && item.progress_mode === "page" && Number.isFinite(Number(item.progress)));
   const pagesLogged = pageProgressItems.reduce((sum, item) => sum + Math.max(0, Number(item.progress)), 0);
   const knownPages = pageProgressItems.reduce((sum, item) => sum + (Number.isFinite(Number(item.progress_total ?? item.total)) ? Math.max(0, Number(item.progress_total ?? item.total)) : 0), 0);
-  const historyGroups = filteredMediaHistory.reduce((groups: Record<string, any[]>, item: any) => {
-    const key = new Date(item.created_at).toLocaleDateString(undefined, { month: "long", year: "numeric" });
-    (groups[key] ||= []).push(item);
-    return groups;
-  }, {});
+  const historyGroups = groupMediaHistory<any>(filteredMediaHistory, mediaHistoryList);
 
   // Filter label helpers
   const getTypeLabel = () => {
@@ -5098,16 +5101,18 @@ export default function UserProfile() {
                         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#9a8d80]">
                           {group} <span className="font-normal text-[#b3a69a]">({items.length})</span>
                         </p>
-                        <button
-                          type="button"
-                          onClick={() => openMonthlyRecapShare(group, items)}
-                          aria-label={`Share ${group}`}
-                          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold text-[#68418f] hover:bg-[#f4eef9] transition-colors"
-                          data-testid={`button-share-month-${group}`}
-                        >
-                          <Forward size={12} />
-                          <span>Share</span>
-                        </button>
+                        {group !== NO_FINISH_DATE_GROUP && (
+                          <button
+                            type="button"
+                            onClick={() => openMonthlyRecapShare(group, items)}
+                            aria-label={`Share ${group}`}
+                            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold text-[#68418f] hover:bg-[#f4eef9] transition-colors"
+                            data-testid={`button-share-month-${group}`}
+                          >
+                            <Forward size={12} />
+                            <span>Share</span>
+                          </button>
+                        )}
                       </div>
                       {mediaHistoryViewMode === "posters" ? (
                         <div className="grid grid-cols-3 gap-2.5" data-testid={`poster-grid-${group}`}>
