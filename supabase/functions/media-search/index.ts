@@ -893,17 +893,31 @@ serve(async (req) => {
           const existingIdx = seenTitleAuthorIndex.get(dedupKey);
           if (existingIdx !== undefined) {
             const existing = bookResults[existingIdx];
-            if (normalizeBookLang(existing) === "non_en" && lang === "en") {
+            // Replace the first copy for an English edition, or when it is a bare
+            // entry (no cover, no description) and another full copy exists.
+            // A different subtitle (study guide, another volume) never stands in.
+            const plain = (value: unknown) => normTitle(String(value || ""));
+            const canStandIn = (c: any) =>
+              !existing.poster_url && !existing.description && creator !== ""
+              && !!c.poster_url && !!c.description && normalizeBookLang(c) !== "non_en"
+              && ["", plain("A Novel"), plain(existing.subtitle)].includes(plain(c.subtitle));
+            if ((normalizeBookLang(existing) === "non_en" && lang === "en") || canStandIn(book)) {
               seenIds.add(id);
-              if (baseKey) {
+              // Prefer the general search's copy over an intitle-only one
+              // (which can be a large-print or minor edition).
+              const preferred = gbPrimary.find((c: any) =>
+                normTitle(c.title || '') === nt && normCreator(c.creator) === creator && canStandIn(c));
+              const chosen = preferred || book;
+              seenIds.add(chosen.external_id);
+              if (baseKey && normalizeBookLang(chosen) === "en") {
                 nonEnglishEditionIndex.delete(baseKey);
                 englishEditionIndex.set(baseKey, existingIdx);
               }
               bookResults[existingIdx] = {
-                ...book,
+                ...chosen,
                 ...(existing._title_match ? { _title_match: true } : {}),
-                volume_number: extractBookVolumeNumber(book.title, book.subtitle, book.series),
-                _series_key: bookSeriesKey(book.title),
+                volume_number: extractBookVolumeNumber(chosen.title, chosen.subtitle, chosen.series),
+                _series_key: bookSeriesKey(chosen.title),
               };
             }
             return;

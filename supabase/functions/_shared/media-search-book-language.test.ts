@@ -271,3 +271,50 @@ test("keeps both and does not swap across different authors who happen to share 
     ["dutch-author-a", "english-author-b"],
   );
 });
+
+const copy = (id: string, cover: boolean, language = "en", extra: Record<string, string> = {}) => ({
+  id,
+  volumeInfo: {
+    title: "The Correspondent",
+    authors: ["Virginia Evans"],
+    language,
+    ...(cover ? { description: "A novel in letters.", imageLinks: { thumbnail: `https://books.google.com/books/content?id=${id}` } } : {}),
+    ...extra,
+  },
+});
+
+test("a full copy replaces an earlier bare entry of the same title and author", async () => {
+  const { results } = await runBookSearch("The Correspondent", [copy("empty", false), copy("covered", true)]);
+
+  assert.equal(results.length, 1);
+  assert.equal(results[0].external_id, "covered");
+  assert.ok(results[0].poster_url);
+});
+
+test("keeps the first copy when it already has a cover", async () => {
+  const { results } = await runBookSearch("The Correspondent", [copy("first", true), copy("second", true)]);
+
+  assert.equal(results.length, 1);
+  assert.equal(results[0].external_id, "first");
+});
+
+test("does not swap a coverless copy for a covered non-English one", async () => {
+  const { results } = await runBookSearch("The Correspondent", [copy("empty", false), copy("french", true, "fr")]);
+
+  assert.equal(results.length, 1);
+  assert.equal(results[0].external_id, "empty");
+});
+
+for (const [label, bare, other] of [
+  ["a study guide", {}, { subtitle: "Study Guide" }],
+  ["another volume", {}, { subtitle: "Book 2" }],
+  ["a copy when the first one has a description", { description: "Its own story." }, {}],
+] as const) {
+  test(`does not swap in ${label}`, async () => {
+    const { results } = await runBookSearch("The Correspondent", [
+      copy("empty", false, "en", bare), copy("covered", true, "en", other),
+    ]);
+
+    assert.equal(results[0].external_id, "empty");
+  });
+}
