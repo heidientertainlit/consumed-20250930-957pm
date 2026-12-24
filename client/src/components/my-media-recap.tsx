@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { BookOpen, Check, ChevronRight, Film, Forward, Gamepad2, Mic, Music, Play, Star, Trophy, Tv, Youtube } from "lucide-react";
 import { BookArtworkImage, isBookArtworkType } from "@/components/book-artwork-image";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import type { MediaDateChoice } from "@/lib/media-date-range";
+import { monthKey, type MediaDateChoice } from "@/lib/media-date-range";
 
 const TYPES: Record<string, { icon: typeof Film; one: string; many: string }> = {
   movie: { icon: Film, one: "Movie", many: "Movies" },
@@ -88,13 +88,18 @@ export function MyMediaRecapCard({ heading, items, noun, showStatus, averageRati
               {showAll ? "Show fewer" : `See all ${items.length}`}
             </button>
           )}
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
-            {Object.entries(counts).map(([type, count]) => {
+          {/* Same stats row as the share card. */}
+          <div className="mt-3 flex flex-wrap justify-center gap-y-3 border-t border-[#ece9ef] pt-3" data-testid="recap-type-counts">
+            {Object.entries(counts).map(([type, count], index) => {
               const { icon: Icon, one, many } = typeInfo(type);
               return (
-                <span key={type} className="inline-flex items-center gap-1.5 text-xs text-[#51475b]">
-                  <Icon size={15} className="text-[#68418f]" /><b>{count as number}</b> {count === 1 ? one : many}
-                </span>
+                <div key={type} className={`flex w-1/4 flex-col items-center px-1 ${index % 4 ? "border-l border-[#ece9ef]" : ""}`}>
+                  <span className="flex items-center gap-1.5">
+                    <Icon size={15} strokeWidth={1.75} className="text-[#5b21b6]" />
+                    <span className="font-serif text-[20px] font-medium leading-none tracking-[-.04em] text-[#171129]">{count as number}</span>
+                  </span>
+                  <span className="mt-1.5 whitespace-nowrap text-[8px] font-bold uppercase tracking-[.08em] text-[#756b7d]">{count === 1 ? one : many}</span>
+                </div>
               );
             })}
           </div>
@@ -115,20 +120,28 @@ const DATE_CHOICES: Array<[MediaDateChoice, string]> = [
   ["this-year", "This year"], ["last-year", "Last year"], ["anytime", "All time"], ["custom", "Custom date range"],
 ];
 
-export function MediaDateSheet({ open, onOpenChange, value, from, to, onApply }: {
+// This month back two years, newest first.
+const recentMonths = () => Array.from({ length: 24 }, (_, back) => {
+  const date = new Date(new Date().getFullYear(), new Date().getMonth() - back, 1);
+  return { key: monthKey(date), label: date.toLocaleDateString(undefined, { month: "long", year: "numeric" }) };
+});
+
+export function MediaDateSheet({ open, onOpenChange, value, month, from, to, onApply }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   value: MediaDateChoice;
+  month: string;
   from: string;
   to: string;
-  onApply: (choice: MediaDateChoice, from: string, to: string) => void;
+  onApply: (choice: MediaDateChoice, from: string, to: string, month: string) => void;
 }) {
   const [choice, setChoice] = useState(value);
+  const [picked, setPicked] = useState(month);
   const [start, setStart] = useState(from);
   const [end, setEnd] = useState(to);
   useEffect(() => {
-    if (open) { setChoice(value); setStart(from); setEnd(to); }
-  }, [open, value, from, to]);
+    if (open) { setChoice(value); setPicked(month); setStart(from); setEnd(to); }
+  }, [open, value, month, from, to]);
   const field = (label: string, current: string, set: (next: string) => void): ReactNode => (
     <label className="min-w-0 flex-1 rounded-xl border border-[#c9b3df] px-3 py-1.5 text-[11px] text-[#756b7d]">
       {label}
@@ -143,14 +156,23 @@ export function MediaDateSheet({ open, onOpenChange, value, from, to, onApply }:
         <div className="mt-3">
           {DATE_CHOICES.map(([key, label]) => (
             <button key={key} type="button" aria-pressed={choice === key} onClick={() => setChoice(key)}
-              className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm ${choice === key ? "bg-[#f1e9fb] font-bold text-[#5b21b6]" : "text-[#34283d]"}`}>
+              className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm ${choice === key ? "bg-[#f7f5f9] font-bold text-[#5b21b6]" : "text-[#34283d]"}`}>
               {label}{choice === key && <Check size={18} />}
             </button>
           ))}
         </div>
+        <label className={`mt-1 flex items-center justify-between gap-3 rounded-xl px-3 py-2 text-sm ${choice === "select-month" ? "bg-[#f7f5f9] font-bold text-[#5b21b6]" : "text-[#34283d]"}`}>
+          A specific month
+          <select value={choice === "select-month" ? picked : ""} data-testid="select-month"
+            onChange={(e) => { setPicked(e.target.value); setChoice("select-month"); }}
+            className="rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm font-semibold text-[#171129]">
+            <option value="" disabled>Choose</option>
+            {recentMonths().map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+          </select>
+        </label>
         {choice === "custom" && <div className="mt-3 flex gap-3">{field("From", start, setStart)}{field("To", end, setEnd)}</div>}
         <button type="button" disabled={choice === "custom" && !start && !end}
-          onClick={() => { onApply(choice, start, end); onOpenChange(false); }}
+          onClick={() => { onApply(choice, start, end, picked); onOpenChange(false); }}
           className="mt-4 w-full rounded-full bg-[#5b21b6] py-3 text-sm font-bold text-white disabled:opacity-40">
           Show my recap
         </button>

@@ -31,7 +31,7 @@ import {
   shouldShowReadMore,
   type MyMediaCommentaryPost,
 } from "@/lib/my-media-commentary";
-import { Star, User, Users, MessageCircle, Share, Play, BookOpen, Music, Film, Tv, Trophy, Heart, Plus, Settings, Calendar, TrendingUp, Clock, Headphones, Sparkles, Brain, Share2, ChevronDown, ChevronUp, CornerUpRight, RefreshCw, Loader2, ChevronLeft, ChevronRight, List, Search, X, LogOut, Mic, Gamepad2, Lock, Upload, HelpCircle, Medal, Flame, Target, BarChart3, Edit2, MoreHorizontal, Activity, MessageSquarePlus, Trash2, Dna, Send, Check, Flag, Ban, Youtube, SlidersHorizontal, LayoutGrid, Forward } from "lucide-react";
+import { Star, User, Users, MessageCircle, Share, Play, BookOpen, Music, Film, Tv, Trophy, Heart, Plus, Settings, Calendar, TrendingUp, Clock, Headphones, Sparkles, Brain, Share2, ChevronDown, ChevronUp, CornerUpRight, RefreshCw, Loader2, ChevronLeft, ChevronRight, List, Search, X, LogOut, Mic, Gamepad2, Lock, Upload, HelpCircle, Medal, Flame, Target, BarChart3, Edit2, MoreHorizontal, Activity, MessageSquarePlus, Trash2, Dna, Send, Check, Flag, Ban, Youtube, SlidersHorizontal, LayoutGrid, Forward, CalendarDays } from "lucide-react";
 import { groupMediaHistory, groupsByFinishDate, recapStatus, NO_FINISH_DATE_GROUP, RECAP_FILTER } from "@/lib/media-history-groups";
 import { MyMediaRecapCard, MediaDateSheet, MediaFilterSheet, mediaTypeLabel } from "@/components/my-media-recap";
 import { defaultDateChoice, isInRange, monthKey, resolveDateRange, type MediaDateChoice } from "@/lib/media-date-range";
@@ -275,7 +275,6 @@ export default function UserProfile() {
   const [mediaHistoryTo, setMediaHistoryTo] = useState("");
   const [isDateSheetOpen, setIsDateSheetOpen] = useState(false);
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
-  const [isListMenuOpen, setIsListMenuOpen] = useState(false);
   const [isTypeBreakdownOpen, setIsTypeBreakdownOpen] = useState(false);
   const hasChosenDefaultDate = useRef(false);
   const [mediaHistorySelectedMonth, setMediaHistorySelectedMonth] = useState(() => {
@@ -3028,8 +3027,7 @@ export default function UserProfile() {
 
   const filteredMediaHistory = getFilteredMediaHistory();
   const isRecap = mediaHistoryList === RECAP_FILTER;
-  const isAllTab = !isRecap && mediaHistoryList !== "Want To";
-  const canStepMonth = !mediaHistorySearch.trim() && ["this-month", "last-month", "select-month"].includes(mediaHistoryDate);
+  const isAllTab = mediaHistoryList === "all";
   const activeFilters = [
     mediaHistorySearch.trim() && `“${mediaHistorySearch.trim()}”`,
     mediaHistoryType !== "all" && mediaTypeLabel(mediaHistoryType),
@@ -3058,14 +3056,6 @@ export default function UserProfile() {
   const getTypeLabel = () => {
     const labels: any = { all: 'Media Type', movies: 'Movies', tv: 'TV', books: 'Books', music: 'Music', podcasts: 'Podcasts', games: 'Games' };
     return labels[mediaHistoryType] || 'Media Type';
-  };
-
-  const stepSelectedMonth = (delta: number) => {
-    const base = new Date(dateRange.start ?? new Date());
-    base.setDate(1);
-    base.setMonth(base.getMonth() + delta);
-    setMediaHistorySelectedMonth(monthKey(base));
-    setMediaHistoryDate("select-month");
   };
 
   const openMonthlyRecapShare = (heading: string, items: any[]) => {
@@ -4723,18 +4713,18 @@ export default function UserProfile() {
                   </button>
                 </div>
               {/* Find & explore */}
-              <div className="flex gap-8 border-b border-gray-200">
-                {[{ id: RECAP_FILTER, title: RECAP_FILTER }, { id: "want-to", title: "Want To" }, { id: "all", title: "All" }].map((list) => {
+              <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 py-1 scrollbar-hide sm:-mx-5 sm:px-5">
+                {[{ id: RECAP_FILTER, title: RECAP_FILTER }, ...["Finished", "Currently", "Want To", "Did Not Finish", "Favorites", "All"]
+                  .map((title) => primaryMediaLists.find((l: any) => l.title === title)).filter(Boolean)].map((list: any) => {
                   const filterValue = list.title === 'All' ? 'all' : list.title;
-                  const isActive = mediaHistoryList === filterValue
-                    || (filterValue === 'all' && mediaHistoryList !== RECAP_FILTER && mediaHistoryList !== "Want To");
+                  const isActive = mediaHistoryList === filterValue;
                   return (
                     <button
                       key={list.id}
                       type="button"
                       aria-pressed={isActive}
-                      onClick={() => { setMediaHistoryList(filterValue); setMediaHistoryViewMode(mediaHistorySearch.trim() ? "list" : "posters"); setIsListMenuOpen(false); }}
-                      className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-1 pb-2 text-sm transition ${isActive ? 'border-[#5b21b6] font-bold text-[#5b21b6]' : 'border-transparent font-medium text-[#5f5a68]'}`}
+                      onClick={() => { setMediaHistoryList(filterValue); setMediaHistoryViewMode(mediaHistorySearch.trim() ? "list" : "posters"); }}
+                      className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[12px] font-medium leading-none transition-colors sm:px-3 sm:text-[13px] ${isActive ? 'bg-[#68458c] text-white' : 'bg-[#f7f5f8] text-[#514b5c]'}`}
                     >
                       {list.title === RECAP_FILTER ? "Recap" : list.title}
                     </button>
@@ -4773,52 +4763,22 @@ export default function UserProfile() {
                   </div>
                 </div>
               )}
-              <div className="mt-3 flex items-center justify-between gap-2">
-                <div className="relative flex min-w-0 items-center gap-1">
-                  {isRecap && canStepMonth && (
-                    <button type="button" aria-label="Previous month" className="-ml-2 p-1.5 text-[#55217f]" onClick={() => stepSelectedMonth(-1)}><ChevronLeft size={18} /></button>
-                  )}
-                  {mediaHistoryList === "Want To" ? (
-                    <h3 className="text-xl font-bold tracking-tight text-[#171129]">Want To</h3>
-                  ) : (
-                    <button
-                      type="button"
-                      aria-expanded={isRecap ? isDateSheetOpen : isListMenuOpen}
-                      onClick={() => (isRecap ? setIsDateSheetOpen(true) : setIsListMenuOpen((open) => !open))}
-                      className="flex min-w-0 items-center gap-1 text-left text-xl font-bold tracking-tight text-[#171129]"
-                      data-testid={isRecap ? "button-choose-dates" : "button-choose-list"}
-                    >
-                      <span className="truncate">{isRecap ? dateRange.heading : mediaHistoryList === "all" ? "Everything" : getDisplayTitle(mediaHistoryList)}</span>
-                      <ChevronDown size={16} className="shrink-0 text-[#5b21b6]" />
-                    </button>
-                  )}
-                  {isRecap && canStepMonth && (
-                    <button type="button" aria-label="Next month" className="p-1.5 text-[#55217f]" onClick={() => stepSelectedMonth(1)}><ChevronRight size={18} /></button>
-                  )}
-                  {isListMenuOpen && isAllTab && (
-                    <div className="absolute left-0 top-full z-20 mt-1 min-w-[180px] rounded-xl border border-gray-200 bg-white py-1 shadow-lg">
-                      {[{ id: "all", title: "All" }, ...primaryMediaLists.filter((l: any) => l.title !== "All" && l.title !== "Want To")].map((list: any) => {
-                        const value = list.title === "All" ? "all" : list.title;
-                        return (
-                          <button key={list.id} type="button"
-                            onClick={() => { setMediaHistoryList(value); setIsListMenuOpen(false); }}
-                            className={`flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm ${mediaHistoryList === value ? "font-bold text-[#5b21b6]" : "text-[#34283d]"}`}>
-                            {value === "all" ? "Everything" : getDisplayTitle(list.title)}
-                            {mediaHistoryList === value && <Check size={16} />}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-                <button type="button" aria-label="Filter and search" onClick={() => { setIsListMenuOpen(false); setIsFilterSheetOpen(true); }}
+              <div className={`mt-3 flex items-center gap-2 ${isRecap ? "justify-between" : "-mb-7 justify-end"}`}>
+                {isRecap && (
+                  <button type="button" aria-expanded={isDateSheetOpen} onClick={() => setIsDateSheetOpen(true)}
+                    className="flex min-w-0 items-center gap-2 text-left text-[22px] font-bold tracking-tight text-[#171129]" data-testid="button-choose-dates">
+                    <span className="truncate">{dateRange.heading}</span>
+                    <CalendarDays size={24} className="shrink-0 text-[#5b21b6]" />
+                  </button>
+                )}
+                <button type="button" aria-label="Filter and search" onClick={() => setIsFilterSheetOpen(true)}
                   className="relative shrink-0 p-1.5 text-[#5b21b6]" data-testid="button-media-filters">
                   <SlidersHorizontal size={20} />
                   {activeFilters.length > 0 && <span className="absolute right-0 top-0 h-2 w-2 rounded-full bg-[#5b21b6]" />}
                 </button>
               </div>
               {activeFilters.length > 0 && (
-                <div className="mt-1 flex items-center gap-2 text-xs text-[#756b7d]">
+                <div className={`flex items-center gap-2 text-xs text-[#756b7d] ${isRecap ? "mt-1" : "mt-9"}`}>
                   <span className="min-w-0 truncate">{activeFilters.join(" · ")}</span>
                   <button type="button" className="shrink-0 font-bold text-[#5b21b6]"
                     onClick={() => { setMediaHistorySearch(""); setMediaHistoryType("all"); setMediaHistoryRating("all"); setMediaHistoryViewMode("posters"); }}>
@@ -4840,10 +4800,12 @@ export default function UserProfile() {
                 open={isDateSheetOpen}
                 onOpenChange={setIsDateSheetOpen}
                 value={mediaHistoryDate}
+                month={mediaHistorySelectedMonth}
                 from={mediaHistoryFrom}
                 to={mediaHistoryTo}
-                onApply={(choice, from, to) => {
+                onApply={(choice, from, to, month) => {
                   setMediaHistoryDate(choice);
+                  setMediaHistorySelectedMonth(month);
                   setMediaHistoryFrom(from);
                   setMediaHistoryTo(to);
                 }}
