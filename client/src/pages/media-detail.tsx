@@ -1296,8 +1296,14 @@ export default function MediaDetail() {
 
 
   // Mutation for adding current media to lists
+  // What the save card needs to know about this title.
+  const savedCardMedia = () => ({
+    ...mediaItem, type: mediaItem?.type || params?.type,
+    external_id: params?.id, external_source: params?.source, image: resolvedImageUrl || "",
+  });
+
   const addMediaToListMutation = useMutation({
-    mutationFn: async ({ listType, skipSocialPost }: { listType: string; skipSocialPost?: boolean }) => {
+    mutationFn: async ({ listType, skipSocialPost }: { listType: string; skipSocialPost?: boolean; rating?: number }) => {
       if (!session?.access_token || !mediaItem) {
         throw new Error("Authentication required");
       }
@@ -1335,7 +1341,7 @@ export default function MediaDetail() {
     onSuccess: (_result, variables) => {
       queryClient.invalidateQueries({ queryKey: ['user-lists-with-media'], exact: true });
       queryClient.invalidateQueries({ queryKey: ['lists-containing-media'] });
-      showMediaAdded({ title: mediaItem?.title, listName: variables.listType, media: mediaItem });
+      showMediaAdded({ title: mediaItem?.title, listName: variables.listType, media: savedCardMedia(), rating: variables.rating });
       setTimeout(() => queryClient.refetchQueries({ queryKey: ['social-feed'] }), 800);
     },
     onError: (error) => {
@@ -1425,8 +1431,11 @@ export default function MediaDetail() {
         }
       }
 
+      const postedRating = tag === 'rate' && composeRating > 0 ? composeRating : undefined;
       if (composeSelectedList) {
+        // The list save shows the card, so there is only ever one.
         addMediaToListMutation.mutate({ 
+          rating: postedRating,
           listType: composeSelectedList.name,
           skipSocialPost: true  // compose handler already created its own social post above
         });
@@ -1442,7 +1451,9 @@ export default function MediaDetail() {
       queryClient.invalidateQueries({ queryKey: ['media-social-activity', canonicalMediaId, params?.source, params?.id] });
       queryClient.invalidateQueries({ queryKey: ['user-media-rating', params?.source, params?.id] });
       queryClient.invalidateQueries({ queryKey: ['user-lists-with-media'] });
-      toast({ title: "Posted!", description: "Your post has been shared." });
+      if (!composeSelectedList) {
+        showMediaAdded({ title: mediaItem?.title, listName: "Posted", media: savedCardMedia(), rating: postedRating });
+      }
       setIsComposePosting(false);
       setComposerOpen(false);
       setCommentPrompt("");

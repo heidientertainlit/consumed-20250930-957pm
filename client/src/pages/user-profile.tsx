@@ -1086,7 +1086,9 @@ export default function UserProfile() {
       }
       return { ...await response.json(), listName };
     },
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
+      const moved = userLists.flatMap((list: any) => list.items || []).find((item: any) => item.id === variables.itemId);
+      showMediaAdded({ title: moved?.title, listName: variables.listName, media: moved });
       queryClient.invalidateQueries({ queryKey: ['user-lists-with-media'] });
       fetchUserLists(viewingUserId);
     },

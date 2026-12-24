@@ -9,6 +9,7 @@ import { useLocation } from "wouter";
 import { useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { CurrentlyConsumingCard } from "@/components/currently-consuming-card";
+import { showMediaAdded, type MediaAddedInput } from "@/lib/media-added-confirmation";
 import { queryClient } from "@/lib/queryClient";
 
 interface Recommendation {
@@ -126,7 +127,7 @@ export default function AISearch() {
 
   // Move item to different list mutation
   const moveToListMutation = useMutation({
-    mutationFn: async ({ itemId, targetList, listName }: { itemId: string; targetList: string; listName: string }) => {
+    mutationFn: async ({ itemId, targetList, listName }: { itemId: string; targetList: string; listName: string; moment?: MediaAddedInput }) => {
       if (!session?.access_token) throw new Error('Not authenticated');
       
       const response = await fetch(
@@ -151,7 +152,8 @@ export default function AISearch() {
       }
       return { ...await response.json(), listName };
     },
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
+      if (variables.moment) showMediaAdded(variables.moment);
       queryClient.invalidateQueries({ queryKey: ['user-lists-with-media'] });
       fetchUserLists();
     },
@@ -246,8 +248,9 @@ export default function AISearch() {
                       progressDisplay
                     });
                   }}
-                  onMoveToList={(targetList, listName) => {
+                  onMoveToList={(targetList, listName, rating) => {
                     moveToListMutation.mutate({
+                      moment: { title: item.title, listName, media: item, rating },
                       itemId: item.id,
                       targetList,
                       listName

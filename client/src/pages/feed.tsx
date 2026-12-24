@@ -6658,56 +6658,24 @@ export default function Feed() {
 
     // PROMOTION: pull a small number of high-signal ratings out of the carousel pool
     // to show as standalone cards interleaved with play slots.
-    // Priority 1: the current user's OWN most-recent rating posts (pulled directly from
-    //   ratingItems, bypassing one-per-media dedup so they always surface).
-    // Priority 2: other real (non-persona) users, most recent, one per author.
+    // Strictly newest first, including the viewer's own posts (no pin).
     // Cap at 50 so UGC posts appear at least every other slot in the feed.
     const MAX_PROMOTED = 50;
     const seenAuthors = new Set<string>();
     const seenMediaTitles = new Set<string>();
     const promoted: any[] = [];
 
-    // Surface the current user's own rating posts first — but ONLY if posted within the last 30 minutes.
-    // After that window it naturally gets displaced by newer content (same as Facebook behaviour).
-    const THIRTY_MIN_MS = 30 * 60 * 1000;
-    if (effectiveUserId) {
-      const myOwnPosts = ratingItems
-        .filter((item: any) => {
-          const authorId = item.user?.id || item._rawPost?.user?.id;
-          if (authorId !== effectiveUserId) return false;
-          const postTime = new Date(item.timestamp || 0).getTime();
-          return Date.now() - postTime < THIRTY_MIN_MS;
-        })
-        .sort((a: any, b: any) =>
-          new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime()
-        );
-      for (const item of myOwnPosts) {
-        if (promoted.length >= 2) break;
-        const authorId = item.user?.id || item._rawPost?.user?.id;
-        if (!authorId || seenAuthors.has(authorId + '-' + (item.mediaTitle || item.id))) continue;
-        seenAuthors.add(authorId + '-' + (item.mediaTitle || item.id));
-        if (!seenAuthors.has(authorId)) seenAuthors.add(authorId);
-        const mediaKey = (item.mediaTitle || item.externalId || '').toLowerCase().trim();
-        if (mediaKey) seenMediaTitles.add(mediaKey);
-        promoted.push(item);
-      }
-    }
-
-    // Fill remaining slots with the most-recent real (non-persona) users' posts.
+    // Take the most recent posts.
     // Deduplicate by media (title or externalId) — same book/show must not appear twice.
     // Authors may repeat up to MAX_PER_AUTHOR times (different titles) so decks fill out.
     const recencySorted = [...finalOrder].sort((a: any, b: any) =>
       new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime()
     );
-    const promotedIds = new Set(promoted.map((p: any) => p.id));
+    const promotedIds = new Set<any>();
     // Allow the same author to appear a few times (different titles only) so the
     // swipe decks fill out instead of being throttled to one card per person.
     const MAX_PER_AUTHOR = 3;
     const authorCounts = new Map<string, number>();
-    for (const p of promoted) {
-      const aId = p.user?.id || p._rawPost?.user?.id;
-      if (aId) authorCounts.set(aId, (authorCounts.get(aId) || 0) + 1);
-    }
     for (const item of recencySorted) {
       if (promoted.length >= MAX_PROMOTED) break;
       const authorId = item.user?.id || item._rawPost?.user?.id;

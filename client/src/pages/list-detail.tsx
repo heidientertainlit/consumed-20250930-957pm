@@ -21,6 +21,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import UserSearch from "@/components/user-search";
 import { ProgressTracker } from "@/components/progress-tracker";
+import { showMediaAdded } from "@/lib/media-added-confirmation";
 import { DndContext, closestCenter, PointerSensor, TouchSensor, useSensor, useSensors, DragEndEvent } from "@dnd-kit/core";
 import { arrayMove, SortableContext, verticalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -577,11 +578,20 @@ export default function ListDetail() {
 
   const allUserLists = userListsData?.lists || [];
 
+  const ratedCardMedia = (item: any) => ({ ...item, image: item.artwork });
+  const finishWithoutRating = () => {
+    if (rateAfterMoveItem && !isSubmittingMoveRating) {
+      showMediaAdded({ title: rateAfterMoveItem.title, listName: 'Finished', media: ratedCardMedia(rateAfterMoveItem) });
+    }
+    setRateAfterMoveItem(null);
+    setMoveRating(0);
+  };
+
   const moveMutation = useMutation({
     mutationFn: async ({ itemId, targetListId, force }: { itemId: string; targetListId: number; force?: boolean }) => {
       const { data: sourceItem } = await supabase
         .from('list_items')
-        .select('external_id, external_source, title')
+        .select('external_id, external_source, title, image_url, media_type')
         .eq('id', itemId)
         .single();
 
@@ -617,7 +627,7 @@ export default function ListDetail() {
         if (error) throw new Error(error.message);
       }
 
-      return { itemId, targetListId, skipped: false };
+      return { itemId, targetListId, skipped: false, source: sourceItem };
     },
     onSuccess: (result, variables) => {
       if (result?.skipped) return;
@@ -625,8 +635,11 @@ export default function ListDetail() {
       const targetName = targetList ? getDisplayTitle(targetList.title) : 'list';
       const isFinishedList = targetList?.title?.toLowerCase() === 'finished';
       if (isFinishedList && moveItem) {
+        // The card follows the optional rating.
         setRateAfterMoveItem(moveItem);
         setMoveRating(0);
+      } else if (targetList) {
+        showMediaAdded({ title: result?.source?.title, listName: targetList.title, media: result?.source });
       }
 
       setMoveItem(null);
@@ -1317,7 +1330,7 @@ export default function ListDetail() {
         </DrawerContent>
       </Drawer>
 
-      <Drawer open={!!rateAfterMoveItem} onOpenChange={(open) => { if (!open) { setRateAfterMoveItem(null); setMoveRating(0); } }}>
+      <Drawer open={!!rateAfterMoveItem} onOpenChange={(open) => { if (!open) finishWithoutRating(); }}>
         <DrawerContent className="bg-white rounded-t-2xl">
           <DrawerHeader className="text-center pb-2 border-b border-gray-100">
             <DrawerTitle className="text-lg font-semibold text-gray-900">You finished it!</DrawerTitle>
@@ -1351,7 +1364,7 @@ export default function ListDetail() {
                 setIsSubmittingMoveRating(true);
                 try {
                   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://mahpgcogwpawvviapqza.supabase.co';
-                  await fetch(`${supabaseUrl}/functions/v1/rate-media`, {
+                  const response = await fetch(`${supabaseUrl}/functions/v1/rate-media`, {
                     method: 'POST',
                     headers: {
                       'Authorization': `Bearer ${session.access_token}`,
@@ -1365,7 +1378,8 @@ export default function ListDetail() {
                       rating: moveRating,
                     }),
                   });
-                  toast({ title: `Rated ${rateAfterMoveItem.title} ${moveRating} stars` });
+                  if (!response.ok) throw new Error('Failed to submit rating');
+                  showMediaAdded({ title: rateAfterMoveItem.title, listName: 'Finished', media: ratedCardMedia(rateAfterMoveItem), rating: moveRating });
                   queryClient.invalidateQueries({ queryKey: ['social-feed'] });
                   queryClient.invalidateQueries({ queryKey: ['user-lists-with-media'] });
                 } catch {
@@ -1382,7 +1396,7 @@ export default function ListDetail() {
               {isSubmittingMoveRating ? 'Submitting...' : 'Submit Rating'}
             </button>
             <button
-              onClick={() => { setRateAfterMoveItem(null); setMoveRating(0); }}
+              onClick={finishWithoutRating}
               className="w-full py-3 text-gray-400 text-sm hover:text-gray-600 transition-colors"
             >
               Skip for now
