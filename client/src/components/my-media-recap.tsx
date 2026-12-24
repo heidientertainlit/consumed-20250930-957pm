@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { BookOpen, Check, ChevronLeft, ChevronRight, Film, Forward, Gamepad2, Mic, Music, Play, Star, Trophy, Tv, Youtube } from "lucide-react";
+import { BookOpen, Check, ChevronRight, Film, Forward, Gamepad2, Mic, Music, Play, Star, Trophy, Tv, Youtube } from "lucide-react";
 import { BookArtworkImage, isBookArtworkType } from "@/components/book-artwork-image";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import type { MediaDateChoice } from "@/lib/media-date-range";
@@ -17,6 +17,7 @@ const TYPES: Record<string, { icon: typeof Film; one: string; many: string }> = 
 };
 const typeInfo = (type: string) => TYPES[type] || { icon: Play, one: "Other", many: "Other" };
 const PREVIEW = 6;
+export const mediaTypeLabel = (type: string) => typeInfo(type).many;
 
 interface RecapCardProps {
   heading: string;
@@ -28,10 +29,9 @@ interface RecapCardProps {
   onShare: () => void;
   onOpenList: () => void;
   onOpenItem: (item: any) => void;
-  onStepMonth?: (delta: number) => void;
 }
 
-export function MyMediaRecapCard({ heading, items, noun, showStatus, averageRating, shareLabel, onShare, onOpenList, onOpenItem, onStepMonth }: RecapCardProps) {
+export function MyMediaRecapCard({ heading, items, noun, showStatus, averageRating, shareLabel, onShare, onOpenList, onOpenItem }: RecapCardProps) {
   const [showAll, setShowAll] = useState(false);
   useEffect(() => setShowAll(false), [heading, noun]);
   const counts = items.reduce((all: Record<string, number>, item) => {
@@ -41,25 +41,13 @@ export function MyMediaRecapCard({ heading, items, noun, showStatus, averageRati
   const inProgress = items.filter((item) => item.in_progress).length;
   const total = `${items.length} ${items.length === 1 ? "title" : "titles"}${noun}`;
   const summary = showStatus ? `${items.length - inProgress} finished · ${inProgress} in progress` : total;
-  const arrow = "rounded-full p-2 text-[#55217f] hover:bg-[#f4eef9]";
 
   return (
-    <div className="pt-2" data-testid="my-media-recap">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h3 className="text-xl font-bold tracking-tight text-[#171129]">{heading}</h3>
-          <p className="text-xs text-[#756b7d]">
-            {summary}
-            {averageRating !== null && ` · ${averageRating.toFixed(1)} average rating`}
-          </p>
-        </div>
-        {onStepMonth && (
-          <div className="flex shrink-0">
-            <button type="button" aria-label="Previous month" className={arrow} onClick={() => onStepMonth(-1)}><ChevronLeft size={18} /></button>
-            <button type="button" aria-label="Next month" className={arrow} onClick={() => onStepMonth(1)}><ChevronRight size={18} /></button>
-          </div>
-        )}
-      </div>
+    <div className="pt-1" data-testid="my-media-recap">
+      <p className="text-xs text-[#756b7d]">
+        {summary}
+        {averageRating !== null && ` · ${averageRating.toFixed(1)} average rating`}
+      </p>
 
       {items.length === 0 ? (
         <p className="py-10 text-center text-sm text-[#756b7d]">Nothing here for these choices.</p>
@@ -165,6 +153,52 @@ export function MediaDateSheet({ open, onOpenChange, value, from, to, onApply }:
           onClick={() => { onApply(choice, start, end); onOpenChange(false); }}
           className="mt-4 w-full rounded-full bg-[#5b21b6] py-3 text-sm font-bold text-white disabled:opacity-40">
           Show my recap
+        </button>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+export function MediaFilterSheet({ open, onOpenChange, search, type, rating, onSearch, onType, onRating }: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  search: string;
+  type: string;
+  rating: string;
+  onSearch: (value: string) => void;
+  onType: (value: string) => void;
+  onRating: (value: string) => void;
+}) {
+  const option = (key: string, label: ReactNode, active: boolean, select: () => void) => (
+    <button key={key} type="button" aria-pressed={active} onClick={select}
+      className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm ${active ? "bg-[#f7f5f9] font-bold text-[#5b21b6]" : "text-[#34283d]"}`}>
+      <span className="flex items-center gap-2">{label}</span>{active && <Check size={16} />}
+    </button>
+  );
+  const title = "mt-4 text-[11px] font-bold uppercase tracking-[.12em] text-[#756b7d]";
+
+  return (
+    <Sheet layered open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="bottom" className="max-h-[90dvh] overflow-y-auto rounded-t-3xl bg-white p-5" aria-describedby={undefined}
+        onOpenAutoFocus={(event) => event.preventDefault()}>
+        <SheetTitle className="text-left text-xl font-bold text-[#171129]">Filter</SheetTitle>
+        <input type="search" value={search} onChange={(e) => onSearch(e.target.value)} placeholder="Search your media..."
+          className="mt-3 w-full rounded-xl border border-gray-200 px-4 py-2.5 text-base text-[#171129] outline-none focus:border-[#5b21b6]"
+          data-testid="input-history-search" />
+        <p className={title}>Media type</p>
+        <div className="mt-1 grid grid-cols-2 gap-x-2">
+          {option("all", "All media", type === "all", () => onType("all"))}
+          {Object.entries(TYPES).map(([key, { icon: Icon, many }]) =>
+            option(key, <><Icon size={15} />{many}</>, type === key, () => onType(key)))}
+        </div>
+        <p className={title}>Rating</p>
+        <div className="mt-1 grid grid-cols-3 gap-x-2">
+          {option("all", "Any", rating === "all", () => onRating("all"))}
+          {["5", "4", "3", "2", "1"].map((value) =>
+            option(value, <>{value}<Star size={13} fill="currentColor" /></>, rating === value, () => onRating(value)))}
+        </div>
+        <button type="button" onClick={() => onOpenChange(false)} className="mt-4 w-full rounded-full bg-[#5b21b6] py-3 text-sm font-bold text-white">
+          Done
         </button>
       </SheetContent>
     </Sheet>
