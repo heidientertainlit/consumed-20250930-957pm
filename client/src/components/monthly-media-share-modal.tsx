@@ -84,21 +84,11 @@ export function MonthlyMediaShareModal({
     else setActionState("idle");
   };
 
-  const handleDownload = () => {
+  // Save hands over the picture only, so devices can offer "Save Image".
+  const handleSave = async () => {
     if (!blob) return;
-    try {
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = fileName;
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
-      setActionState("saved");
-    } catch {
-      setActionState("error");
-    }
+    const result = await shareImageBlob(blob, { fileName, title: fileName });
+    if (result !== "failed") setActionState("saved");
   };
 
   // Portaled above the bottom navigation so Share and Save stay reachable.
@@ -193,7 +183,7 @@ export function MonthlyMediaShareModal({
           </button>
           <button
             type="button"
-            onClick={handleDownload}
+            onClick={handleSave}
             disabled={rendering || !blob}
             className="flex items-center justify-center gap-1.5 rounded-full border border-[#d9cce8] bg-[#f8f5fc] px-4 py-3 text-sm font-semibold text-[#55217f] transition hover:bg-[#efe8f7] disabled:opacity-50"
             data-testid="button-save-monthly-recap"
