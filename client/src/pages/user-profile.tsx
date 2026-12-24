@@ -3076,7 +3076,7 @@ export default function UserProfile() {
         ? [
             [items.filter((item: any) => !item.in_progress).length, "finished"],
             [items.filter((item: any) => item.in_progress).length, "in progress"],
-          ].filter(([count]) => count).map(([count, label]) => `${count} ${label}`).join(", ")
+          ].filter(([count]) => count).map(([count, label]) => `${count} ${label}`).join(" · ")
         : mediaHistoryList,
       ratingFilter: mediaHistoryRating,
       items: items.map((item: any) => ({
@@ -3085,6 +3085,7 @@ export default function UserProfile() {
         creator: item.creator || null,
         mediaType: String(item.media_type || "media"),
         imageUrl: item.image_url || null,
+        inProgress: Boolean(item.in_progress),
         rating:
           item.user_rating !== null &&
           item.user_rating !== undefined &&

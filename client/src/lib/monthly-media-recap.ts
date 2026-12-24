@@ -7,6 +7,7 @@ export interface MonthlyRecapItem {
   mediaType: string;
   imageUrl?: string | null;
   rating?: number | null;
+  inProgress?: boolean;
 }
 
 export interface MonthlyRecapMeta {
@@ -87,7 +88,7 @@ export function buildMonthlyRecapSummary(meta: MonthlyRecapMeta): MonthlyRecapSu
     parts.push(`${meta.ratingFilter}+ stars`);
   }
 
-  const posterLimit = items.length <= 9 ? 9 : 12;
+  const posterLimit = 6; // the same 3 × 2 grid as the on-screen recap
   const listLimit = 10;
 
   return {

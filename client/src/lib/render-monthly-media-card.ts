@@ -10,6 +10,53 @@ import {
 
 const WIDTH = 1080;
 const HEIGHT = 1350;
+const FONT = "Poppins, -apple-system, BlinkMacSystemFont, sans-serif";
+
+const TYPE_NAMES: Record<string, [string, string]> = {
+  movie: ["Movie", "Movies"], tv: ["TV show", "TV shows"], book: ["Book", "Books"],
+};
+
+// Line icons matching the badges on the on-screen recap (24px grid).
+const TYPE_ICONS: Record<string, string> = {
+  movie: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM7 3v18M17 3v18M3 12h18M3 7.5h4M3 16.5h4M17 7.5h4M17 16.5h4",
+  tv: "M4 7h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM17 2l-5 5-5-5",
+  book: "M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z",
+  music: "M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
+  other: "M6 3l14 9-14 9z",
+};
+
+function drawTypeBadge(ctx: CanvasRenderingContext2D, type: string, x: number, y: number) {
+  ctx.save();
+  ctx.fillStyle = "rgba(0,0,0,0.6)";
+  roundedRect(ctx, x, y, 50, 50, 12);
+  ctx.fill();
+  ctx.translate(x + 10, y + 10);
+  ctx.scale(1.25, 1.25);
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 1.8;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.stroke(new Path2D(TYPE_ICONS[type === "book_series" ? "book" : type] || TYPE_ICONS.other));
+  ctx.restore();
+}
+
+function drawPill(
+  ctx: CanvasRenderingContext2D, text: string, x: number, y: number,
+  background: string, color: string, alignRight = false,
+) {
+  ctx.save();
+  ctx.font = `700 24px ${FONT}`;
+  const width = ctx.measureText(text).width + 32;
+  const left = alignRight ? x - width : x;
+  ctx.fillStyle = background;
+  roundedRect(ctx, left, y, width, 46, 23);
+  ctx.fill();
+  ctx.fillStyle = color;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, left + width / 2, y + 24);
+  ctx.restore();
+}
 
 function roundedRect(
   ctx: CanvasRenderingContext2D,
@@ -42,6 +89,14 @@ function loadCorsImage(src: string, useCors = true): Promise<HTMLImageElement | 
     };
     img.src = src;
   });
+}
+
+/** Some cover hosts block canvas use; retry those through the app's image relay. */
+async function loadPoster(src?: string | null): Promise<HTMLImageElement | null> {
+  if (!src) return null;
+  const secure = src.replace(/^http:\/\//, "https://");
+  return (await loadCorsImage(secure))
+    ?? loadCorsImage(`/api/image-proxy?url=${encodeURIComponent(secure)}`);
 }
 
 function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, maxLines: number): string[] {
@@ -100,7 +155,7 @@ function drawCoverFallback(
   ctx.stroke();
 
   ctx.fillStyle = "#fcfaf2";
-  ctx.font = `700 ${w > 140 ? 22 : 14}px Georgia, 'Times New Roman', serif`;
+  ctx.font = `700 ${w > 140 ? 22 : 14}px Poppins, sans-serif`;
   ctx.textAlign = "left";
   ctx.textBaseline = "top";
   const lines = wrapLines(ctx, item.title, w - 36, w > 140 ? 4 : 2);
@@ -169,176 +224,91 @@ export async function renderMonthlyMediaCard(
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas context unavailable");
 
-  // Warm cream background
-  ctx.fillStyle = "#fcfaf2";
-  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  await Promise.all(
+    ["500", "600", "700"].map((weight) => document.fonts.load(`${weight} 32px Poppins`)),
+  ).catch(() => {});
 
-  // Subtle decorative top lavender wash
-  const bgWash = ctx.createLinearGradient(0, 0, 0, 420);
-  bgWash.addColorStop(0, "rgba(111, 88, 201, 0.12)");
-  bgWash.addColorStop(1, "rgba(252, 250, 242, 0)");
-  ctx.fillStyle = bgWash;
-  ctx.fillRect(0, 0, WIDTH, 420);
-
-  // Outer card frame with Consumed midnight-ink offset shadow
-  const cardX = 56;
-  const cardY = 56;
-  const cardW = WIDTH - 112;
-  const cardH = HEIGHT - 112;
-
-  ctx.fillStyle = "#1d1135";
-  roundedRect(ctx, cardX + 8, cardY + 10, cardW, cardH, 40);
-  ctx.fill();
-
+  // The image itself is the card: no frame or shadow inside it.
   ctx.fillStyle = "#ffffff";
-  roundedRect(ctx, cardX, cardY, cardW, cardH, 40);
-  ctx.fill();
-  ctx.strokeStyle = "#1d1135";
-  ctx.lineWidth = 4;
-  ctx.stroke();
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  const cardX = 0;
+  const cardW = WIDTH;
 
-  // Consumed logo top-left
   const logoImg = await loadCorsImage(consumedLogo, false);
-  if (logoImg) {
-    const logoH = 42;
-    const logoW = (logoImg.naturalWidth / logoImg.naturalHeight) * logoH;
-    ctx.drawImage(logoImg, cardX + 44, cardY + 38, logoW, logoH);
-  } else {
-    ctx.fillStyle = "#55217f";
-    ctx.font = "800 32px 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif";
-    ctx.textAlign = "left";
-    ctx.textBaseline = "top";
-    ctx.fillText("consumed", cardX + 44, cardY + 40);
-  }
+  const logoH = 40;
+  const logoW = logoImg ? (logoImg.naturalWidth / logoImg.naturalHeight) * logoH : 0;
+  if (logoImg) ctx.drawImage(logoImg, WIDTH - 60 - logoW, 72, logoW, logoH);
 
-  // Right-side summary pill (count + optional avg rating)
-  const pillText = summary.averageRating
-    ? `${summary.totalCount} ${summary.totalCount === 1 ? "title" : "titles"}  ·  ★ ${summary.averageRating}`
-    : `${summary.totalCount} ${summary.totalCount === 1 ? "title" : "titles"}`;
-  ctx.font = "700 22px 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif";
-  const pillW = ctx.measureText(pillText).width + 44;
-  const pillX = cardX + cardW - 44 - pillW;
-  const pillY = cardY + 36;
-  ctx.fillStyle = "#f3effa";
-  roundedRect(ctx, pillX, pillY, pillW, 46, 23);
-  ctx.fill();
-  ctx.strokeStyle = "#d9cdf2";
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.fillStyle = "#55217f";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(pillText, pillX + pillW / 2, pillY + 24);
-
-  // Period heading
-  ctx.fillStyle = "#19112b";
-  ctx.font = "700 58px Georgia, 'Times New Roman', serif";
   ctx.textAlign = "left";
   ctx.textBaseline = "top";
-  ctx.fillText(summary.heading, cardX + 44, cardY + 104);
+  ctx.fillStyle = "#171129";
+  const headingWidth = WIDTH - 150 - logoW;
+  let headingSize = 68;
+  do {
+    ctx.font = `700 ${headingSize}px ${FONT}`;
+    headingSize -= 2;
+  } while (ctx.measureText(summary.heading).width > headingWidth && headingSize > 32);
+  ctx.fillText(summary.heading, 60, 56);
 
-  // Subtitle (name · active filters)
-  if (summary.subtitle) {
-    ctx.fillStyle = "#6d647c";
-    ctx.font = "500 24px 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif";
-    const subLines = wrapLines(ctx, summary.subtitle, cardW - 88, 1);
-    if (subLines[0]) {
-      ctx.fillText(subLines[0], cardX + 44, cardY + 174);
-    }
-  }
+  const subtitle = [summary.subtitle, summary.averageRating && `${summary.averageRating} average rating`]
+    .filter(Boolean).join(" · ");
+  ctx.fillStyle = "#756b7d";
+  ctx.font = `500 28px ${FONT}`;
+  wrapLines(ctx, subtitle, WIDTH - 120, 2).forEach((line, i) => ctx.fillText(line, 60, 146 + i * 36));
 
-  // Divider line
-  const contentTop = cardY + 224;
-  ctx.strokeStyle = "#ece6f4";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(cardX + 44, contentTop - 12);
-  ctx.lineTo(cardX + cardW - 44, contentTop - 12);
-  ctx.stroke();
-
-  const footerY = cardY + cardH - 64;
-  const contentHeight = footerY - contentTop - 20;
+  const contentTop = 236;
+  const footerY = HEIGHT - 70;
+  const contentHeight = footerY - contentTop - 36;
 
   if (format === "posters") {
     const items = summary.posterItems;
-    const cols = items.length <= 4 ? 2 : 3;
-    const rows = Math.max(1, Math.ceil(items.length / cols));
-    const gap = cols === 2 ? 26 : 20;
-    const gridW = cardW - 88;
-    const cellW = Math.floor((gridW - gap * (cols - 1)) / cols);
-    const maxCellH = Math.floor((contentHeight - gap * (rows - 1)) / rows);
-    const posterH = Math.min(Math.round(cellW * 1.42), maxCellH - 36);
-    const actualRowH = posterH + 34;
-    const totalGridH = rows * actualRowH + (rows - 1) * gap;
-    const startY = contentTop + Math.max(0, Math.floor((contentHeight - totalGridH) / 2));
+    const gap = 24;
+    const cellW = (WIDTH - 120 - gap * 2) / 3;
+    const posterH = 424;
+    const startY = contentTop + 6;
 
     const loadedImages = await Promise.all(
-      items.map((item) => (item.imageUrl ? loadCorsImage(item.imageUrl, true) : Promise.resolve(null))),
+      items.map((item) => loadPoster(item.imageUrl)),
     );
 
     items.forEach((item, index) => {
-      const col = index % cols;
-      const row = Math.floor(index / cols);
-      const x = cardX + 44 + col * (cellW + gap);
-      const y = startY + row * (actualRowH + gap);
+      const x = 60 + (index % 3) * (cellW + gap);
+      const y = startY + Math.floor(index / 3) * (posterH + gap);
+      drawCoverImage(ctx, loadedImages[index], item, x, y, cellW, posterH, 30);
+      drawTypeBadge(ctx, item.mediaType, x + 16, y + 16);
 
-      drawCoverImage(ctx, loadedImages[index], item, x, y, cellW, posterH, 16);
-
-      // Subtle border around poster
-      roundedRect(ctx, x, y, cellW, posterH, 16);
-      ctx.strokeStyle = "rgba(29, 17, 53, 0.12)";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      // Star rating pill on bottom-right corner of poster
-      const ratingStr = formatRecapRating(item.rating);
-      if (ratingStr) {
-        const badgeText = `★ ${ratingStr}`;
-        ctx.font = "700 18px 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif";
-        const bw = ctx.measureText(badgeText).width + 20;
-        const bh = 30;
-        const bx = x + cellW - bw - 10;
-        const by = y + posterH - bh - 10;
-        ctx.fillStyle = "rgba(25, 17, 43, 0.84)";
-        roundedRect(ctx, bx, by, bw, bh, 15);
-        ctx.fill();
-        ctx.fillStyle = "#facc15";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(badgeText, bx + bw / 2, by + bh / 2 + 1);
-      }
-
-      // Overflow badge on the final tile when more items exist
-      if (index === items.length - 1 && summary.posterOverflow > 0) {
-        const overText = `+${summary.posterOverflow} more`;
-        ctx.font = "700 20px 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif";
-        const ow = ctx.measureText(overText).width + 26;
-        const oh = 36;
-        const ox = x + 10;
-        const oy = y + 10;
-        ctx.fillStyle = "rgba(85, 33, 127, 0.92)";
-        roundedRect(ctx, ox, oy, ow, oh, 18);
-        ctx.fill();
-        ctx.fillStyle = "#ffffff";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(overText, ox + ow / 2, oy + oh / 2 + 1);
-      }
-
-      // Title beneath poster
-      ctx.fillStyle = "#19112b";
-      ctx.font = "600 19px 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif";
-      ctx.textAlign = "left";
-      ctx.textBaseline = "top";
-      const titleLines = wrapLines(ctx, item.title, cellW - 4, 1);
-      if (titleLines[0]) {
-        ctx.fillText(titleLines[0], x + 2, y + posterH + 8);
-      }
+      if (item.inProgress) drawPill(ctx, "Now", x + 16, y + posterH - 62, "#5b21b6", "#ffffff");
+      const rating = formatRecapRating(item.rating);
+      if (rating) drawPill(ctx, `★ ${rating}`, x + cellW - 16, y + posterH - 62, "rgba(0,0,0,0.72)", "#fcd34d", true);
     });
+
+    // Like the on-screen card: what else there is, then counts by type.
+    let y = startY + Math.ceil(items.length / 3) * (posterH + gap) + 2;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    if (summary.posterOverflow > 0) {
+      ctx.fillStyle = "#68418f";
+      ctx.font = `600 28px ${FONT}`;
+      ctx.fillText(`+ ${summary.posterOverflow} more`, WIDTH / 2, y);
+      y += 52;
+    }
+    const counts = meta.items.reduce((all: Record<string, number>, item) => {
+      all[item.mediaType] = (all[item.mediaType] || 0) + 1;
+      return all;
+    }, {});
+    const line = Object.entries(counts)
+      .map(([type, count]) => {
+        const names = TYPE_NAMES[type];
+        return `${count} ${names ? names[count === 1 ? 0 : 1] : formatRecapMediaType(type)}`;
+      })
+      .join("   ·   ");
+    ctx.fillStyle = "#51475b";
+    ctx.font = `500 28px ${FONT}`;
+    wrapLines(ctx, line, WIDTH - 120, 2).forEach((text, i) => ctx.fillText(text, WIDTH / 2, y + i * 38));
   } else {
     const items = summary.listItems;
     const loadedImages = await Promise.all(
-      items.map((item) => (item.imageUrl ? loadCorsImage(item.imageUrl, true) : Promise.resolve(null))),
+      items.map((item) => loadPoster(item.imageUrl)),
     );
     const rowGap = 12;
     const reservedOverflow = summary.listOverflow > 0 ? 44 : 0;
@@ -405,16 +375,11 @@ export async function renderMonthlyMediaCard(
   }
 
   // Footer
-  ctx.fillStyle = "#8a7f99";
-  ctx.font = "600 20px 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif";
-  ctx.textAlign = "left";
+  ctx.fillStyle = "#5b21b6";
+  ctx.font = `700 24px ${FONT}`;
+  ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("Track what you watch, read & play", cardX + 44, footerY + 12);
-
-  ctx.fillStyle = "#55217f";
-  ctx.font = "700 22px 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif";
-  ctx.textAlign = "right";
-  ctx.fillText("consumedapp.com", cardX + cardW - 44, footerY + 12);
+  ctx.fillText("consumedapp.com", WIDTH / 2, footerY + 22);
 
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(

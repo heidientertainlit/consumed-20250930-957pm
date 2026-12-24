@@ -31,13 +31,13 @@ test("buildMonthlyRecapSummary preserves half-stars, filter labels, and overflow
   assert.equal(summary.totalCount, 14);
   assert.equal(summary.ratedCount, 4);
   assert.equal(summary.averageRating, "4.5");
-  assert.equal(summary.posterItems.length, 12);
-  assert.equal(summary.posterOverflow, 2);
+  assert.equal(summary.posterItems.length, 6);
+  assert.equal(summary.posterOverflow, 8);
   assert.equal(summary.listItems.length, 10);
   assert.equal(summary.listOverflow, 4);
 });
 
-test("small months use up to 9 poster slots with zero overflow and omit average rating when unrated", () => {
+test("small months show every poster with zero overflow and omit average rating when unrated", () => {
   const summary = buildMonthlyRecapSummary({
     periodHeading: "November 2026",
     displayName: "Heidi",
@@ -52,7 +52,7 @@ test("small months use up to 9 poster slots with zero overflow and omit average 
 
   assert.equal(summary.subtitle, "Heidi");
   assert.equal(summary.averageRating, null);
-  assert.equal(summary.posterLimit, 9);
+  assert.equal(summary.posterLimit, 6);
   assert.equal(summary.posterItems.length, 2);
   assert.equal(summary.posterOverflow, 0);
 });
