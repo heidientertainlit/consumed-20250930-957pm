@@ -22,6 +22,7 @@ interface RecapCardProps {
   heading: string;
   items: any[];
   noun: string;
+  showStatus?: boolean;
   averageRating: number | null;
   shareLabel: string;
   onShare: () => void;
@@ -30,13 +31,16 @@ interface RecapCardProps {
   onStepMonth?: (delta: number) => void;
 }
 
-export function MyMediaRecapCard({ heading, items, noun, averageRating, shareLabel, onShare, onOpenList, onOpenItem, onStepMonth }: RecapCardProps) {
+export function MyMediaRecapCard({ heading, items, noun, showStatus, averageRating, shareLabel, onShare, onOpenList, onOpenItem, onStepMonth }: RecapCardProps) {
   const [showAll, setShowAll] = useState(false);
   useEffect(() => setShowAll(false), [heading, noun]);
   const counts = items.reduce((all: Record<string, number>, item) => {
     all[item.media_type] = (all[item.media_type] || 0) + 1;
     return all;
   }, {});
+  const inProgress = items.filter((item) => item.in_progress).length;
+  const total = `${items.length} ${items.length === 1 ? "title" : "titles"}${noun}`;
+  const summary = showStatus ? `${items.length - inProgress} finished · ${inProgress} in progress` : total;
   const arrow = "rounded-full p-2 text-[#55217f] hover:bg-[#f4eef9]";
 
   return (
@@ -45,7 +49,7 @@ export function MyMediaRecapCard({ heading, items, noun, averageRating, shareLab
         <div className="min-w-0">
           <h3 className="text-xl font-bold tracking-tight text-[#171129]">{heading}</h3>
           <p className="text-xs text-[#756b7d]">
-            {items.length} {items.length === 1 ? "title" : "titles"}{noun}
+            {summary}
             {averageRating !== null && ` · ${averageRating.toFixed(1)} average rating`}
           </p>
         </div>
@@ -79,6 +83,9 @@ export function MyMediaRecapCard({ heading, items, noun, averageRating, shareLab
                     <span className="flex h-full items-center justify-center p-2 text-center font-serif text-xs text-white">{item.title}</span>
                   )}
                   <span className="absolute left-1.5 top-1.5 rounded-md bg-black/60 p-1 text-white"><Icon size={12} /></span>
+                  {item.in_progress && (
+                    <span className="absolute bottom-1.5 left-1.5 rounded-full bg-[#5b21b6] px-1.5 py-0.5 text-[10px] font-bold text-white">Now</span>
+                  )}
                   {Number.isFinite(rating) && (
                     <span className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-0.5 rounded-full bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
                       <Star size={9} fill="currentColor" />{rating}

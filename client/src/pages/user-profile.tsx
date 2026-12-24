@@ -32,7 +32,7 @@ import {
   type MyMediaCommentaryPost,
 } from "@/lib/my-media-commentary";
 import { Star, User, Users, MessageCircle, Share, Play, BookOpen, Music, Film, Tv, Trophy, Heart, Plus, Settings, Calendar, TrendingUp, Clock, Headphones, Sparkles, Brain, Share2, ChevronDown, ChevronUp, CornerUpRight, RefreshCw, Loader2, ChevronLeft, ChevronRight, List, Search, X, LogOut, Mic, Gamepad2, Lock, Upload, HelpCircle, Medal, Flame, Target, BarChart3, Edit2, MoreHorizontal, Activity, MessageSquarePlus, Trash2, Dna, Send, Check, Flag, Ban, Youtube, SlidersHorizontal, LayoutGrid, Forward } from "lucide-react";
-import { groupMediaHistory, groupsByFinishDate, NO_FINISH_DATE_GROUP } from "@/lib/media-history-groups";
+import { groupMediaHistory, groupsByFinishDate, recapStatus, NO_FINISH_DATE_GROUP, RECAP_FILTER } from "@/lib/media-history-groups";
 import { MyMediaRecapCard, MediaDateSheet } from "@/components/my-media-recap";
 import { defaultDateChoice, isInRange, monthKey, resolveDateRange, type MediaDateChoice } from "@/lib/media-date-range";
 import { MonthlyMediaShareModal } from "@/components/monthly-media-share-modal";
@@ -283,7 +283,7 @@ export default function UserProfile() {
   });
   const [mediaHistoryType, setMediaHistoryType] = useState("all");
   const [mediaHistoryRating, setMediaHistoryRating] = useState("all");
-  const [mediaHistoryList, setMediaHistoryList] = useState("Finished");
+  const [mediaHistoryList, setMediaHistoryList] = useState(RECAP_FILTER);
   const [openFilterDropdown, setOpenFilterDropdown] = useState<'year' | 'month' | 'type' | null>(null);
   const [showAllMediaHistory, setShowAllMediaHistory] = useState(false);
   const [mediaHistoryViewMode, setMediaHistoryViewMode] = useState<MonthlyRecapFormat>("posters");
@@ -2954,6 +2954,9 @@ export default function UserProfile() {
   // Filter media history based on the same canonical records used for the summary.
   const getFilteredMediaHistory = () => {
     const allItems = getAllMediaItems();
+    const isRecap = mediaHistoryList === RECAP_FILTER;
+    const periodIncludesToday = isInRange(new Date().toISOString(), dateRange);
+    const statusOf = (item: any) => recapStatus(item, isInRange(item.completed_at, dateRange), periodIncludesToday);
     return allItems.filter(item => {
       // Search filter
       if (mediaHistorySearch.trim()) {
@@ -2970,7 +2973,7 @@ export default function UserProfile() {
       }
 
       // Dates apply to finished views only; unfinished lists have no finish date.
-      if (groupsByFinishDate(mediaHistoryList) && !isInRange(item.completed_at, dateRange)) return false;
+      if (!isRecap && groupsByFinishDate(mediaHistoryList) && !isInRange(item.completed_at, dateRange)) return false;
 
       // Rating filter
       if (mediaHistoryRating !== 'all') {
@@ -2981,12 +2984,14 @@ export default function UserProfile() {
       }
 
       // List filter
-      if (mediaHistoryList !== 'all') {
+      if (isRecap) {
+        if (!statusOf(item)) return false;
+      } else if (mediaHistoryList !== 'all') {
         if (!item.listNames?.includes(mediaHistoryList)) return false;
       }
 
       return true;
-    });
+    }).map(item => (isRecap && statusOf(item) === "in-progress" ? { ...item, in_progress: true } : item));
   };
 
   // Get media type counts for summary display, from the exact filtered result set.
@@ -3015,6 +3020,8 @@ export default function UserProfile() {
   useEffect(() => {
     if (hasChosenDefaultDate.current || isLoadingLists || !userLists.length) return;
     hasChosenDefaultDate.current = true;
+    // Titles in progress belong to this month, so it is never empty for them.
+    if (userLists.some((list: any) => list.title === "Currently" && list.items?.length)) return;
     const next = defaultDateChoice(userLists.flatMap((list: any) => (list.items || []).map((item: any) => item.completed_at)));
     setMediaHistoryDate(next.choice);
     setMediaHistorySelectedMonth(next.month);
@@ -3065,7 +3072,12 @@ export default function UserProfile() {
       periodHeading: heading,
       displayName,
       mediaTypeFilter: mediaHistoryType,
-      listFilter: mediaHistoryList,
+      listFilter: mediaHistoryList === RECAP_FILTER
+        ? [
+            [items.filter((item: any) => !item.in_progress).length, "finished"],
+            [items.filter((item: any) => item.in_progress).length, "in progress"],
+          ].filter(([count]) => count).map(([count, label]) => `${count} ${label}`).join(", ")
+        : mediaHistoryList,
       ratingFilter: mediaHistoryRating,
       items: items.map((item: any) => ({
         id: String(item.id),
@@ -4733,7 +4745,7 @@ export default function UserProfile() {
 
               {/* Find & explore */}
               <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 scrollbar-hide">
-                {primaryMediaLists.map((list: any) => {
+                {[{ id: RECAP_FILTER, title: RECAP_FILTER }, ...primaryMediaLists].map((list: any) => {
                   const filterValue = list.title === 'All' ? 'all' : list.title;
                   const isActive = mediaHistoryList === filterValue;
                   return (
@@ -4744,7 +4756,7 @@ export default function UserProfile() {
                       onClick={() => { setMediaHistoryList(filterValue); setMediaHistoryViewMode("posters"); }}
                       className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${isActive ? 'border-[#5b21b6] bg-[#5b21b6] text-white' : 'border-[#e4ddea] bg-white text-[#34283d]'}`}
                     >
-                      {getDisplayTitle(list.title)}
+                      {list.title === RECAP_FILTER ? "Recap" : getDisplayTitle(list.title)}
                     </button>
                   );
                 })}
@@ -4865,6 +4877,7 @@ export default function UserProfile() {
                     ? Object.values(historyGroups).flat()
                     : filteredMediaHistory}
                   noun={mediaHistoryList === "Finished" ? " finished" : ""}
+                  showStatus={mediaHistoryList === RECAP_FILTER}
                   averageRating={filteredAverageRating}
                   shareLabel={groupsByFinishDate(mediaHistoryList) ? "Share my recap" : "Share this list"}
                   onShare={() => openMonthlyRecapShare(
