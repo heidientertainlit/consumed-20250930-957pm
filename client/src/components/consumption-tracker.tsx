@@ -112,7 +112,7 @@ export default function ConsumptionTracker({ isOpen, onClose, defaultListType, t
     },
     onSuccess: async (data, variables) => {
       if (!targetRankId) {
-        showMediaAdded({ title: variables.title, listName: getListDisplayName(variables.listType || 'all') });
+        showMediaAdded({ title: variables.title, listName: getListDisplayName(variables.listType || 'all'), media: variables });
       }
       onClose();
       resetForm();

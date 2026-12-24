@@ -1067,7 +1067,7 @@ function MediaCardActions({ media, session }: { media: any; session: any }) {
           description: `${media.title} is already in this list.`,
         });
       } else {
-        showMediaAdded({ title: media.title, listName: variables.listType });
+        showMediaAdded({ title: media.title, listName: variables.listType, media });
       }
       queryClient.invalidateQueries({ queryKey: ['user-lists-with-media'] });
     },

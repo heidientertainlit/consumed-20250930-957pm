@@ -1335,7 +1335,7 @@ export default function MediaDetail() {
     onSuccess: (_result, variables) => {
       queryClient.invalidateQueries({ queryKey: ['user-lists-with-media'], exact: true });
       queryClient.invalidateQueries({ queryKey: ['lists-containing-media'] });
-      showMediaAdded({ title: mediaItem?.title, listName: variables.listType });
+      showMediaAdded({ title: mediaItem?.title, listName: variables.listType, media: mediaItem });
       setTimeout(() => queryClient.refetchQueries({ queryKey: ['social-feed'] }), 800);
     },
     onError: (error) => {

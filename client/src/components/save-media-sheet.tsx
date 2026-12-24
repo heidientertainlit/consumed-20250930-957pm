@@ -141,7 +141,7 @@ export function SaveMediaSheet({ isOpen, onClose }: SaveMediaSheetProps) {
 
       queryClient.invalidateQueries({ queryKey: ["user-lists-with-media"] });
       queryClient.invalidateQueries({ queryKey: ["user-lists", session?.user?.id] });
-      showMediaAdded({ title: selectedMedia.title, listName });
+      showMediaAdded({ title: selectedMedia.title, listName, media: selectedMedia });
       handleClose();
     } catch (e: any) {
       toast({ title: "Error", description: e.message || "Failed to add to list", variant: "destructive" });

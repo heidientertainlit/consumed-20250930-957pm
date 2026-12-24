@@ -23,11 +23,37 @@ export interface MediaAddedInput {
   count?: number;
   /** Already-saved individual additions may opt into a review or conversation. */
   finishedReview?: FinishedReviewRequest;
+  /** The saved title, in whatever shape the caller already holds it. */
+  media?: any;
+  /** The rating given with this save, when there is one. */
+  rating?: number;
 }
 
-export interface MediaAddedNotice extends MediaAddedInput {
+export interface SavedMoment {
+  type: string;
+  image: string;
+  externalId: string;
+  externalSource: string;
+}
+
+export interface MediaAddedNotice extends Omit<MediaAddedInput, "media"> {
   id: number;
   count: number;
+  media?: SavedMoment;
+}
+
+/** Display fields only; never used to change what was saved. */
+function savedMoment(media: any): SavedMoment | undefined {
+  if (!media) return undefined;
+  const poster = media.poster_path
+    ? (String(media.poster_path).startsWith("http") ? media.poster_path : `https://image.tmdb.org/t/p/w300${media.poster_path}`)
+    : "";
+  return {
+    type: String(media.type || media.media_type || media.mediaType || ""),
+    image: String(media.image || media.image_url || media.poster_url || media.imageUrl || media.media_image_url || media.thumbnail || poster || ""),
+    externalId: String(media.external_id || media.externalId || media.media_external_id || ""),
+    externalSource: String(media.external_source || media.externalSource || media.media_external_source || ""),
+  };
 }
 
 let notice: MediaAddedNotice | null = null;
@@ -68,7 +94,7 @@ export function showMediaAdded(input: MediaAddedInput) {
     notice = null;
     finishedReview = { ...input.finishedReview, listName, conversationOnly: listName !== "Finished", id };
   } else {
-    notice = { ...input, listName, count, id };
+    notice = { ...input, listName, count, id, media: savedMoment(input.media) };
   }
   listeners.forEach((listener) => listener());
 }

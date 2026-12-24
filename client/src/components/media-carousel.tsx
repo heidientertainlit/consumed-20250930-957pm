@@ -232,7 +232,7 @@ function MediaCard({ item, onItemClick, onAddToList, onRate }: MediaCardProps) {
     },
     onSuccess: (_result, variables) => {
       queryClient.invalidateQueries({ queryKey: ['user-lists-with-media'] });
-      showMediaAdded({ title: item.title, listName: variables.listType });
+      showMediaAdded({ title: item.title, listName: variables.listType, media: item });
       setShowAddSuccess(true);
       setTimeout(() => setShowAddSuccess(false), 1500);
     },

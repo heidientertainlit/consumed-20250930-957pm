@@ -55,7 +55,7 @@ interface QuickTrackSheetProps {
   initialMedia?: QuickTrackMedia;
   /** The title is already saved; this mode only records the optional reaction. */
   finishedReview?: FinishedReviewRequest;
-  onReviewSaved?: (message: string) => void;
+  onReviewSaved?: (message: string, saved: { rating: number; list: string }) => void;
 }
 
 const TYPE_PILLS: { value: string; label: string; Icon: typeof Tv }[] = [
@@ -325,7 +325,7 @@ export function QuickTrackSheet({ isOpen, onClose, initialStep = "search", initi
         if ((hasRating || hasTake) && onReviewSaved) {
           // The stable host owns feedback so the form can close and the
           // originating page can return underneath the unboxed overlay.
-          onReviewSaved(hasTake ? "Review saved." : "Rating saved.");
+          onReviewSaved(hasTake ? "Review saved." : "Rating saved.", { rating, list: selectedList });
         } else {
           onClose();
         }
@@ -425,7 +425,7 @@ export function QuickTrackSheet({ isOpen, onClose, initialStep = "search", initi
       queryClient.invalidateQueries({ queryKey: ["social-feed"] });
       queryClient.invalidateQueries({ queryKey: ["feed"] });
 
-      showMediaAdded({ title: selectedMedia.title, listName: statusLabel });
+      showMediaAdded({ title: selectedMedia.title, listName: statusLabel, media: selectedMedia, rating });
       handleClose();
     } catch (e) {
       if (finishedReview) setSaveError(e instanceof Error ? e.message : "Couldn't save your reaction. Please try again.");

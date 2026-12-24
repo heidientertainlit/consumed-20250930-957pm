@@ -6,8 +6,6 @@ import {
 import { QuickTrackSheet } from "./quick-track-sheet";
 import { hasExistingFinishedReaction } from "@/lib/save-finished-review";
 import { supabase } from "@/lib/supabase";
-import { createPortal } from "react-dom";
-import { FinishedReviewCompletion } from "./finished-review-completion";
 import FeedComposerBar from "./feed-composer-bar";
 
 /** Stable authenticated host: returning from Add must not lose the saved title. */
@@ -15,7 +13,6 @@ export function FinishedMediaReview() {
   const request = useSyncExternalStore(subscribeMediaAdded, getFinishedReview, getServerMediaAddedNotice);
   const { session } = useAuth();
   const [eligibleId, setEligibleId] = useState<number | null>(null);
-  const [completion, setCompletion] = useState<{ userId: string; message: string } | null>(null);
   useEffect(() => {
     if (!request || !session) return;
     if (session.user.id !== request.userId) {
@@ -35,7 +32,7 @@ export function FinishedMediaReview() {
       // Already-reviewed/uncheckable titles still get confirmation, but never
       // a second review. Settle the source-page return before showing feedback.
       dismissFinishedReview(request.id);
-      showMediaAdded({ title: request.media.title, listName: request.listName || "Finished" });
+      showMediaAdded({ title: request.media.title, listName: request.listName || "Finished", media: request.media });
     };
     void (async () => {
       try {
@@ -53,14 +50,6 @@ export function FinishedMediaReview() {
     })();
     return () => { active = false; };
   }, [request, session?.user?.id]);
-  if (completion && session?.user?.id === completion.userId) {
-    return createPortal(
-      <div role="dialog" aria-modal="true" aria-label="Reaction saved">
-        <FinishedReviewCompletion message={completion.message} onDismiss={() => setCompletion(null)} />
-      </div>,
-      document.body,
-    );
-  }
   if (!request || session?.user?.id !== request.userId || eligibleId !== request.id) return null;
   if (request.conversationOnly) {
     return (
@@ -70,7 +59,11 @@ export function FinishedMediaReview() {
         requireMedia
         initialAttachedMedia={request.media}
         postAddFollowUp
-        onExternalClose={() => dismissFinishedReview(request.id)}
+        onExternalClose={() => {
+          // Posted or skipped, the save itself still gets its moment.
+          dismissFinishedReview(request.id);
+          showMediaAdded({ title: request.media.title, listName: request.listName, media: request.media });
+        }}
       />
     );
   }
@@ -81,9 +74,9 @@ export function FinishedMediaReview() {
       initialMedia={request.media}
       finishedReview={request}
       onClose={() => dismissFinishedReview(request.id)}
-      onReviewSaved={message => {
-        setCompletion({ userId: request.userId, message });
+      onReviewSaved={(_message, saved) => {
         dismissFinishedReview(request.id);
+        showMediaAdded({ title: request.media.title, listName: saved.list, media: request.media, rating: saved.rating });
       }}
     />
   );

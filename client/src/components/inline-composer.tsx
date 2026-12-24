@@ -364,7 +364,7 @@ export default function InlineComposer({ defaultType, onPostSuccess }: InlineCom
 
       await response.json();
       queryClient.invalidateQueries({ queryKey: ['user-lists-with-media'] });
-      showMediaAdded({ title: media.title, listName: listType });
+      showMediaAdded({ title: media.title, listName: listType, media });
     } catch (error) {
       console.error("Track error:", error);
       toast({
@@ -582,6 +582,8 @@ export default function InlineComposer({ defaultType, onPostSuccess }: InlineCom
           showMediaAdded({
             title: selectedMedia.title,
             listName: userLists.find((list: any) => list.id === selectedListId)?.title,
+            media: selectedMedia,
+            rating: ratingValue,
           });
           
           // If user doesn't want to post to feed, we're done

@@ -770,7 +770,7 @@ export function QuickActionSheet({ isOpen, onClose, preselectedMedia, roomId, ro
         queryClient.invalidateQueries({ queryKey: ['user-lists-with-media'] });
         queryClient.invalidateQueries({ queryKey: ['social-feed'] });
         queryClient.invalidateQueries({ queryKey: ['feed'] });
-        showMediaAdded({ title: selectedMedia.title, listName: selectedListId || 'currently' });
+        showMediaAdded({ title: selectedMedia.title, listName: selectedListId || 'currently', media: selectedMedia, rating: ratingValue });
         
       } else if (selectedAction === "post") {
         if (!contentText.trim()) {

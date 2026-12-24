@@ -1007,7 +1007,7 @@ export default function UserProfile() {
     onSuccess: (_result, variables) => {
       queryClient.invalidateQueries({ queryKey: ['user-lists-with-media'], exact: true });
       fetchUserLists();
-      showMediaAdded({ title: variables.recommendation.title, listName: variables.listType });
+      showMediaAdded({ title: variables.recommendation.title, listName: variables.listType, media: variables.recommendation });
     },
     onError: (error) => {
       toast({

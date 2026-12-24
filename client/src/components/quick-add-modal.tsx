@@ -364,7 +364,7 @@ export function QuickAddModal({ isOpen, onClose, preSelectedMedia, defaultListId
           queryClient.invalidateQueries({ queryKey: ['user-lists-metadata', user?.id] }),
           queryClient.invalidateQueries({ queryKey: ['user-lists', user?.id] }),
         ]);
-        showMediaAdded({ title: selectedMedia.title, listName: userLists.find((list: any) => list.id === defaultListId)?.title || defaultListId });
+        showMediaAdded({ title: selectedMedia.title, listName: userLists.find((list: any) => list.id === defaultListId)?.title || defaultListId, media: selectedMedia });
         onClose();
       } catch (err: any) {
         toast({ title: "Error", description: err.message || "Failed to add media.", variant: "destructive" });
@@ -585,7 +585,7 @@ export function QuickAddModal({ isOpen, onClose, preSelectedMedia, defaultListId
         markRated();
       }
       if (trackedMedia) {
-        showMediaAdded({ title: selectedMedia.title, listName: userLists.find((list: any) => list.id === selectedListId)?.title || selectedListId });
+        showMediaAdded({ title: selectedMedia.title, listName: userLists.find((list: any) => list.id === selectedListId)?.title || selectedListId, media: selectedMedia, rating });
       }
       
       onClose();
@@ -679,7 +679,7 @@ export function QuickAddModal({ isOpen, onClose, preSelectedMedia, defaultListId
     ]);
     await queryClient.refetchQueries({ queryKey: ['social-feed'] });
     
-    showMediaAdded({ title: media.title, listName: userLists.find((list: any) => list.id === listId)?.title || listId });
+    showMediaAdded({ title: media.title, listName: userLists.find((list: any) => list.id === listId)?.title || listId, media });
     
     // Close everything
     setIsListDrawerOpen(false);

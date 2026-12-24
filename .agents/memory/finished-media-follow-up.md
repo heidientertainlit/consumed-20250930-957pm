@@ -3,6 +3,16 @@ name: Post-add feedback and Finished reactions
 description: Individual quick-adds offer optional conversation after saving; Finished retains its shared review.
 ---
 
+## Save moment card (supersedes the dark "Logged!/Consumed/That's a wrap" overlays described below)
+
+Every confirmed add shows a light bottom sheet: the bare purple winking face (no
+circle, no fill) speaking from an off-white bubble, no dark backdrop, no lavender.
+A second layout (cover plus both ratings and a conversation button) appears only
+for a clear friend agreement or disagreement, using friends' public rated posts
+only. The app says only lines the user supplied; do not invent new ones.
+**Why:** The user wanted people to "feel seen" without questions or history, and
+rejected the dark page. Finished still opens its review first; the card follows.
+
 ## Current post-add policy
 
 Individual poster/list-picker adds to Currently, Want To, Did Not Finish, or

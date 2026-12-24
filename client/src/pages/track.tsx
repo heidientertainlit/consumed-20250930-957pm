@@ -278,7 +278,7 @@ export default function Track() {
     },
     onSuccess: (_result, variables) => {
       queryClient.invalidateQueries({ queryKey: ['user-lists-with-media'], exact: true });
-      showMediaAdded({ title: variables.recommendation.title, listName: variables.listType });
+      showMediaAdded({ title: variables.recommendation.title, listName: variables.listType, media: variables.recommendation });
     },
     onError: (error) => {
       toast({

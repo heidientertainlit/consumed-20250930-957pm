@@ -345,7 +345,7 @@ export default function Navigation({ onTrackConsumption, hideTopBar, inline, top
           description: `${variables.media.title} is already in this list.`,
         });
       } else {
-        showMediaAdded({ title: variables.media.title, listName: variables.listType });
+        showMediaAdded({ title: variables.media.title, listName: variables.listType, media: variables.media });
       }
       queryClient.invalidateQueries({ queryKey: ['user-lists-for-nav'] });
     },
