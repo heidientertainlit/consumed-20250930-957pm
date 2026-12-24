@@ -4703,11 +4703,11 @@ export default function UserProfile() {
         {/* All My Media Section (own profile only) */}
         {activeSection === 'all-media' && isOwnProfile && (
           <div className="px-4 pt-4 mb-8">
-            <section className="overflow-hidden bg-[#fbf8f5]">
-              <div className="px-4 pb-2 pt-5 sm:px-5">
+            <section className="rounded-3xl border border-gray-100 bg-white shadow-sm" data-testid="my-media-panel">
+              <div className="px-4 pt-5 sm:px-5">
                 <div className="mb-4 flex items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-[26px] font-bold leading-tight tracking-tight text-[#171129]">My Media</h2>
+                    <h2 className="text-[22px] font-bold leading-tight tracking-tight text-[#171129]">My Media Recap</h2>
                     <button type="button" aria-expanded={isTypeBreakdownOpen} onClick={() => setIsTypeBreakdownOpen((open) => !open)} className="flex items-baseline gap-1.5 text-sm text-[#51475b]">
                       <span className="font-serif text-2xl font-bold text-[#55217f]">{allMediaItems.length}</span> titles tracked
                       <ChevronRight size={14} className={`self-center transition-transform ${isTypeBreakdownOpen ? "rotate-90" : ""}`} />
@@ -4715,10 +4715,10 @@ export default function UserProfile() {
                   </div>
                   <button
                     onClick={() => setLocation('/add')}
-                    className="flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#9f75bd] bg-white px-4 py-2 text-sm font-bold text-[#55217f] transition hover:bg-[#faf6fc] active:scale-[0.98]"
+                    className="flex shrink-0 items-center gap-1 self-start py-1 text-sm font-bold text-[#5b21b6]"
                   >
-                    <Plus size={18} />
-                    Add Media
+                    <Plus size={16} />
+                    Add
                   </button>
                 </div>
                 {isTypeBreakdownOpen && (
@@ -4745,8 +4745,8 @@ export default function UserProfile() {
                 )}
 
               {/* Find & explore */}
-              <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 scrollbar-hide">
-                {[{ id: RECAP_FILTER, title: RECAP_FILTER }, ...primaryMediaLists].map((list: any) => {
+              <div className="flex justify-between gap-3 overflow-x-auto border-b border-gray-200 scrollbar-hide">
+                {[{ id: RECAP_FILTER, title: RECAP_FILTER }, ...primaryMediaLists.filter((l: any) => l.title !== 'All'), ...primaryMediaLists.filter((l: any) => l.title === 'All')].map((list: any) => {
                   const filterValue = list.title === 'All' ? 'all' : list.title;
                   const isActive = mediaHistoryList === filterValue;
                   return (
@@ -4755,27 +4755,12 @@ export default function UserProfile() {
                       type="button"
                       aria-pressed={isActive}
                       onClick={() => { setMediaHistoryList(filterValue); setMediaHistoryViewMode("posters"); }}
-                      className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${isActive ? 'border-[#5b21b6] bg-[#5b21b6] text-white' : 'border-[#e4ddea] bg-white text-[#34283d]'}`}
+                      className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-1 pb-2 text-sm transition ${isActive ? 'border-[#5b21b6] font-bold text-[#5b21b6]' : 'border-transparent font-medium text-[#5f5a68]'}`}
                     >
                       {list.title === RECAP_FILTER ? "Recap" : getDisplayTitle(list.title)}
                     </button>
                   );
                 })}
-              </div>
-              <div className="mt-5 flex items-center justify-between gap-3">
-                <h3 className="whitespace-nowrap text-[19px] font-bold tracking-tight text-[#171129]">
-                  {groupsByFinishDate(mediaHistoryList) ? "My Entertainment Recap" : mediaHistoryList}
-                </h3>
-                <button type="button" aria-label="Search your media" aria-expanded={isMediaSearchOpen}
-                  onClick={() => {
-                    // Searching looks across every date, not just the month on screen.
-                    if (!isMediaSearchOpen) { setMediaHistoryDate("anytime"); setMediaHistoryViewMode("list"); }
-                    else setMediaHistorySearch("");
-                    setIsMediaSearchOpen(!isMediaSearchOpen);
-                  }}
-                  className="rounded-full p-2 text-[#5b21b6] hover:bg-[#f4eef9]" data-testid="button-history-search">
-                  {isMediaSearchOpen ? <X size={20} /> : <Search size={20} />}
-                </button>
               </div>
               {isMediaSearchOpen && (
                 <input type="text" autoFocus placeholder="Search your media..." value={mediaHistorySearch}
@@ -4783,9 +4768,9 @@ export default function UserProfile() {
                   className="mt-2 w-full rounded-full border border-[#e4ddea] bg-white px-4 py-2.5 text-sm text-[#3d3048] focus:outline-none focus:ring-2 focus:ring-[#c9ade5]"
                   data-testid="input-history-search" />
               )}
-              <div className="mt-2 flex items-center gap-2">
+              <div className="mt-2 flex items-center gap-4">
                 {groupsByFinishDate(mediaHistoryList) && (
-                  <button type="button" onClick={() => setIsDateSheetOpen(true)} className="px-3.5 py-2 rounded-full border border-[#c9b3df] bg-white text-xs font-semibold text-[#55217f] flex items-center gap-1.5 whitespace-nowrap" data-testid="button-choose-dates">
+                  <button type="button" onClick={() => setIsDateSheetOpen(true)} className="py-1.5 text-sm font-semibold text-[#34283d] flex items-center gap-1.5 whitespace-nowrap" data-testid="button-choose-dates">
                     <Calendar size={14} />
                     {mediaHistoryDate === "this-month" ? "This month" : mediaHistoryDate === "last-month" ? "Last month" : dateRange.heading}
                     <ChevronDown size={13} />
@@ -4794,7 +4779,7 @@ export default function UserProfile() {
                 <div className="relative">
                   <button
                     onClick={() => setOpenFilter(openFilter === 'type' ? null : 'type')}
-                    className="px-3.5 py-2 rounded-full border border-[#c9b3df] bg-white text-xs font-semibold text-[#55217f] flex items-center gap-1.5 whitespace-nowrap"
+                    className="py-1.5 text-sm font-semibold text-[#34283d] flex items-center gap-1.5 whitespace-nowrap"
                   >
                     <Film size={12} />
                     {mediaHistoryType === 'all' ? 'All media' : getTypeName(mediaHistoryType)}
@@ -4822,11 +4807,21 @@ export default function UserProfile() {
                     </div>
                   )}
                 </div>
-                <div className="ml-auto">
+                <button type="button" aria-label="Search your media" aria-expanded={isMediaSearchOpen}
+                  onClick={() => {
+                    // Searching looks across every date, not just the month on screen.
+                    if (!isMediaSearchOpen) { setMediaHistoryDate("anytime"); setMediaHistoryViewMode("list"); }
+                    else setMediaHistorySearch("");
+                    setIsMediaSearchOpen(!isMediaSearchOpen);
+                  }}
+                  className="ml-auto p-1.5 text-[#5b21b6]" data-testid="button-history-search">
+                  {isMediaSearchOpen ? <X size={20} /> : <Search size={20} />}
+                </button>
+                <div>
                 <div className="relative">
                   <button
                     onClick={() => setOpenFilter(openFilter === 'rating' ? null : 'rating')}
-                    className="px-3.5 py-2 rounded-full border border-[#c9b3df] bg-white text-xs font-semibold text-[#55217f] flex items-center gap-1.5 whitespace-nowrap"
+                    className="py-1.5 text-sm font-semibold text-[#34283d] flex items-center gap-1.5 whitespace-nowrap"
                   >
                     <SlidersHorizontal size={14} />{mediaHistoryRating !== 'all' && `${mediaHistoryRating}+`}
                     <span className="sr-only">Filter by rating</span>

@@ -60,7 +60,7 @@ function drawPill(
   ctx.restore();
 }
 
-/** One large number per media type; returns the bottom edge. */
+/** The DNA stats row, on white: icon + serif number over a spaced label. Returns the bottom edge. */
 function drawTypeCounts(ctx: CanvasRenderingContext2D, items: MonthlyRecapItem[], y: number): number {
   const counts = items.reduce((all: Record<string, number>, item) => {
     all[item.mediaType] = (all[item.mediaType] || 0) + 1;
@@ -68,26 +68,44 @@ function drawTypeCounts(ctx: CanvasRenderingContext2D, items: MonthlyRecapItem[]
   }, {});
   const entries = Object.entries(counts);
   if (!entries.length) return y;
-  const gap = 16;
-  const width = Math.min(236, (WIDTH - 120 - gap * (entries.length - 1)) / entries.length);
+  const width = Math.min(236, (WIDTH - 120) / entries.length);
+  const left = (WIDTH - width * entries.length) / 2;
   const height = 146;
-  let x = (WIDTH - width * entries.length - gap * (entries.length - 1)) / 2;
   ctx.save();
-  ctx.textAlign = "center";
+  ctx.fillStyle = "#ece9ef";
+  ctx.fillRect(60, y + 4, WIDTH - 120, 2);
   ctx.textBaseline = "middle";
-  for (const [type, count] of entries) {
-    ctx.fillStyle = "#f1e9fb";
-    roundedRect(ctx, x, y, width, height, 26);
-    ctx.fill();
-    ctx.fillStyle = "#4c1d95";
-    ctx.font = `700 64px ${FONT}`;
-    ctx.fillText(String(count), x + width / 2, y + 56);
+  entries.forEach(([type, count], index) => {
+    const x = left + index * width;
+    const middle = x + width / 2;
+    if (index > 0) {
+      ctx.fillStyle = "#ece9ef";
+      ctx.fillRect(x, y + 36, 2, 92);
+    }
+    ctx.font = "500 56px ui-serif, Georgia, Cambria, 'Times New Roman', serif";
+    const numberWidth = ctx.measureText(String(count)).width;
+    const start = middle - (38 + 12 + numberWidth) / 2;
+    ctx.save();
+    ctx.translate(start, y + 50);
+    ctx.scale(38 / 24, 38 / 24);
+    ctx.strokeStyle = "#5b21b6";
+    ctx.lineWidth = 1.7;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.stroke(new Path2D(TYPE_ICONS[type === "book_series" ? "book" : type] || TYPE_ICONS.other));
+    ctx.restore();
+    ctx.fillStyle = "#171129";
+    ctx.textAlign = "left";
+    ctx.fillText(String(count), start + 50, y + 70);
     const names = TYPE_NAMES[type];
-    ctx.fillStyle = "#55217f";
-    ctx.font = `600 28px ${FONT}`;
-    ctx.fillText(names ? names[count === 1 ? 0 : 1] : formatRecapMediaType(type), x + width / 2, y + 112, width - 12);
-    x += width + gap;
-  }
+    const label = (names ? names[count === 1 ? 0 : 1] : formatRecapMediaType(type)).toUpperCase();
+    ctx.fillStyle = "#756b7d";
+    ctx.textAlign = "center";
+    ctx.font = `700 22px ${FONT}`;
+    ctx.letterSpacing = "2px";
+    ctx.fillText(label, middle, y + 118, width - 16);
+    ctx.letterSpacing = "0px";
+  });
   ctx.restore();
   return y + height;
 }
@@ -207,7 +225,7 @@ function drawCoverFallback(
   ctx.textAlign = "left";
   ctx.textBaseline = "top";
   const lines = wrapLines(ctx, item.title, w - 36, w > 140 ? 4 : 2);
-  let textY = y + 24;
+  let textY = y + (w > 140 ? 90 : 24); // below the type badge
   for (const line of lines) {
     ctx.fillText(line, x + 18, textY);
     textY += w > 140 ? 28 : 18;

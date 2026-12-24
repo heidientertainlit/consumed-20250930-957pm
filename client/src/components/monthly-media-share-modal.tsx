@@ -124,7 +124,7 @@ export function MonthlyMediaShareModal({
     >
       <div className="mx-auto flex h-full w-full max-w-md flex-col px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-[calc(0.75rem+env(safe-area-inset-top))]">
         <div className="flex justify-end">
-          <button type="button" onClick={onClose} aria-label="Close share preview" className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f1e9fb] text-[#55217f]">
+          <button type="button" onClick={onClose} aria-label="Close share preview" className="flex h-10 w-10 items-center justify-center rounded-full bg-white border border-gray-100 shadow-sm text-[#171129]">
             <X size={20} />
           </button>
         </div>
