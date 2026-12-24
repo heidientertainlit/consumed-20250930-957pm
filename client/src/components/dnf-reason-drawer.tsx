@@ -48,7 +48,7 @@ export function DnfReasonDrawer({ isOpen, onClose, onSubmit, mediaTitle }: DnfRe
   };
 
   return (
-    <Drawer open={isOpen} onOpenChange={(open) => !open && onClose()}>
+    <Drawer layered open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DrawerContent className="bg-white rounded-t-2xl">
         <DrawerHeader className="text-center pb-2 border-b border-gray-100">
           <DrawerTitle className="text-lg font-semibold text-gray-900">

@@ -761,7 +761,7 @@ export function CurrentlyConsumingCard({ item, onUpdateProgress, onMoveToList, i
         </SheetContent>
       </Sheet>}
 
-      <Drawer open={isMoveSheetOpen} onOpenChange={setIsMoveSheetOpen}>
+      <Drawer layered open={isMoveSheetOpen} onOpenChange={setIsMoveSheetOpen}>
         <DrawerContent className="bg-white rounded-t-2xl">
           <DrawerHeader className="text-center pb-2 border-b border-gray-100">
             <DrawerTitle className="text-lg font-semibold text-gray-900">Add to List</DrawerTitle>
@@ -869,7 +869,7 @@ export function CurrentlyConsumingCard({ item, onUpdateProgress, onMoveToList, i
         </DrawerContent>
       </Drawer>
 
-      <Sheet open={isRatingSheetOpen} onOpenChange={setIsRatingSheetOpen}>
+      <Sheet layered open={isRatingSheetOpen} onOpenChange={setIsRatingSheetOpen}>
         <SheetContent side="bottom" className="bg-white rounded-t-2xl p-0">
           <div className="flex items-center justify-center px-4 py-4 border-b border-gray-100">
             <SheetTitle className="text-lg font-semibold text-gray-900">You finished it!</SheetTitle>
