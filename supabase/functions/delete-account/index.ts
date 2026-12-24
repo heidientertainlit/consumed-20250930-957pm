@@ -12,6 +12,7 @@ const jsonHeaders = {
 };
 
 const AVATAR_BUCKET = "avatars";
+const RECAP_BUCKET = "recap-shares";
 const STORAGE_PAGE_SIZE = 100;
 const STORAGE_REMOVE_BATCH_SIZE = 100;
 const MAX_STORAGE_DEPTH = 10;
@@ -70,6 +71,7 @@ function avatarPathFromPublicUrl(
 async function listUserAvatarPaths(
   admin: any,
   userId: string,
+  bucket = AVATAR_BUCKET,
 ): Promise<string[]> {
   const paths = new Set<string>();
   const prefixes: Array<{ prefix: string; depth: number }> = [
@@ -82,7 +84,7 @@ async function listUserAvatarPaths(
 
     while (true) {
       const { data, error } = await admin.storage
-        .from(AVATAR_BUCKET)
+        .from(bucket)
         .list(current.prefix, {
           limit: STORAGE_PAGE_SIZE,
           offset,
@@ -121,6 +123,15 @@ async function listUserAvatarPaths(
   }
 
   return [...paths];
+}
+
+/** Shared recap links must stop working when their owner leaves. */
+async function removeUserRecaps(admin: any, userId: string) {
+  const paths = await listUserAvatarPaths(admin, userId, RECAP_BUCKET);
+  for (let index = 0; index < paths.length; index += STORAGE_REMOVE_BATCH_SIZE) {
+    const { error } = await admin.storage.from(RECAP_BUCKET).remove(paths.slice(index, index + STORAGE_REMOVE_BATCH_SIZE));
+    if (error) throw new Error("Unable to remove shared recap files");
+  }
 }
 
 async function removeUserAvatars(

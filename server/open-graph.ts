@@ -5,6 +5,7 @@ import path from "path";
 import { verifyLeaderboardShareToken } from "./leaderboard-share.js";
 import { createShareCardToken, type ShareCardKind } from "./share-card-image.js";
 import { matchesListRoute } from "../shared/system-lists.js";
+import { recapImageUrl } from "../shared/recap-share.js";
 
 type OpenGraphTags = {
   title: string;
@@ -348,6 +349,20 @@ export function registerOpenGraphRoutes(app: Express, supabase: SupabaseClient):
       description: `Join ${name} on Consumed to see what everyone’s watching, reading, and listening to — and compare your Entertainment DNA.`,
     });
   });
+
+  // The shared card itself is the preview image, so it skips the generated share card.
+  route("/recap/:ownerId/:shareId", async (req) => ({
+    title: "My entertainment recap on Consumed",
+    description: "See what I've been watching, reading, and listening to.",
+    image: recapImageUrl(
+      process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || "https://mahpgcogwpawvviapqza.supabase.co",
+      req.params.ownerId,
+      req.params.shareId,
+    ),
+    imageWidth: 1080,
+    imageHeight: 1350,
+    url: requestUrl(req),
+  }));
 
   route("/u/:userId", async (req) => {
     const { data: user } = await supabase

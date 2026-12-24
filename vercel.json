@@ -32,6 +32,10 @@
       "destination": "/api/og?path=/invite/:userId"
     },
     {
+      "source": "/recap/:ownerId/:shareId",
+      "destination": "/api/og?path=/recap/:ownerId/:shareId"
+    },
+    {
       "source": "/u/:userId",
       "destination": "/api/og?path=/u/:userId"
     },

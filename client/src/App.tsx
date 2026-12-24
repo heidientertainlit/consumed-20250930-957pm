@@ -106,6 +106,7 @@ import CastSharePage from "@/pages/cast-share";
 
 import PrivacyPolicy from "@/pages/privacy-policy";
 import TermsOfService from "@/pages/terms-of-service";
+import PublicRecapPage from "@/pages/public-recap";
 import ResponsibleGaming from "@/pages/responsible-gaming";
 import ProfileByUsername from "@/pages/profile-by-username";
 import AddMediaPage from "@/pages/add-media-page";
@@ -368,6 +369,10 @@ function Router() {
 
           <Route path="/cast/:token">
             <CastSharePage />
+          </Route>
+
+          <Route path="/recap/:ownerId/:shareId">
+            <PublicRecapPage />
           </Route>
 
           <Route path="/u/:userId">
