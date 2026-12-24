@@ -32,7 +32,9 @@ import {
   type MyMediaCommentaryPost,
 } from "@/lib/my-media-commentary";
 import { Star, User, Users, MessageCircle, Share, Play, BookOpen, Music, Film, Tv, Trophy, Heart, Plus, Settings, Calendar, TrendingUp, Clock, Headphones, Sparkles, Brain, Share2, ChevronDown, ChevronUp, CornerUpRight, RefreshCw, Loader2, ChevronLeft, ChevronRight, List, Search, X, LogOut, Mic, Gamepad2, Lock, Upload, HelpCircle, Medal, Flame, Target, BarChart3, Edit2, MoreHorizontal, Activity, MessageSquarePlus, Trash2, Dna, Send, Check, Flag, Ban, Youtube, SlidersHorizontal, LayoutGrid, Forward } from "lucide-react";
-import { groupMediaHistory, NO_FINISH_DATE_GROUP } from "@/lib/media-history-groups";
+import { groupMediaHistory, groupsByFinishDate, NO_FINISH_DATE_GROUP } from "@/lib/media-history-groups";
+import { MyMediaRecapCard, MediaDateSheet } from "@/components/my-media-recap";
+import { defaultDateChoice, isInRange, monthKey, resolveDateRange, type MediaDateChoice } from "@/lib/media-date-range";
 import { MonthlyMediaShareModal } from "@/components/monthly-media-share-modal";
 import type { MonthlyRecapFormat, MonthlyRecapMeta } from "@/lib/monthly-media-recap";
 import { FeedbackDialog } from "@/components/feedback-dialog";
@@ -268,19 +270,23 @@ export default function UserProfile() {
 
   // Media History filters
   const [mediaHistorySearch, setMediaHistorySearch] = useState("");
-  const [mediaHistoryDate, setMediaHistoryDate] = useState<"anytime" | "this-month" | "last-month" | "select-month" | "this-year" | "select-year">("anytime");
+  const [mediaHistoryDate, setMediaHistoryDate] = useState<MediaDateChoice>("this-month");
+  const [mediaHistoryFrom, setMediaHistoryFrom] = useState("");
+  const [mediaHistoryTo, setMediaHistoryTo] = useState("");
+  const [isDateSheetOpen, setIsDateSheetOpen] = useState(false);
+  const [isMediaSearchOpen, setIsMediaSearchOpen] = useState(false);
+  const [isTypeBreakdownOpen, setIsTypeBreakdownOpen] = useState(false);
+  const hasChosenDefaultDate = useRef(false);
   const [mediaHistorySelectedMonth, setMediaHistorySelectedMonth] = useState(() => {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
   });
-  const [mediaHistorySelectedYear, setMediaHistorySelectedYear] = useState(String(new Date().getFullYear()));
   const [mediaHistoryType, setMediaHistoryType] = useState("all");
   const [mediaHistoryRating, setMediaHistoryRating] = useState("all");
   const [mediaHistoryList, setMediaHistoryList] = useState("Finished");
-  const [isMediaFiltersOpen, setIsMediaFiltersOpen] = useState(false);
   const [openFilterDropdown, setOpenFilterDropdown] = useState<'year' | 'month' | 'type' | null>(null);
   const [showAllMediaHistory, setShowAllMediaHistory] = useState(false);
-  const [mediaHistoryViewMode, setMediaHistoryViewMode] = useState<MonthlyRecapFormat>("list");
+  const [mediaHistoryViewMode, setMediaHistoryViewMode] = useState<MonthlyRecapFormat>("posters");
   const [monthlyShareMeta, setMonthlyShareMeta] = useState<MonthlyRecapMeta | null>(null);
 
   // Import media modal states
@@ -2939,12 +2945,11 @@ export default function UserProfile() {
   const currentlyList = userLists.find(list => list.title === 'Currently');
   const currentlyConsuming = currentlyList?.items || [];
 
-  const isInSelectedMonth = (date: Date, value: string) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}` === value;
-  const getMediaHistoryDate = (item: any) => {
-    if (!item.completed_at) return null;
-    const completedDate = new Date(item.completed_at);
-    return Number.isNaN(completedDate.getTime()) ? null : completedDate;
-  };
+  const dateRange = resolveDateRange(mediaHistoryDate, {
+    month: mediaHistorySelectedMonth,
+    from: mediaHistoryFrom,
+    to: mediaHistoryTo,
+  });
 
   // Filter media history based on the same canonical records used for the summary.
   const getFilteredMediaHistory = () => {
@@ -2964,19 +2969,8 @@ export default function UserProfile() {
         if (item.media_type?.toLowerCase() !== mediaHistoryType) return false;
       }
 
-      if (mediaHistoryDate !== "anytime") {
-        const itemDate = getMediaHistoryDate(item);
-        if (!itemDate) return false;
-        const now = new Date();
-        if (mediaHistoryDate === "this-month" && !isInSelectedMonth(itemDate, `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`)) return false;
-        if (mediaHistoryDate === "last-month") {
-          const last = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-          if (!isInSelectedMonth(itemDate, `${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, "0")}`)) return false;
-        }
-        if (mediaHistoryDate === "select-month" && !isInSelectedMonth(itemDate, mediaHistorySelectedMonth)) return false;
-        if (mediaHistoryDate === "this-year" && itemDate.getFullYear() !== now.getFullYear()) return false;
-        if (mediaHistoryDate === "select-year" && itemDate.getFullYear().toString() !== mediaHistorySelectedYear) return false;
-      }
+      // Dates apply to finished views only; unfinished lists have no finish date.
+      if (groupsByFinishDate(mediaHistoryList) && !isInRange(item.completed_at, dateRange)) return false;
 
       // Rating filter
       if (mediaHistoryRating !== 'all') {
@@ -3018,16 +3012,18 @@ export default function UserProfile() {
     return counts;
   };
 
+  useEffect(() => {
+    if (hasChosenDefaultDate.current || isLoadingLists || !userLists.length) return;
+    hasChosenDefaultDate.current = true;
+    const next = defaultDateChoice(userLists.flatMap((list: any) => (list.items || []).map((item: any) => item.completed_at)));
+    setMediaHistoryDate(next.choice);
+    setMediaHistorySelectedMonth(next.month);
+  }, [isLoadingLists, userLists]);
+
   const filteredMediaHistory = getFilteredMediaHistory();
   const mediaTypeCounts = getMediaTypeCounts(filteredMediaHistory);
   const allMediaItems = getAllMediaItems();
   const canonicalMediaTypeCounts = getMediaTypeCounts(allMediaItems);
-  const hasActiveMediaFilters =
-    mediaHistoryType !== 'all' ||
-    mediaHistoryDate !== 'anytime' ||
-    mediaHistoryRating !== 'all' ||
-    mediaHistoryList !== 'Finished' ||
-    Boolean(mediaHistorySearch.trim());
   const filteredRatedItems = filteredMediaHistory.filter((item: any) =>
     item.user_rating !== null &&
     item.user_rating !== undefined &&
@@ -3037,7 +3033,6 @@ export default function UserProfile() {
   const filteredAverageRating = filteredRatedItems.length
     ? filteredRatedItems.reduce((sum: number, item: any) => sum + Number(item.user_rating), 0) / filteredRatedItems.length
     : null;
-  const filteredFormatCount = Object.entries(mediaTypeCounts).filter(([, count]) => Number(count) > 0).length;
   const ratedItems = filteredMediaHistory.filter(item => item.user_rating !== null && item.user_rating !== undefined && String(item.user_rating).trim() !== "" && Number.isFinite(Number(item.user_rating)));
   const averageRating = ratedItems.length ? ratedItems.reduce((sum, item) => sum + Number(item.user_rating), 0) / ratedItems.length : null;
   const pageProgressItems = filteredMediaHistory.filter(item => item.media_type === "book" && item.progress_mode === "page" && Number.isFinite(Number(item.progress)));
@@ -3051,46 +3046,11 @@ export default function UserProfile() {
     return labels[mediaHistoryType] || 'Media Type';
   };
 
-  const getDateLabel = () => {
-    if (mediaHistoryDate === "anytime") return "Date";
-    if (mediaHistoryDate === "this-month") return "This month";
-    if (mediaHistoryDate === "last-month") return "Last month";
-    if (mediaHistoryDate === "this-year") return "This year";
-    if (mediaHistoryDate === "select-year") return mediaHistorySelectedYear;
-    return new Date(`${mediaHistorySelectedMonth}-01T12:00:00`).toLocaleDateString(undefined, { month: "short", year: "numeric" });
-  };
-
-  const getPeriodHeading = () => {
-    const now = new Date();
-    if (mediaHistoryDate === "this-month") {
-      return now.toLocaleDateString(undefined, { month: "long", year: "numeric" });
-    }
-    if (mediaHistoryDate === "last-month") {
-      return new Date(now.getFullYear(), now.getMonth() - 1, 1)
-        .toLocaleDateString(undefined, { month: "long", year: "numeric" });
-    }
-    if (mediaHistoryDate === "select-month") {
-      return new Date(`${mediaHistorySelectedMonth}-01T12:00:00`)
-        .toLocaleDateString(undefined, { month: "long", year: "numeric" });
-    }
-    if (mediaHistoryDate === "this-year") return String(now.getFullYear());
-    if (mediaHistoryDate === "select-year") return mediaHistorySelectedYear;
-    return "All time";
-  };
-
   const stepSelectedMonth = (delta: number) => {
-    const base = (() => {
-      const now = new Date();
-      if (mediaHistoryDate === "select-month") {
-        return new Date(`${mediaHistorySelectedMonth}-01T12:00:00`);
-      }
-      if (mediaHistoryDate === "last-month") {
-        return new Date(now.getFullYear(), now.getMonth() - 1, 1, 12);
-      }
-      return new Date(now.getFullYear(), now.getMonth(), 1, 12);
-    })();
+    const base = new Date(dateRange.start ?? new Date());
+    base.setDate(1);
     base.setMonth(base.getMonth() + delta);
-    setMediaHistorySelectedMonth(`${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, "0")}`);
+    setMediaHistorySelectedMonth(monthKey(base));
     setMediaHistoryDate("select-month");
   };
 
@@ -3123,6 +3083,7 @@ export default function UserProfile() {
       })),
     });
   };
+  const getTypeName = (type: string) => ({ movie: "Movies", tv: "TV shows", book: "Books", book_series: "Book series", music: "Music", podcast: "Podcasts", game: "Gaming", sports: "Sports", youtube: "YouTube" } as Record<string, string>)[type] ?? "All media";
   const getRatingLabel = () => mediaHistoryRating === 'all' ? 'Rating' : `${mediaHistoryRating}+`;
 
   // Years array for filter dropdown
@@ -4732,7 +4693,13 @@ export default function UserProfile() {
             <section className="overflow-hidden bg-[#fbf8f5]">
               <div className="px-4 pb-2 pt-5 sm:px-5">
                 <div className="mb-4 flex items-center justify-between gap-3">
-                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#55217f]">My Media</p>
+                  <div>
+                    <h2 className="text-[26px] font-bold leading-tight tracking-tight text-[#171129]">My Media</h2>
+                    <button type="button" aria-expanded={isTypeBreakdownOpen} onClick={() => setIsTypeBreakdownOpen((open) => !open)} className="flex items-baseline gap-1.5 text-sm text-[#51475b]">
+                      <span className="font-serif text-2xl font-bold text-[#55217f]">{allMediaItems.length}</span> titles tracked
+                      <ChevronRight size={14} className={`self-center transition-transform ${isTypeBreakdownOpen ? "rotate-90" : ""}`} />
+                    </button>
+                  </div>
                   <button
                     onClick={() => setLocation('/add')}
                     className="flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#9f75bd] bg-white px-4 py-2 text-sm font-bold text-[#55217f] transition hover:bg-[#faf6fc] active:scale-[0.98]"
@@ -4741,16 +4708,8 @@ export default function UserProfile() {
                     Add Media
                   </button>
                 </div>
-                <h4 className="max-w-[340px] text-[29px] font-bold leading-[1.16] tracking-[-0.035em] text-[#171129]">
-                  Your entertainment,<br />all in one place.
-                </h4>
-
-                <div className="mt-6 flex items-end gap-2">
-                  <span className="font-serif text-[46px] font-bold leading-none text-[#55217f]">{allMediaItems.length}</span>
-                  <span className="pb-1 text-base font-medium text-[#51475b]">titles</span>
-                </div>
-
-                <div className="mt-6 grid grid-cols-4 gap-x-3 gap-y-5">
+                {isTypeBreakdownOpen && (
+                <div className="mb-4 grid grid-cols-4 gap-x-3 gap-y-4">
                   {[
                     { val: canonicalMediaTypeCounts.movie, label: 'Movies', icon: Film, color: 'text-[#7a24ad]' },
                     { val: canonicalMediaTypeCounts.tv, label: 'TV Shows', icon: Tv, color: 'text-[#dc2482]' },
@@ -4770,70 +4729,63 @@ export default function UserProfile() {
                     </div>
                   ))}
                 </div>
+                )}
 
-              {/* Filters */}
-              <div className="mt-6 border-t border-[#e8e1eb] pt-6">
-              <p className="mb-3 text-[11px] font-normal uppercase tracking-[0.2em] text-[#75677e]">Find &amp; explore your media</p>
-              <div className="mb-4 flex items-center gap-2.5">
-                <div className="relative min-w-0 flex-1">
-                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7e6c8c]" size={17} />
-                  <input
-                    type="text"
-                    placeholder="Search your media..."
-                    value={mediaHistorySearch}
-                    onChange={(e) => setMediaHistorySearch(e.target.value)}
-                    className="w-full rounded-full border border-[#e4ddea] bg-[#faf8fc] py-3 pl-10 pr-3 text-sm text-[#3d3048] placeholder:text-[#aa9eaf] focus:outline-none focus:ring-2 focus:ring-[#c9ade5]"
-                    data-testid="input-history-search"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIsMediaFiltersOpen((open) => !open)}
-                  className={`flex shrink-0 items-center gap-1.5 rounded-full border px-4 py-3 text-sm font-semibold transition ${
-                    isMediaFiltersOpen || mediaHistoryType !== 'all' || mediaHistoryDate !== 'anytime' || mediaHistoryRating !== 'all'
-                      ? 'border-[#68418f] bg-[#68418f] text-white'
-                      : 'border-[#9f7dbc] bg-white text-[#68418f]'
-                  }`}
-                >
-                  <SlidersHorizontal size={16} />
-                  Filter
-                </button>
-              </div>
-              <div className="-mx-1 mb-4 flex gap-2.5 overflow-x-auto px-1 pb-1 scrollbar-hide">
+              {/* Find & explore */}
+              <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 scrollbar-hide">
                 {primaryMediaLists.map((list: any) => {
                   const filterValue = list.title === 'All' ? 'all' : list.title;
                   const isActive = mediaHistoryList === filterValue;
-                  const itemCount = list.items?.length ?? list.item_count ?? 0;
                   return (
                     <button
                       key={list.id}
                       type="button"
-                      onClick={() => setMediaHistoryList(filterValue)}
-                      className={`flex shrink-0 items-center justify-center rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-                        isActive
-                          ? 'bg-[#68418f] text-white'
-                          : 'bg-[#f8f5f9] text-[#34283d] hover:bg-[#f0e9f4]'
-                      }`}
+                      aria-pressed={isActive}
+                      onClick={() => { setMediaHistoryList(filterValue); setMediaHistoryViewMode("posters"); }}
+                      className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${isActive ? 'border-[#5b21b6] bg-[#5b21b6] text-white' : 'border-[#e4ddea] bg-white text-[#34283d]'}`}
                     >
-                      <span>
-                        {getDisplayTitle(list.title)} <span className={isActive ? 'text-white/75' : 'text-[#8f8098]'}>({itemCount})</span>
-                      </span>
+                      {getDisplayTitle(list.title)}
                     </button>
                   );
                 })}
               </div>
-              {isMediaFiltersOpen && (
-              <div className="mb-4 flex flex-wrap gap-2 rounded-2xl border border-[#eadff0] bg-[#fcf9fd] p-3">
+              <div className="mt-5 flex items-center justify-between gap-3">
+                <h3 className="whitespace-nowrap text-[19px] font-bold tracking-tight text-[#171129]">
+                  {groupsByFinishDate(mediaHistoryList) ? "My Entertainment Recap" : mediaHistoryList}
+                </h3>
+                <button type="button" aria-label="Search your media" aria-expanded={isMediaSearchOpen}
+                  onClick={() => {
+                    // Searching looks across every date, not just the month on screen.
+                    if (!isMediaSearchOpen) { setMediaHistoryDate("anytime"); setMediaHistoryViewMode("list"); }
+                    else setMediaHistorySearch("");
+                    setIsMediaSearchOpen(!isMediaSearchOpen);
+                  }}
+                  className="rounded-full p-2 text-[#5b21b6] hover:bg-[#f4eef9]" data-testid="button-history-search">
+                  {isMediaSearchOpen ? <X size={20} /> : <Search size={20} />}
+                </button>
+              </div>
+              {isMediaSearchOpen && (
+                <input type="text" autoFocus placeholder="Search your media..." value={mediaHistorySearch}
+                  onChange={(e) => setMediaHistorySearch(e.target.value)}
+                  className="mt-2 w-full rounded-full border border-[#e4ddea] bg-white px-4 py-2.5 text-sm text-[#3d3048] focus:outline-none focus:ring-2 focus:ring-[#c9ade5]"
+                  data-testid="input-history-search" />
+              )}
+              <div className="mt-2 flex items-center gap-2">
+                {groupsByFinishDate(mediaHistoryList) && (
+                  <button type="button" onClick={() => setIsDateSheetOpen(true)} className="px-3.5 py-2 rounded-full border border-[#c9b3df] bg-white text-xs font-semibold text-[#55217f] flex items-center gap-1.5 whitespace-nowrap" data-testid="button-choose-dates">
+                    <Calendar size={14} />
+                    {mediaHistoryDate === "this-month" ? "This month" : mediaHistoryDate === "last-month" ? "Last month" : dateRange.heading}
+                    <ChevronDown size={13} />
+                  </button>
+                )}
                 <div className="relative">
                   <button
                     onClick={() => setOpenFilter(openFilter === 'type' ? null : 'type')}
-                    className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors flex items-center gap-1.5 ${
-                      mediaHistoryType !== 'all' ? 'bg-purple-600 text-white' : 'bg-purple-100 text-purple-700 hover:bg-purple-200'
-                    }`}
+                    className="px-3.5 py-2 rounded-full border border-[#c9b3df] bg-white text-xs font-semibold text-[#55217f] flex items-center gap-1.5 whitespace-nowrap"
                   >
                     <Film size={12} />
-                    {mediaHistoryType === 'all' ? 'Type' : mediaHistoryType}
-                    <ChevronRight size={12} className={`transition-transform ${openFilter === 'type' ? 'rotate-90' : ''}`} />
+                    {mediaHistoryType === 'all' ? 'All media' : getTypeName(mediaHistoryType)}
+                    <ChevronDown size={13} />
                   </button>
                   {openFilter === 'type' && (
                     <div className="absolute top-full left-0 mt-1 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-20 min-w-[120px]">
@@ -4857,47 +4809,17 @@ export default function UserProfile() {
                     </div>
                   )}
                 </div>
-                <div className="relative">
-                  <button onClick={() => setOpenFilter(openFilter === 'year' ? null : 'year')}
-                    className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors flex items-center gap-1.5 ${mediaHistoryDate !== 'anytime' ? 'bg-purple-600 text-white' : 'bg-purple-100 text-purple-700 hover:bg-purple-200'}`}>
-                    <Calendar size={12} />{getDateLabel()}<ChevronRight size={12} className={`transition-transform ${openFilter === 'year' ? 'rotate-90' : ''}`} />
-                  </button>
-                  {openFilter === 'year' && (
-                    <div className="absolute top-full left-0 mt-1 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-20 min-w-[150px]">
-                      {[
-                        ["anytime", "Anytime"], ["this-month", "This month"], ["last-month", "Last month"],
-                        ["select-month", "Select month"], ["this-year", "This year"], ["select-year", "Select year"]
-                      ].map(([value, label]) => (
-                        <button key={value} onClick={() => { setMediaHistoryDate(value as typeof mediaHistoryDate); setOpenFilter(null); }}
-                          className={`w-full px-3 py-1.5 text-left text-xs hover:bg-gray-100 ${mediaHistoryDate === value ? 'text-purple-600 font-medium bg-purple-50' : 'text-gray-900'}`}>{label}</button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                {mediaHistoryDate === "select-month" && (
-                  <div className="flex items-center gap-1 rounded-full border border-purple-200 bg-purple-50 px-2 py-1">
-                    <button aria-label="Previous month" className="p-0.5 text-purple-600" onClick={() => { const d = new Date(`${mediaHistorySelectedMonth}-01T12:00:00`); d.setMonth(d.getMonth() - 1); setMediaHistorySelectedMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`); }}><ChevronLeft size={13} /></button>
-                    <span className="text-xs font-medium text-purple-700 min-w-[72px] text-center">{getDateLabel()}</span>
-                    <button aria-label="Next month" className="p-0.5 text-purple-600" onClick={() => { const d = new Date(`${mediaHistorySelectedMonth}-01T12:00:00`); d.setMonth(d.getMonth() + 1); setMediaHistorySelectedMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`); }}><ChevronRight size={13} /></button>
-                  </div>
-                )}
-                {mediaHistoryDate === "select-year" && (
-                  <select value={mediaHistorySelectedYear} onChange={e => setMediaHistorySelectedYear(e.target.value)} className="rounded-full border border-purple-200 bg-purple-50 px-3 py-1.5 text-xs text-purple-700">
-                    {Array.from({ length: 10 }, (_, i) => String(new Date().getFullYear() - i)).map(year => <option key={year}>{year}</option>)}
-                  </select>
-                )}
+                <div className="ml-auto">
                 <div className="relative">
                   <button
                     onClick={() => setOpenFilter(openFilter === 'rating' ? null : 'rating')}
-                    className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors flex items-center gap-1.5 ${
-                      mediaHistoryRating !== 'all' ? 'bg-purple-600 text-white' : 'bg-purple-100 text-purple-700 hover:bg-purple-200'
-                    }`}
+                    className="px-3.5 py-2 rounded-full border border-[#c9b3df] bg-white text-xs font-semibold text-[#55217f] flex items-center gap-1.5 whitespace-nowrap"
                   >
-                    <Star size={12} fill="currentColor" /> {mediaHistoryRating === 'all' ? 'Rating' : `${mediaHistoryRating}+`}
-                    <ChevronRight size={12} className={`transition-transform ${openFilter === 'rating' ? 'rotate-90' : ''}`} />
+                    <SlidersHorizontal size={14} />{mediaHistoryRating !== 'all' && `${mediaHistoryRating}+`}
+                    <span className="sr-only">Filter by rating</span>
                   </button>
                   {openFilter === 'rating' && (
-                    <div className="absolute top-full left-0 mt-1 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-20 min-w-[100px]">
+                    <div className="absolute top-full right-0 mt-1 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-20 min-w-[100px]">
                       <button onClick={() => { setMediaHistoryRating('all'); setOpenFilter(null); }}
                         className={`w-full px-3 py-1.5 text-left text-xs hover:bg-gray-100 ${mediaHistoryRating === 'all' ? 'text-purple-600 font-medium bg-purple-50' : 'text-gray-900'}`}>
                         All Ratings
@@ -4911,171 +4833,20 @@ export default function UserProfile() {
                     </div>
                   )}
                 </div>
-                {/* List filter */}
-                <div className="relative">
-                  <button
-                    onClick={() => setOpenFilter(openFilter === 'list' ? null : 'list')}
-                    className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors flex items-center gap-1.5 ${
-                      mediaHistoryList !== 'all' ? 'bg-purple-600 text-white' : 'bg-purple-100 text-purple-700 hover:bg-purple-200'
-                    }`}
-                  >
-                    <List size={12} />
-                    {mediaHistoryList === 'all' ? 'List' : mediaHistoryList}
-                    <ChevronRight size={12} className={`transition-transform ${openFilter === 'list' ? 'rotate-90' : ''}`} />
-                  </button>
-                  {openFilter === 'list' && (
-                    <div className="absolute top-full left-0 mt-1 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-20 min-w-[130px]">
-                      <button onClick={() => { setMediaHistoryList('all'); setOpenFilter(null); }}
-                        className={`w-full px-3 py-1.5 text-left text-xs hover:bg-gray-100 ${mediaHistoryList === 'all' ? 'text-purple-600 font-medium bg-purple-50' : 'text-gray-900'}`}>
-                        All Lists
-                      </button>
-                      {primaryMediaLists.filter((l: any) => l.title !== 'All').map((list: any) => (
-                        <button key={list.id} onClick={() => { setMediaHistoryList(list.title); setOpenFilter(null); }}
-                          className={`w-full px-3 py-1.5 text-left text-xs hover:bg-gray-100 ${mediaHistoryList === list.title ? 'text-purple-600 font-medium bg-purple-50' : 'text-gray-900'}`}>
-                          {list.title}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                {/* Reset filters — only visible when any filter is active */}
-                {(mediaHistoryType !== 'all' || mediaHistoryDate !== 'anytime' || mediaHistoryRating !== 'all' || mediaHistoryList !== 'Finished' || mediaHistorySearch) && (
-                  <button
-                    onClick={() => {
-                      setMediaHistoryType('all');
-                       setMediaHistoryDate('anytime');
-                      setMediaHistoryRating('all');
-                      setMediaHistoryList('Finished');
-                       setMediaHistorySearch('');
-                      setOpenFilter(null);
-                    }}
-                    className="px-3 py-1.5 rounded-full text-xs font-medium text-gray-500 border border-gray-300 hover:bg-gray-100 transition-colors flex items-center gap-1"
-                  >
-                    <X size={11} />
-                    Reset
-                  </button>
-                )}
-              </div>
-              )}
-              {hasActiveMediaFilters && (
-                <div className="mb-4 rounded-2xl bg-[#f4eef9] px-4 py-3">
-                  <p className="text-[10px] font-normal uppercase tracking-[0.18em] text-[#806b8e]">
-                    {getPeriodHeading()} results
-                  </p>
-                  <div className="mt-2 grid grid-cols-3 gap-3">
-                    <div>
-                      <p className="font-serif text-2xl font-bold leading-none text-[#55217f]">{filteredMediaHistory.length}</p>
-                      <p className="mt-1 text-[10px] text-[#75677e]">Matching titles</p>
-                    </div>
-                    <div>
-                      <p className="font-serif text-2xl font-bold leading-none text-[#55217f]">{filteredFormatCount}</p>
-                      <p className="mt-1 text-[10px] text-[#75677e]">Formats</p>
-                    </div>
-                    <div>
-                      <p className="font-serif text-2xl font-bold leading-none text-[#55217f]">
-                        {filteredAverageRating !== null ? filteredAverageRating.toFixed(1) : '—'}
-                      </p>
-                      <p className="mt-1 text-[10px] text-[#75677e]">Average rating</p>
-                    </div>
-                  </div>
-                </div>
-              )}
-              {/* Month at a glance + List/Posters toggle + Share */}
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
-                  {mediaHistoryDate === "this-month" || mediaHistoryDate === "last-month" || mediaHistoryDate === "select-month" ? (
-                    <div className="inline-flex items-center gap-1 rounded-full border border-[#d6c4e8] bg-[#f4eef9] px-2 py-1">
-                      <button
-                        type="button"
-                        aria-label="Previous month"
-                        onClick={() => stepSelectedMonth(-1)}
-                        className="rounded-full p-0.5 text-[#55217f] hover:bg-white/70"
-                        data-testid="button-month-prev"
-                      >
-                        <ChevronLeft size={14} />
-                      </button>
-                      <span className="min-w-[84px] text-center text-xs font-semibold text-[#55217f]">
-                        {getPeriodHeading()}
-                      </span>
-                      <button
-                        type="button"
-                        aria-label="Next month"
-                        onClick={() => stepSelectedMonth(1)}
-                        className="rounded-full p-0.5 text-[#55217f] hover:bg-white/70"
-                        data-testid="button-month-next"
-                      >
-                        <ChevronRight size={14} />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label="Show all dates"
-                        onClick={() => setMediaHistoryDate("anytime")}
-                        className="ml-0.5 rounded-full p-0.5 text-[#8a789c] hover:bg-white/70 hover:text-[#55217f]"
-                      >
-                        <X size={12} />
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const now = new Date();
-                        setMediaHistorySelectedMonth(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`);
-                        setMediaHistoryDate("this-month");
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[#e3d9ee] bg-[#faf8fc] px-3 py-1.5 text-xs font-semibold text-[#55217f] transition hover:bg-[#f4eef9]"
-                      data-testid="button-month-at-a-glance"
-                    >
-                      <Calendar size={13} />
-                      <span>This month</span>
-                    </button>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  <div className="inline-flex rounded-full border border-[#e3d9ee] bg-[#f8f5fc] p-0.5" role="group" aria-label="Media view format">
-                    <button
-                      type="button"
-                      onClick={() => setMediaHistoryViewMode("list")}
-                      aria-label="List view"
-                      aria-pressed={mediaHistoryViewMode === "list"}
-                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition ${
-                        mediaHistoryViewMode === "list" ? "bg-[#68418f] text-white" : "text-[#6b5c7a] hover:text-[#3d3048]"
-                      }`}
-                      data-testid="button-my-media-view-list"
-                    >
-                      <List size={13} />
-                      <span>List</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setMediaHistoryViewMode("posters")}
-                      aria-label="Poster view"
-                      aria-pressed={mediaHistoryViewMode === "posters"}
-                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition ${
-                        mediaHistoryViewMode === "posters" ? "bg-[#68418f] text-white" : "text-[#6b5c7a] hover:text-[#3d3048]"
-                      }`}
-                      data-testid="button-my-media-view-posters"
-                    >
-                      <LayoutGrid size={13} />
-                      <span>Posters</span>
-                    </button>
-                  </div>
-                  {filteredMediaHistory.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => openMonthlyRecapShare(getPeriodHeading(), filteredMediaHistory)}
-                      aria-label={`Share ${getPeriodHeading()}`}
-                      className="inline-flex items-center gap-1 rounded-full border border-[#d9cce8] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#55217f] transition hover:bg-[#f4eef9]"
-                      data-testid="button-share-filtered-media"
-                    >
-                      <Forward size={13} />
-                      <span>Share</span>
-                    </button>
-                  )}
                 </div>
               </div>
-              </div>
+              <MediaDateSheet
+                open={isDateSheetOpen}
+                onOpenChange={setIsDateSheetOpen}
+                value={mediaHistoryDate}
+                from={mediaHistoryFrom}
+                to={mediaHistoryTo}
+                onApply={(choice, from, to) => {
+                  setMediaHistoryDate(choice);
+                  setMediaHistoryFrom(from);
+                  setMediaHistoryTo(to);
+                }}
+              />
               </div>
               <div className="px-4 pb-5 sm:px-5">
               {isLoadingLists ? (
@@ -5087,6 +4858,27 @@ export default function UserProfile() {
                     </div>
                   ))}
                 </div>
+              ) : mediaHistoryViewMode === "posters" ? (
+                <MyMediaRecapCard
+                  heading={groupsByFinishDate(mediaHistoryList) ? dateRange.heading : mediaHistoryList}
+                  items={groupsByFinishDate(mediaHistoryList)
+                    ? Object.values(historyGroups).flat()
+                    : filteredMediaHistory}
+                  noun={mediaHistoryList === "Finished" ? " finished" : ""}
+                  averageRating={filteredAverageRating}
+                  shareLabel={groupsByFinishDate(mediaHistoryList) ? "Share my recap" : "Share this list"}
+                  onShare={() => openMonthlyRecapShare(
+                    groupsByFinishDate(mediaHistoryList) ? dateRange.heading : mediaHistoryList,
+                    filteredMediaHistory,
+                  )}
+                  onOpenList={() => setMediaHistoryViewMode("list")}
+                  onOpenItem={(item) => {
+                    if (item.external_id && item.external_source) {
+                      setLocation(`/media/${item.media_type}/${item.external_source}/${item.external_id}`);
+                    }
+                  }}
+                  onStepMonth={groupsByFinishDate(mediaHistoryList) && ["this-month", "last-month", "select-month"].includes(mediaHistoryDate) ? stepSelectedMonth : undefined}
+                />
               ) : filteredMediaHistory.length === 0 ? (
                 <div className="text-center py-6">
                   <Clock className="mx-auto mb-2 text-gray-300" size={28} />
@@ -5095,6 +4887,9 @@ export default function UserProfile() {
                 </div>
               ) : (
                 <div className="space-y-4">
+                  <button type="button" onClick={() => setMediaHistoryViewMode("posters")} className="flex items-center gap-1 text-sm font-semibold text-[#5b21b6]">
+                    <ChevronLeft size={16} />Back to recap
+                  </button>
                   {Object.entries(historyGroups).map(([group, items]) => (
                     <section key={group}>
                       <div className="mb-2 flex items-center justify-between px-1">
@@ -5114,58 +4909,6 @@ export default function UserProfile() {
                           </button>
                         )}
                       </div>
-                      {mediaHistoryViewMode === "posters" ? (
-                        <div className="grid grid-cols-3 gap-2.5" data-testid={`poster-grid-${group}`}>
-                          {items.map((item: any, index: number) => {
-                            const hasRating =
-                              item.user_rating !== null &&
-                              item.user_rating !== undefined &&
-                              String(item.user_rating).trim() !== "" &&
-                              Number.isFinite(Number(item.user_rating));
-                            return (
-                              <button
-                                key={`${item.id}-${index}`}
-                                type="button"
-                                onClick={() => {
-                                  if (item.external_id && item.external_source) {
-                                    setLocation(`/media/${item.media_type}/${item.external_source}/${item.external_id}`);
-                                  }
-                                }}
-                                className="group flex flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 rounded-xl"
-                                data-testid={`poster-item-${index}`}
-                              >
-                                <div className="relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-gray-200/80 bg-[#f4eef9] shadow-sm transition-transform group-hover:scale-[1.02]">
-                                  {item.image_url || isBookArtworkType(item.media_type) ? (
-                                    <BookArtworkImage
-                                      src={item.image_url}
-                                      alt={item.title}
-                                      coverAuthor={item.creator}
-                                      fallbackWhenMissing={isBookArtworkType(item.media_type)}
-                                      className="h-full w-full object-cover"
-                                    />
-                                  ) : (
-                                    <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-[#4c1d95] to-[#261248] p-2 text-center text-white">
-                                      {getMediaIcon(item.media_type)}
-                                      <span className="line-clamp-3 font-serif text-[11px] font-semibold leading-tight text-[#fcfaf2]">
-                                        {item.title}
-                                      </span>
-                                    </div>
-                                  )}
-                                  {hasRating && (
-                                    <span className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-0.5 rounded-full bg-[#19112b]/85 px-1.5 py-0.5 text-[10px] font-bold text-amber-300 backdrop-blur-sm">
-                                      <Star size={9} fill="currentColor" />
-                                      {formatRating(Number(item.user_rating))}
-                                    </span>
-                                  )}
-                                </div>
-                                <p className="mt-1.5 line-clamp-1 px-0.5 text-[11px] font-semibold text-[#2d2238]">
-                                  {item.title}
-                                </p>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      ) : (
                       <div className="space-y-3">
                   {items.map((item: any, index: number) => {
                     const hasRating =
@@ -5366,7 +5109,6 @@ export default function UserProfile() {
                     );
                   })}
                       </div>
-                      )}
                     </section>
                   ))}
                 </div>
@@ -5376,7 +5118,7 @@ export default function UserProfile() {
                 open={Boolean(monthlyShareMeta)}
                 onClose={() => setMonthlyShareMeta(null)}
                 meta={monthlyShareMeta}
-                initialFormat={mediaHistoryViewMode}
+                initialFormat="posters"
               />
               {isOwnProfile && (
                 <DeleteLibraryMediaDialog

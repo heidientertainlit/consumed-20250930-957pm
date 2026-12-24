@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Check, Download, Forward, LayoutGrid, List, Loader2, X } from "lucide-react";
 import {
   buildRecapFileName,
@@ -100,9 +101,10 @@ export function MonthlyMediaShareModal({
     }
   };
 
-  return (
+  // Portaled above the bottom navigation so Share and Save stay reachable.
+  return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center"
+      className="fixed inset-0 z-[100001] flex items-end justify-center sm:items-center"
       role="dialog"
       aria-modal="true"
       aria-label={`Share ${meta.periodHeading}`}
@@ -178,7 +180,7 @@ export function MonthlyMediaShareModal({
           )}
         </div>
 
-        <div className="flex items-center gap-2.5 border-t border-[#ece6f4] bg-white px-5 py-4">
+        <div className="flex items-center gap-2.5 border-t border-[#ece6f4] bg-white px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
           <button
             type="button"
             onClick={handleShare}
@@ -201,6 +203,7 @@ export function MonthlyMediaShareModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
