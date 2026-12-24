@@ -60,6 +60,38 @@ function drawPill(
   ctx.restore();
 }
 
+/** One large number per media type; returns the bottom edge. */
+function drawTypeCounts(ctx: CanvasRenderingContext2D, items: MonthlyRecapItem[], y: number): number {
+  const counts = items.reduce((all: Record<string, number>, item) => {
+    all[item.mediaType] = (all[item.mediaType] || 0) + 1;
+    return all;
+  }, {});
+  const entries = Object.entries(counts);
+  if (!entries.length) return y;
+  const gap = 16;
+  const width = Math.min(236, (WIDTH - 120 - gap * (entries.length - 1)) / entries.length);
+  const height = 146;
+  let x = (WIDTH - width * entries.length - gap * (entries.length - 1)) / 2;
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  for (const [type, count] of entries) {
+    ctx.fillStyle = "#f1e9fb";
+    roundedRect(ctx, x, y, width, height, 26);
+    ctx.fill();
+    ctx.fillStyle = "#4c1d95";
+    ctx.font = `700 64px ${FONT}`;
+    ctx.fillText(String(count), x + width / 2, y + 56);
+    const names = TYPE_NAMES[type];
+    ctx.fillStyle = "#55217f";
+    ctx.font = `600 28px ${FONT}`;
+    ctx.fillText(names ? names[count === 1 ? 0 : 1] : formatRecapMediaType(type), x + width / 2, y + 112, width - 12);
+    x += width + gap;
+  }
+  ctx.restore();
+  return y + height;
+}
+
 function roundedRect(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -274,14 +306,14 @@ export async function renderMonthlyMediaCard(
 
   const contentTop = 236;
   const footerY = HEIGHT - 110;
-  const contentHeight = footerY - contentTop - 200;
+  const contentHeight = footerY - contentTop - 230;
   let contentBottom = contentTop;
 
   if (format === "posters") {
     const items = summary.posterItems;
     const gap = 24;
     const cellW = (WIDTH - 120 - gap * 2) / 3;
-    const posterH = 424;
+    const posterH = 404;
     const startY = contentTop + 6;
 
     const loadedImages = await Promise.all(
@@ -309,20 +341,7 @@ export async function renderMonthlyMediaCard(
       ctx.fillText(`+ ${summary.posterOverflow} more`, WIDTH / 2, y);
       y += 52;
     }
-    const counts = meta.items.reduce((all: Record<string, number>, item) => {
-      all[item.mediaType] = (all[item.mediaType] || 0) + 1;
-      return all;
-    }, {});
-    const line = Object.entries(counts)
-      .map(([type, count]) => {
-        const names = TYPE_NAMES[type];
-        return `${count} ${names ? names[count === 1 ? 0 : 1] : formatRecapMediaType(type)}`;
-      })
-      .join("   ·   ");
-    ctx.fillStyle = "#51475b";
-    ctx.font = `500 28px ${FONT}`;
-    wrapLines(ctx, line, WIDTH - 120, 2).forEach((text, i) => ctx.fillText(text, WIDTH / 2, y + i * 38));
-    contentBottom = y + 76;
+    contentBottom = drawTypeCounts(ctx, meta.items, y);
   } else {
     const items = summary.listItems;
     const loadedImages = await Promise.all(
@@ -392,9 +411,12 @@ export async function renderMonthlyMediaCard(
     }
   }
 
-  contentBottom = Math.max(contentBottom, format === "list"
-    ? contentTop + summary.listItems.length * 128 + (summary.listOverflow > 0 ? 40 : 0)
-    : contentBottom);
+  if (format === "list") {
+    const rowH = Math.min(116, Math.floor((contentHeight - (summary.listOverflow > 0 ? 44 : 0)
+      - 12 * Math.max(0, summary.listItems.length - 1)) / Math.max(1, summary.listItems.length)));
+    contentBottom = drawTypeCounts(ctx, meta.items,
+      contentTop + summary.listItems.length * (rowH + 12) + (summary.listOverflow > 0 ? 48 : 8));
+  }
 
   // Centre the recap in the story frame so short months don't sit at the top.
   const story = document.createElement("canvas");
@@ -407,10 +429,10 @@ export async function renderMonthlyMediaCard(
   out.drawImage(canvas, 0, Math.max(0, Math.round((footerY - contentBottom - 56) / 2)));
 
   out.fillStyle = "#5b21b6";
-  out.font = `700 28px ${FONT}`;
+  out.font = `700 32px ${FONT}`;
   out.textAlign = "center";
   out.textBaseline = "middle";
-  out.fillText("consumedapp.com", WIDTH / 2, footerY + 22);
+  out.fillText("See more on consumedapp.com", WIDTH / 2, footerY + 22);
 
   return new Promise<Blob>((resolve, reject) => {
     story.toBlob(
