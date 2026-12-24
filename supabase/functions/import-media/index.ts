@@ -4,6 +4,7 @@ import { resolveCanonicalMedia } from '../_shared/canonical-media.ts';
 import { IMPORT_POINT_WEIGHTS, importPointsForInserted, reconcileImportOutcomes } from '../_shared/import-ledger.ts';
 import { restoreSystemLists, importSystemListId } from '../_shared/system-lists.ts';
 import { resolveBookCover } from '../_shared/book-cover-quality.ts';
+import { latestDate, netflixDateParser, parseImportDate } from '../_shared/import-dates.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -23,6 +24,7 @@ interface MediaItem {
   externalId?: string;
   externalSource?: string;
   sourceRowIndex?: number;
+  completedAt?: string;   // only when the file says when it was finished
 }
 
 // These IDs are returned only from rows inserted by this invocation. They are
@@ -252,10 +254,18 @@ async function parseNetflix(csvText: string): Promise<MediaItem[]> {
   
   // Skip header row, parse data
   const allTitles: string[] = [];
+  // Viewing history is "Title,Date"; other layouts carry no date we trust.
+  const header = parseCSVLine(lines[0] || '').map(h => h.trim().toLowerCase());
+  const hasDates = header[0] === 'title' && header[1] === 'date';
+  const dateValues = hasDates ? lines.slice(1).map(line => parseCSVLine(line).at(-1) || '') : [];
+  const parseNetflixDate = netflixDateParser(dateValues);
+  const watchedDates = new Map<string, string>();
   for (let i = 1; i < lines.length; i++) {
     const fields = lines[i].split(',').map(f => f.trim().replace(/^"|"$/g, ''));
     if (fields.length >= 1 && fields[0]) {
       allTitles.push(fields[0]);
+      const watched = latestDate(watchedDates.get(fields[0]), parseNetflixDate(dateValues[i - 1]));
+      if (watched) watchedDates.set(fields[0], watched);
     }
   }
   
@@ -293,6 +303,8 @@ async function parseNetflix(csvText: string): Promise<MediaItem[]> {
         title: batch[j],
         mediaType,
         listType: 'finished',
+        // Watching an episode does not mean the show was finished.
+        completedAt: mediaType === 'movie' ? watchedDates.get(batch[j]) : undefined,
         sourceRowIndex: i + j + 1,
       });
     }
@@ -356,6 +368,7 @@ function parseGoodreads(csvText: string): MediaItem[] {
         creator: fields[authorIdx] || '',
         rating: rating,
         listType: listType,
+        completedAt: listType === 'finished' && dateReadIdx >= 0 ? parseImportDate(fields[dateReadIdx]) : undefined,
         externalId: catalogId || goodreadsId || undefined,
         externalSource: catalogId ? 'openlibrary' : goodreadsId ? 'goodreads' : undefined,
         sourceRowIndex: i,
@@ -417,6 +430,7 @@ function parseLetterboxd(csvText: string): MediaItem[] {
   const nameIdx = header.indexOf('name');
   const yearIdx = header.indexOf('year');
   const ratingIdx = header.indexOf('rating');
+  const watchedIdx = header.indexOf('watched date');
   const uriIdx = header.findIndex((value) => value === 'letterboxd uri' || value === 'uri');
 
   console.log(`Letterboxd: header at line ${headerIdx}, name=${nameIdx}, year=${yearIdx}, rating=${ratingIdx}`);
@@ -444,6 +458,7 @@ function parseLetterboxd(csvText: string): MediaItem[] {
       mediaType: 'movie',
       listType: 'finished',
       rating,
+      completedAt: watchedIdx >= 0 ? parseImportDate(fields[watchedIdx]) : undefined,
       externalId: letterboxdId || undefined,
       externalSource: letterboxdId ? 'letterboxd' : undefined,
       sourceRowIndex: i,
@@ -768,6 +783,10 @@ serve(async (req) => {
         continue;
       }
       const prev = keptByKey.get(key);
+      if (prev) {
+        // watched.csv, ratings.csv and diary.csv repeat films; keep the date.
+        item.completedAt = prev.completedAt = latestDate(prev.completedAt, item.completedAt);
+      }
       if (!prev) {
         keptByKey.set(key, item);
       } else if ((item.rating || 0) > 0 && (prev.rating || 0) === 0) {
@@ -827,6 +846,7 @@ serve(async (req) => {
           creator: item.creator || '',
           image_url: item.imageUrl || null,
           notes: item.notes || null,
+          completed_at: item.completedAt || null,
           external_id: item.externalId || null,
           // Matched items carry their real catalog source; unmatched keep the
           // legacy 'tmdb_verified' marker so auto-fix doesn't recheck them.
