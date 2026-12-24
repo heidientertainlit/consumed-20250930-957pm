@@ -5,7 +5,7 @@ const stars = (n: number) => <span aria-label={`${n} stars`}><span className="te
 export function CoverSticker() {
   return (
     <Phone>{(k) => (
-      <div key={k} className="sm-rise absolute inset-x-0 bottom-0 z-10 rounded-t-[34px] border-t border-[#eadfd4] bg-[#fffdfa] px-6 pb-7 pt-3 shadow-[0_-14px_48px_rgba(35,18,60,.2)]">
+      <div key={k} className="sm-rise absolute inset-x-0 bottom-0 z-10 rounded-t-[34px] border-t border-[#eadfd4] bg-white px-6 pb-7 pt-3 shadow-[0_-14px_48px_rgba(35,18,60,.2)]">
         <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-[#ddd3ca]" />
         <div className="flex gap-5">
           <div className="relative shrink-0 self-start">
