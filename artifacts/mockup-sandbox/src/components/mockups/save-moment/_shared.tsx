@@ -18,7 +18,7 @@ export function Face({ mood, size }: { mood: Mood; size: number }) {
   );
 }
 
-export const COVER = "https://books.google.com/books/content?id=E-OLEAAAQBAJ&printsec=frontcover&img=1&zoom=1";
+export const COVER = "/__mockup/images/fourth-wing.jpg";
 
 export function Phone({ children }: { children: (replay: number) => ReactNode }) {
   const [replay, setReplay] = useState(0);
