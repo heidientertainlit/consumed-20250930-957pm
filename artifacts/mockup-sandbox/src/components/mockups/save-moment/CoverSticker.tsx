@@ -10,9 +10,9 @@ export function CoverSticker() {
         <div className="flex gap-5">
           <div className="relative shrink-0 self-start">
             <img src={COVER} alt="Fourth Wing" className="h-[150px] w-[100px] -rotate-3 rounded-xl object-cover shadow-lg" />
-            <div className="sm-pop absolute -bottom-4 -right-5"><Face mood="wink" size={62} /></div>
           </div>
-          <div className="flex-1 pt-1">
+          <div className="flex-1">
+            <div className="sm-pop mb-1 w-fit"><Face mood="wink" size={52} /></div>
             <p className="sm-serif text-[28px] leading-[1.1] text-[#201530]">Well, this is awkward.</p>
             <div className="mt-4 space-y-1.5 text-[14px] font-semibold text-[#201530]">
               <p className="flex justify-between">You {stars(5)}</p>
