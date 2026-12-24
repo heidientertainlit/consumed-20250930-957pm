@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
 import { CurrentlyConsumingCard } from "@/components/currently-consuming-card";
+import { showMediaAdded, type MediaAddedInput } from "@/lib/media-added-confirmation";
 
 const functionsUrl = `${import.meta.env.VITE_SUPABASE_URL || "https://mahpgcogwpawvviapqza.supabase.co"}/functions/v1`;
 
@@ -24,7 +25,7 @@ export function CurrentlyConsumingSection() {
   });
 
   const update = useMutation({
-    mutationFn: async ({ endpoint, body }: { endpoint: string; body: Record<string, unknown> }) => {
+    mutationFn: async ({ endpoint, body }: { endpoint: string; body: Record<string, unknown>; moment?: MediaAddedInput }) => {
       if (!token) throw new Error("Please sign in to update your media.");
       const response = await fetch(`${functionsUrl}/${endpoint}`, {
         method: "POST",
@@ -40,8 +41,9 @@ export function CurrentlyConsumingSection() {
       }
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ["user-lists-with-media"] });
+      if (variables?.moment) showMediaAdded(variables.moment);
     },
   });
 
@@ -77,9 +79,10 @@ export function CurrentlyConsumingSection() {
                   progress_mode: mode,
                 },
               })}
-              onMoveToList={(targetList) => update.mutate({
+              onMoveToList={(targetList, listName, rating) => update.mutate({
                 endpoint: "move-item-to-list",
                 body: { item_id: item.id, target_list: targetList },
+                moment: { title: item.title, listName, media: item, rating },
               })}
               isUpdating={update.isPending}
             />

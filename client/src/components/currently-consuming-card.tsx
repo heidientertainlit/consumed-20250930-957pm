@@ -20,7 +20,7 @@ import { BookArtworkImage } from "@/components/book-artwork-image";
 interface CurrentlyConsumingCardProps {
   item: any;
   onUpdateProgress: (progress: number, total: number | undefined, mode: string, progressDisplay: string) => void;
-  onMoveToList: (targetList: string, listName: string) => void;
+  onMoveToList: (targetList: string, listName: string, rating?: number) => void;
   isUpdating: boolean;
 }
 
@@ -295,7 +295,7 @@ export function CurrentlyConsumingCard({ item, onUpdateProgress, onMoveToList, i
   };
 
   const handleSubmitRating = async () => {
-    onMoveToList('finished', 'Finished');
+    onMoveToList('finished', 'Finished', rating || undefined);
     setIsRatingSheetOpen(false);
     
     if (!doNotShare && (rating > 0 || thoughts.trim())) {

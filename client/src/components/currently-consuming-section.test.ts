@@ -69,7 +69,8 @@ test("renders existing cards and preserves progress and move payloads", () => {
   fixture.cards[0].onMoveToList("finished", "Finished");
   assert.deepEqual(fixture.writes, [
     { endpoint: "update-item-progress", body: { item_id: "item", progress: 8, progress_total: 2, progress_mode: "episode" } },
-    { endpoint: "move-item-to-list", body: { item_id: "item", target_list: "finished" } },
+    { endpoint: "move-item-to-list", body: { item_id: "item", target_list: "finished" },
+      moment: { title: "Current title", listName: "Finished", media: { id: "item", title: "Current title" }, rating: undefined } },
   ]);
   fixture.mutationOptions.onSuccess();
   assert.deepEqual(fixture.invalidations, [{ queryKey: ["user-lists-with-media"] }]);
