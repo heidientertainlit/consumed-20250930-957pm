@@ -888,3 +888,17 @@ mtime_ms = 1797103572218
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:b8e97142-1e2f-4984-85d7-841fe132d810/459c707a-98b2-4e87-899b-cb87838574c9/b750ce6c-6bed-488b-81f9-dcd277201061"
 storage_version_token = "1797103581313246"
 content_type = "image/png"
+
+[[outputs]]
+id = "QHwm0xcMHxpyDKWVf1HGV"
+uri = "file://exports/goodreads-test-import.csv"
+type = "table"
+title = "Goodreads test import"
+description = "Two books: one with a finish date and one without"
+logical_id = "9ce1bf5d-0fb0-49c2-9cbc-aece41942417"
+content_hash = "sha256:5906324126e5987ba33183977a912f1728b1871a5872951a268602bb16b31177"
+size = 114
+mtime_ms = 1798081932534
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:b8e97142-1e2f-4984-85d7-841fe132d810/9ce1bf5d-0fb0-49c2-9cbc-aece41942417/cbf26561-3646-484b-bb2c-bf843068dd7e"
+storage_version_token = "1798081933103394"
+content_type = "text/csv"
