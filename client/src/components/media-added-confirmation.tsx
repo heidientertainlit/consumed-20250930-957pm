@@ -125,7 +125,8 @@ export function MediaAddedConfirmation() {
 
   const destination = notice?.listName || "your media";
   const saved = notice
-    ? notice.count > 1 ? `${notice.count} items added to ${destination}` : `Added to ${destination}`
+    ? notice.listName === "Posted" ? "Posted"
+    : notice.count > 1 ? `${notice.count} items added to ${destination}` : `Added to ${destination}`
     : "";
 
   return createPortal(

@@ -13,6 +13,8 @@ export const SAVE_MOMENT_LINES = {
   current: ["Personality update in progress.", "Occupying valuable brain space.", "Your current cultural commitment."],
   favorites: ["This explains a lot.", "A core personality trait.", "Your cultural hall of fame.", "Personality, curated."],
   dnf: ["Protecting your peace.", "A conscious uncoupling.", "Life's too short.", "A person with boundaries."],
+  posted: ["You have thoughts.", "A person with opinions.", "Your two cents. Officially spent.",
+    "The people needed to know.", "Opinions, organized.", "Bold of you to put that in writing."],
 } as const;
 
 export type SaveMomentKind = keyof typeof SAVE_MOMENT_LINES;
@@ -23,6 +25,7 @@ export function saveMomentKind(listName?: string, rating?: number): SaveMomentKi
   if (listName === "Favorites") return "favorites";
   if (rating && rating >= 4.5) return "love";
   if (rating && rating <= 2) return "notLove";
+  if (listName === "Posted") return "posted";
   if (listName === "Want To") return "want";
   if (listName === "Currently") return "current";
   return "finished";

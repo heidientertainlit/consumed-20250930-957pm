@@ -837,10 +837,10 @@ export default function FeedComposerBar({
           type: "rate-review",
           rating: ratingValue > 0 ? ratingValue : undefined,
           visibility: "public",
+          contains_spoilers: containsSpoilers,
           ...buildMediaFields(),
         });
         if (!res.ok) throw new Error("Failed to post review");
-        toast({ title: "Review posted!" });
       } else {
         // Conversation tags (discussion / take / theory / question) — a text post.
         // Store the chosen tag as the post_type so it can be shown on the card.
@@ -854,16 +854,19 @@ export default function FeedComposerBar({
           content: text,
           type: tag || "thought",
           visibility: "public",
-          ...(postAddFollowUp ? { contains_spoilers: containsSpoilers } : {}),
+          contains_spoilers: containsSpoilers,
           ...buildMediaFields(),
         });
         if (!res.ok) throw new Error("Failed to post");
-        if (!postAddFollowUp) toast({ title: "Posted!" });
       }
       setTimeout(() => queryClient.refetchQueries({ queryKey: ["social-feed"] }), 800);
       setRatingValue(0);
       setHoverRating(0);
       resetForm(true);
+      // The post-add follow-up shows its own card when it closes.
+      if (!postAddFollowUp) {
+        showMediaAdded({ title: selectedMedia?.title, listName: "Posted", media: selectedMedia, rating: ratingValue });
+      }
       return true;
     } catch (err: any) {
       if (postAddFollowUp) setPostError(err.message || "Something went wrong. Please try again.");
@@ -874,6 +877,19 @@ export default function FeedComposerBar({
       setIsPosting(false);
     }
   };
+
+  const spoilerCheckbox = (
+    <label className={`inline-flex items-center gap-2 text-xs text-gray-600 ${postAddFollowUp ? "mr-auto" : "w-full"}`}>
+      <input
+        type="checkbox"
+        checked={containsSpoilers}
+        onChange={(event) => setContainsSpoilers(event.target.checked)}
+        disabled={isPosting}
+        className="h-4 w-4 rounded border-gray-300 accent-purple-600"
+      />
+      Contains spoilers
+    </label>
+  );
 
   const mediaAndScopeControls = (
     <>
@@ -1041,22 +1057,13 @@ export default function FeedComposerBar({
               footerExtra={requireMedia
                 ? postAddFollowUp ? (
                   <>
-                    <label className="inline-flex items-center gap-2 text-xs text-gray-600 mr-auto">
-                      <input
-                        type="checkbox"
-                        checked={containsSpoilers}
-                        onChange={(event) => setContainsSpoilers(event.target.checked)}
-                        disabled={isPosting}
-                        className="h-4 w-4 rounded border-gray-300 accent-purple-600"
-                      />
-                      Contains spoilers
-                    </label>
+                    {spoilerCheckbox}
                     {postError && <p role="alert" className="w-full text-xs text-red-600">{postError}</p>}
                   </>
                 ) : selectedMedia
-                  ? <StarRater value={ratingValue} onChange={setRatingValue} />
+                  ? <><StarRater value={ratingValue} onChange={setRatingValue} />{spoilerCheckbox}</>
                   : <p className="text-xs text-gray-500">Attach media to share what’s on your mind.</p>
-                : <StarRater value={ratingValue} onChange={setRatingValue} />}
+                : <><StarRater value={ratingValue} onChange={setRatingValue} />{spoilerCheckbox}</>}
               renderExtra={() => {
                 return (
                   <>

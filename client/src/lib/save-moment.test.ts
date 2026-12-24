@@ -10,6 +10,9 @@ test("a line matches what the person just did", () => {
   assert.equal(saveMomentKind("Currently"), "current");
   assert.equal(saveMomentKind("Favorites", 5), "favorites");
   assert.equal(saveMomentKind("Did Not Finish", 1), "dnf");
+  assert.equal(saveMomentKind("Posted"), "posted");
+  assert.equal(saveMomentKind("Posted", 3.5), "posted");
+  assert.equal(saveMomentKind("Posted", 5), "love");
 });
 
 test("lines do not repeat until the group has been used", () => {
