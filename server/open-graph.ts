@@ -360,7 +360,7 @@ export function registerOpenGraphRoutes(app: Express, supabase: SupabaseClient):
       req.params.shareId,
     ),
     imageWidth: 1080,
-    imageHeight: 1350,
+    imageHeight: 1920,
     url: requestUrl(req),
   }));
 

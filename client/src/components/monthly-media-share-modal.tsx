@@ -101,8 +101,8 @@ export function MonthlyMediaShareModal({
       type="button"
       onClick={() => setFormat(value)}
       aria-pressed={format === value}
-      className={`flex items-center gap-1.5 rounded-full px-5 py-2 text-sm font-semibold transition ${
-        format === value ? "bg-[#5b21b6] text-white" : "text-[#55217f]"
+      className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-sm font-semibold transition ${
+        format === value ? "bg-white text-[#3b1578] shadow" : "text-white/75"
       }`}
       data-testid={`share-format-${value}`}
     >
@@ -116,42 +116,46 @@ export function MonthlyMediaShareModal({
   // Portaled above the bottom navigation so Share and Save stay reachable.
   return createPortal(
     <div
-      className="fixed inset-0 z-[100001] flex flex-col bg-[#fbf8f5] text-[#171129]"
+      className="fixed inset-0 z-[100001] bg-gradient-to-b from-[#2a1454] to-[#0f0a1f] text-white"
       role="dialog"
       aria-modal="true"
       aria-label={`Share ${meta.periodHeading}`}
       data-testid="monthly-media-share-modal"
     >
-      <div className="mx-auto flex w-full max-w-md items-center justify-between px-4 pt-[calc(0.75rem+env(safe-area-inset-top))]">
-        <button type="button" onClick={onClose} aria-label="Close share preview" className="flex h-10 w-10 items-center justify-center rounded-full text-[#55217f] hover:bg-[#f1e9fb]">
-          <X size={22} />
-        </button>
-        <div className="inline-flex rounded-full border border-[#e3d9ee] bg-white p-1">
+      <div className="mx-auto flex h-full w-full max-w-md flex-col px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-[calc(0.75rem+env(safe-area-inset-top))]">
+        <div className="flex items-center justify-between">
+          <span className="w-10" aria-hidden="true" />
+          <h2 className="text-base font-bold">Share your recap</h2>
+          <button type="button" onClick={onClose} aria-label="Close share preview" className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 hover:bg-white/20">
+            <X size={20} />
+          </button>
+        </div>
+
+        <div className="relative my-4 min-h-0 flex-1">
+          {rendering || !previewUrl ? (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-white/70">
+              <Loader2 size={24} className="animate-spin" />
+              <span className="text-sm">Creating your card</span>
+            </div>
+          ) : (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <img
+                src={previewUrl}
+                alt={`${meta.periodHeading} media recap`}
+                className="aspect-[9/16] h-full max-h-full w-auto max-w-full rounded-2xl object-contain shadow-[0_18px_50px_rgba(0,0,0,0.45)]"
+                data-testid="monthly-share-preview-image"
+              />
+            </div>
+          )}
+        </div>
+
+        <div className="mx-auto mb-3 flex w-52 rounded-full bg-white/10 p-1">
           {formatButton("posters", "Posters", LayoutGrid)}
           {formatButton("list", "List", List)}
         </div>
-        <span className="w-10" aria-hidden="true" />
-      </div>
 
-      <div className="flex min-h-0 flex-1 items-center justify-center px-4 py-4">
-        {rendering || !previewUrl ? (
-          <div className="flex flex-col items-center gap-2 text-[#756b7d]">
-            <Loader2 size={24} className="animate-spin text-[#5b21b6]" />
-            <span className="text-sm">Creating your card</span>
-          </div>
-        ) : (
-          <img
-            src={previewUrl}
-            alt={`${meta.periodHeading} media recap`}
-            className="max-h-full max-w-full rounded-3xl shadow-[0_12px_40px_rgba(61,29,99,0.16)]"
-            data-testid="monthly-share-preview-image"
-          />
-        )}
-      </div>
-
-      <div className="mx-auto w-full max-w-md px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         {(actionState === "error" || actionState === "link-error") && (
-          <p role="alert" className="mb-2 text-center text-xs font-medium text-red-600">
+          <p role="alert" className="mb-2 text-center text-xs font-medium text-red-300">
             {actionState === "error" ? "Could not create the image." : "Could not create the link."} Please try again.
           </p>
         )}
@@ -160,7 +164,7 @@ export function MonthlyMediaShareModal({
             type="button"
             onClick={handleShare}
             disabled={rendering || !blob || actionState === "sharing"}
-            className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#5b21b6] py-3.5 text-sm font-bold text-white disabled:opacity-50"
+            className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#7c3aed] py-3.5 text-sm font-bold disabled:opacity-50"
             data-testid="button-share-monthly-recap"
           >
             {actionState === "sharing" ? <Loader2 size={16} className="animate-spin" />
@@ -171,14 +175,14 @@ export function MonthlyMediaShareModal({
             type="button"
             onClick={handleSave}
             disabled={rendering || !blob}
-            className="flex items-center justify-center gap-1.5 rounded-full border border-[#c9b3df] bg-white px-5 py-3.5 text-sm font-bold text-[#55217f] disabled:opacity-50"
+            className="flex items-center justify-center gap-1.5 rounded-full border border-white/35 px-5 py-3.5 text-sm font-bold disabled:opacity-50"
             data-testid="button-save-monthly-recap"
           >
             {actionState === "saved" ? <Check size={16} /> : <Download size={16} />}
             {actionState === "saved" ? "Saved" : "Save image"}
           </button>
         </div>
-        <p className="mt-2 text-center text-[11px] text-[#756b7d]">Anyone with your link can see this card.</p>
+        <p className="mt-2 text-center text-[11px] text-white/60">Anyone with your link can see this card.</p>
       </div>
     </div>,
     document.body,

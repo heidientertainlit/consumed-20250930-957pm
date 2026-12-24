@@ -1,3 +1,5 @@
+import { googlePosterReference, prepareBookArtwork } from "./book-artwork";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase";
 import consumedLogo from "@/assets/consumed_logo_purple_trimmed.png";
 import {
   buildMonthlyRecapSummary,
@@ -9,7 +11,7 @@ import {
 } from "./monthly-media-recap";
 
 const WIDTH = 1080;
-const HEIGHT = 1350;
+const HEIGHT = 1920; // 9:16, the size of a story
 const FONT = "Poppins, -apple-system, BlinkMacSystemFont, sans-serif";
 
 const TYPE_NAMES: Record<string, [string, string]> = {
@@ -94,6 +96,20 @@ function loadCorsImage(src: string, useCors = true): Promise<HTMLImageElement | 
 /** Some cover hosts block canvas use; retry those through the app's image relay. */
 async function loadPoster(src?: string | null): Promise<HTMLImageElement | null> {
   if (!src) return null;
+  // Same check as the on-screen covers: unverified Google art may be the
+  // "image not available" picture, so use the title cover instead.
+  const google = googlePosterReference(src);
+  if (google) {
+    try {
+      const result: Record<string, unknown> = await prepareBookArtwork(google, {
+        supabaseUrl: SUPABASE_URL, accessToken: SUPABASE_ANON_KEY, display: true,
+      });
+      if (result.artwork_resolution_version !== 1 || typeof result.image !== "string" || !result.image) return null;
+      src = result.image;
+    } catch {
+      return null;
+    }
+  }
   const secure = src.replace(/^http:\/\//, "https://");
   return (await loadCorsImage(secure))
     ?? loadCorsImage(`/api/image-proxy?url=${encodeURIComponent(secure)}`);
@@ -257,8 +273,9 @@ export async function renderMonthlyMediaCard(
   wrapLines(ctx, subtitle, WIDTH - 120, 2).forEach((line, i) => ctx.fillText(line, 60, 146 + i * 36));
 
   const contentTop = 236;
-  const footerY = HEIGHT - 70;
-  const contentHeight = footerY - contentTop - 36;
+  const footerY = HEIGHT - 110;
+  const contentHeight = footerY - contentTop - 200;
+  let contentBottom = contentTop;
 
   if (format === "posters") {
     const items = summary.posterItems;
@@ -305,6 +322,7 @@ export async function renderMonthlyMediaCard(
     ctx.fillStyle = "#51475b";
     ctx.font = `500 28px ${FONT}`;
     wrapLines(ctx, line, WIDTH - 120, 2).forEach((text, i) => ctx.fillText(text, WIDTH / 2, y + i * 38));
+    contentBottom = y + 76;
   } else {
     const items = summary.listItems;
     const loadedImages = await Promise.all(
@@ -312,7 +330,7 @@ export async function renderMonthlyMediaCard(
     );
     const rowGap = 12;
     const reservedOverflow = summary.listOverflow > 0 ? 44 : 0;
-    const rowH = Math.min(82, Math.floor((contentHeight - reservedOverflow - rowGap * Math.max(0, items.length - 1)) / Math.max(1, items.length)));
+    const rowH = Math.min(116, Math.floor((contentHeight - reservedOverflow - rowGap * Math.max(0, items.length - 1)) / Math.max(1, items.length)));
 
     items.forEach((item, index) => {
       const x = cardX + 44;
@@ -336,7 +354,7 @@ export async function renderMonthlyMediaCard(
       const textMaxW = w - (textX - x) - rightReserve;
 
       ctx.fillStyle = "#19112b";
-      ctx.font = "600 23px 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.font = "600 32px 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif";
       ctx.textAlign = "left";
       ctx.textBaseline = "top";
       const titleLines = wrapLines(ctx, item.title, textMaxW, 1);
@@ -346,15 +364,15 @@ export async function renderMonthlyMediaCard(
 
       const sub = [formatRecapMediaType(item.mediaType), item.creator].filter(Boolean).join(" · ");
       ctx.fillStyle = "#6d647c";
-      ctx.font = "500 18px 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.font = "500 25px 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif";
       const subLines = wrapLines(ctx, sub, textMaxW, 1);
       if (subLines[0]) {
-        ctx.fillText(subLines[0], textX, y + Math.round(rowH * 0.56));
+        ctx.fillText(subLines[0], textX, y + Math.round(rowH * 0.6));
       }
 
       if (ratingStr) {
         ctx.fillStyle = "#d97706";
-        ctx.font = "700 22px 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.font = "700 30px 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif";
         ctx.textAlign = "right";
         ctx.textBaseline = "middle";
         ctx.fillText(`★ ${ratingStr}`, x + w - 20, y + rowH / 2);
@@ -374,15 +392,28 @@ export async function renderMonthlyMediaCard(
     }
   }
 
-  // Footer
-  ctx.fillStyle = "#5b21b6";
-  ctx.font = `700 24px ${FONT}`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("consumedapp.com", WIDTH / 2, footerY + 22);
+  contentBottom = Math.max(contentBottom, format === "list"
+    ? contentTop + summary.listItems.length * 128 + (summary.listOverflow > 0 ? 40 : 0)
+    : contentBottom);
+
+  // Centre the recap in the story frame so short months don't sit at the top.
+  const story = document.createElement("canvas");
+  story.width = WIDTH;
+  story.height = HEIGHT;
+  const out = story.getContext("2d");
+  if (!out) throw new Error("Canvas context unavailable");
+  out.fillStyle = "#ffffff";
+  out.fillRect(0, 0, WIDTH, HEIGHT);
+  out.drawImage(canvas, 0, Math.max(0, Math.round((footerY - contentBottom - 56) / 2)));
+
+  out.fillStyle = "#5b21b6";
+  out.font = `700 28px ${FONT}`;
+  out.textAlign = "center";
+  out.textBaseline = "middle";
+  out.fillText("consumedapp.com", WIDTH / 2, footerY + 22);
 
   return new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob(
+    story.toBlob(
       (blob) => {
         if (blob) resolve(blob);
         else reject(new Error("Could not generate share image"));

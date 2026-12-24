@@ -31,8 +31,8 @@ test("buildMonthlyRecapSummary preserves half-stars, filter labels, and overflow
   assert.equal(summary.totalCount, 14);
   assert.equal(summary.ratedCount, 4);
   assert.equal(summary.averageRating, "4.5");
-  assert.equal(summary.posterItems.length, 6);
-  assert.equal(summary.posterOverflow, 8);
+  assert.equal(summary.posterItems.length, 9);
+  assert.equal(summary.posterOverflow, 5);
   assert.equal(summary.listItems.length, 10);
   assert.equal(summary.listOverflow, 4);
 });
@@ -52,7 +52,7 @@ test("small months show every poster with zero overflow and omit average rating 
 
   assert.equal(summary.subtitle, "Heidi");
   assert.equal(summary.averageRating, null);
-  assert.equal(summary.posterLimit, 6);
+  assert.equal(summary.posterLimit, 9);
   assert.equal(summary.posterItems.length, 2);
   assert.equal(summary.posterOverflow, 0);
 });

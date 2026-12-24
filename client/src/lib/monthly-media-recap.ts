@@ -88,7 +88,7 @@ export function buildMonthlyRecapSummary(meta: MonthlyRecapMeta): MonthlyRecapSu
     parts.push(`${meta.ratingFilter}+ stars`);
   }
 
-  const posterLimit = 6; // the same 3 × 2 grid as the on-screen recap
+  const posterLimit = 9; // 3 × 3 fills a story
   const listLimit = 10;
 
   return {
