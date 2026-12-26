@@ -902,3 +902,17 @@ mtime_ms = 1798081932534
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:b8e97142-1e2f-4984-85d7-841fe132d810/9ce1bf5d-0fb0-49c2-9cbc-aece41942417/cbf26561-3646-484b-bb2c-bf843068dd7e"
 storage_version_token = "1798081933103394"
 content_type = "text/csv"
+
+[[outputs]]
+id = "cA3j6XF9-nNz-kfvOjz7c"
+uri = "file://screenshots/preview.jpg"
+type = "image"
+title = "App preview right now"
+description = "Guest view of the home screen"
+logical_id = "c9f4adcb-f3b6-4a7f-a622-09ce86843165"
+content_hash = "sha256:06a94693adbe6c54425034ccf656a2981de48e9f477e42c65e3a08135f70b1eb"
+size = 32156
+mtime_ms = 1798311840134
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:b8e97142-1e2f-4984-85d7-841fe132d810/c9f4adcb-f3b6-4a7f-a622-09ce86843165/2c2aaff1-1bfb-412d-acfe-99cafbdfbbf0"
+storage_version_token = "1798311846074996"
+content_type = "image/jpeg"
