@@ -61,13 +61,13 @@ function chooseMoment(notice: MediaAddedNotice, friend: FriendMoment | null, gen
   const { id, count, listName, rating } = notice;
   if (count > 1) return { id, line: `${count} items added.`, friend: null, plain: false };
   const rows = cachedSaveMomentRows();
-  const usable = genres.filter(genre => saveMomentLinesFor(`genre:${genre}`, rows).length);
+  const usable = genres.filter(genre => saveMomentLinesFor(`title:${genre}`, rows).length);
   const source = chooseMomentSource(isPositiveSave(listName, rating), !!friend, usable.length > 0);
   if (source === "friend" && friend) return { id, line: friend.line, friend, plain: false };
   const kind = saveMomentKind(listName, rating);
-  const category = source === "genre" ? `genre:${usable[Math.floor(Math.random() * usable.length)]}` : kind;
+  const category = source === "genre" ? `title:${usable[Math.floor(Math.random() * usable.length)]}` : kind;
   const line = pickSaveMomentLine(saveMomentLinesFor(category, rows));
-  return { id, line, friend: null, plain: category === "saved" };
+  return { id, line, friend: null, plain: category === "action:saved" };
 }
 
 function Cover({ notice, className }: { notice: MediaAddedNotice; className: string }) {

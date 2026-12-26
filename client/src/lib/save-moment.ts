@@ -2,84 +2,382 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 /** Heidi's lines. These ship with the app; the save_moment_lines table can replace them. */
 export const SAVE_MOMENT_LINES = {
-  love: ["Consider this a personality trait.", "Your taste is showing.",
-    "Suddenly, this explains a lot.", "Part of your lore now.", "A little more of your Entertainment DNA™."],
-  notLove: ["Character development.", "An experience was had.", "You've established a boundary.",
-    "Your standards remain intact.", "We all have our limits."],
-  finished: ["Added to the cultural résumé.", "Another chapter in your lore.",
-    "A little more context for your personality.", "The plot thickens."],
-  want: ["Future personality trait pending.", "Ambitious. We like it.", "The intentions are there.",
-    "Making plans with yourself."],
-  current: ["Personality update in progress.", "Occupying valuable brain space.", "Your current cultural commitment."],
-  favorites: ["This explains a lot.", "A core personality trait.", "Your cultural hall of fame.", "Personality, curated."],
-  dnf: ["Protecting your peace.", "A conscious uncoupling.", "Life's too short.", "A person with boundaries."],
-  posted: ["You have thoughts.", "A person with opinions.", "Your two cents. Officially spent.",
-    "The people needed to know.", "Opinions, organized.", "Bold of you to put that in writing."],
-  saved: ["Saved to your library"],
+  "rated:loved": [
+    "This explains a lot.",
+    "A core personality trait.",
+    "Your cultural hall of fame.",
+    "A defining piece of your Entertainment DNA™.",
+    "If someone asks what you're like, start here.",
+  ],
+  "rated:mixed": [
+    "The makings of a very specific taste.",
+    "Your Entertainment DNA™ is getting interesting.",
+    "You know what you like. And what you don't.",
+  ],
+  "rated:low": [
+    "Your standards remain intact.",
+    "We all have our limits.",
+    "Your dislikes are just as revealing.",
+    "Taste is knowing when to say no.",
+  ],
+  "action:current": [
+    "A peek into your current state of mind.",
+    "Your current era, documented.",
+    "So this is where your head's at.",
+  ],
+  "action:want": [
+    "Making plans with yourself.",
+    "Your future self has good taste.",
+    "A potential new obsession.",
+    "Your curiosity is showing.",
+  ],
+  "action:dnf": [
+    "Life's too short.",
+    "A person with boundaries.",
+    "Selective with your time. Respect.",
+  ],
+  "action:saved": [
+    "Saved to your library",
+  ],
 } as const;
 
 /** Heidi's genre lines, used only when the title itself says it is that genre. */
 export const SAVE_MOMENT_GENRE_LINES = {
-  "science fiction": ["A little sci-fi energy.", "Sci-fi looks good on you.", "Very sci-fi of you.",
-    "In your sci-fi element.", "A little sci-fi in your DNA.", "Speaking fluent sci-fi.", "Sci-fi suits you.",
-    "A taste for sci-fi."],
-  "historical drama": ["Born in the wrong century."],
-  "romantic comedy": ["A little hopeless romantic energy."],
-  "psychological thriller": ["A little suspicious of everyone now."],
-  fantasy: ["Reality is overrated anyway."],
-  horror: ["Braver than most."],
-  mystery: ["Detective mode activated."],
-  "true crime": ["Trust issues loading."],
-  "period romance": ["A sucker for a good slow burn."],
-  action: ["A little adrenaline never hurt."],
-  documentary: ["Curiosity looks good on you."],
-  dystopian: ["A healthy distrust of authority."],
-  musical: ["Main character energy."],
-  "dark comedy": ["A wonderfully questionable sense of humor."],
+  "science fiction": [
+    "You're in your sci-fi era.",
+    "Sci-fi looks good on you.",
+    "A little sci-fi in your DNA.",
+    "A taste for the otherworldly.",
+  ],
+  fantasy: [
+    "A little magic in your DNA.",
+    "You're in your fantasy era.",
+    "Reality is overrated anyway.",
+    "A little escapism suits you.",
+  ],
+  "historical drama": [
+    "Born in the wrong century.",
+    "A little old soul energy.",
+    "You have a thing for the past.",
+    "History looks good on you.",
+  ],
+  "period romance": [
+    "A sucker for a good slow burn.",
+    "You do love a little longing.",
+    "A romantic of another era.",
+    "You have a type, Mr. Darcy.",
+  ],
+  romance: [
+    "A romantic at heart.",
+    "A little hopeless romantic energy.",
+    "You do love a love story.",
+    "Romance looks good on you.",
+  ],
+  "romantic comedy": [
+    "A soft spot for a happy ending.",
+    "A little romance, a little chaos.",
+    "You do love good banter.",
+    "In your rom-com era.",
+  ],
+  thriller: [
+    "You do love a little tension.",
+    "A taste for suspense.",
+    "A little edge to your taste.",
+    "You like to be kept guessing.",
+  ],
+  "psychological thriller": [
+    "A taste for mind games.",
+    "You do love a good twist.",
+    "A little suspicious of everyone now.",
+    "You like things complicated.",
+  ],
+  mystery: [
+    "A little detective in you.",
+    "You have an eye for clues.",
+    "A taste for the unsolved.",
+    "Naturally inquisitive, aren't we?",
+  ],
+  "true crime": [
+    "A little investigative streak.",
+    "You're in your true crime era.",
+    "A healthy dose of suspicion.",
+    "You do love an unsolved case.",
+  ],
+  horror: [
+    "Braver than most.",
+    "A little darkness in your DNA.",
+    "You have a dark side.",
+    "Fear looks good on you.",
+  ],
+  action: [
+    "A little adrenaline in your DNA.",
+    "A taste for high stakes.",
+    "You like a little excitement.",
+    "In your action era.",
+  ],
+  adventure: [
+    "An adventurous streak.",
+    "A little wanderlust in your DNA.",
+    "Adventure suits you.",
+    "A taste for the unknown.",
+  ],
+  drama: [
+    "You do love a little drama.",
+    "A taste for complicated people.",
+    "A little emotional depth.",
+    "You like to feel things.",
+  ],
+  comedy: [
+    "A good sense of humor goes a long way.",
+    "A little comic relief.",
+    "You appreciate the ridiculous.",
+    "A playful side to your taste.",
+  ],
+  "dark comedy": [
+    "A wonderfully questionable sense of humor.",
+    "A little dark humor in your DNA.",
+    "You like your humor with an edge.",
+  ],
+  documentary: [
+    "Your curiosity is showing.",
+    "A naturally curious mind.",
+    "You do love a good deep dive.",
+    "Curiosity looks good on you.",
+  ],
+  dystopian: [
+    "A healthy distrust of authority.",
+    "A little rebellion in your DNA.",
+    "A taste for alternate realities.",
+    "Questioning everything, apparently.",
+  ],
+  musical: [
+    "A flair for the dramatic.",
+    "A little theatrical energy.",
+    "You do love a big number.",
+    "In your musical era.",
+  ],
+  "reality tv": [
+    "A little chaos in your DNA.",
+    "You do love other people's drama.",
+    "A taste for the unscripted.",
+    "Here for the drama.",
+  ],
+  superhero: [
+    "A little hero in your DNA.",
+    "A taste for the extraordinary.",
+    "You do love an origin story.",
+  ],
+  western: [
+    "A little wild west in you.",
+    "An independent streak.",
+    "A taste for the untamed.",
+  ],
+  nostalgia: [
+    "A sentimental streak.",
+    "A little nostalgia looks good on you.",
+    "You do love a throwback.",
+    "Some things never change.",
+  ],
+  "coming of age": [
+    "A little sentimental, aren't we?",
+    "A soft spot for growing pains.",
+    "A little coming-of-age nostalgia.",
+  ],
+  biography: [
+    "A curiosity about other people's lives.",
+    "You do love a good backstory.",
+    "A taste for real stories.",
+  ],
+  "self-improvement": [
+    "In your growth era.",
+    "A little ambition in your DNA.",
+    "Investing in your future self.",
+  ],
+  business: [
+    "A little entrepreneurial spirit.",
+    "Your ambition is showing.",
+    "In your building era.",
+  ],
+  sports: [
+    "A competitive streak.",
+    "A little competition in your DNA.",
+    "You do love an underdog.",
+  ],
+  "cozy mystery": [
+    "A little comfort, a little crime.",
+    "A taste for cozy chaos.",
+    "You like your mysteries with a little charm.",
+  ],
+  pop: [
+    "A little pop in your DNA.",
+    "You do love a good hook.",
+    "In your pop era.",
+  ],
+  country: [
+    "A little country in you.",
+    "A soft spot for storytelling.",
+    "Country looks good on you.",
+  ],
+  rock: [
+    "A little rock and roll in your DNA.",
+    "A rebellious streak.",
+    "Rock suits you.",
+  ],
+  indie: [
+    "A little off the beaten path.",
+    "A taste for the undiscovered.",
+    "Very indie of you.",
+  ],
+  "hip-hop": [
+    "A taste for clever wordplay.",
+    "A little rhythm in your DNA.",
+    "In your hip-hop era.",
+  ],
+  classical: [
+    "A little sophistication.",
+    "An old soul, perhaps.",
+    "A taste for the timeless.",
+  ],
+  jazz: [
+    "A little soul, a little spontaneity.",
+    "Jazz suits you.",
+    "A taste for improvisation.",
+  ],
+  "r&b": [
+    "A little soul in your DNA.",
+    "You do love a smooth sound.",
+  ],
+  alternative: [
+    "A little against the grain.",
+    "An independent streak.",
+    "Alternative looks good on you.",
+  ],
+  soundtracks: [
+    "Main character tendencies.",
+    "You like your life cinematic.",
+  ],
+  strategy: [
+    "A strategic mind.",
+    "Always thinking a few moves ahead.",
+  ],
+  simulation: [
+    "A little world-building in your DNA.",
+    "You do like being in charge.",
+  ],
+  rpg: [
+    "A taste for alternate lives.",
+    "One identity isn't enough.",
+  ],
+  "open world": [
+    "An independent streak.",
+    "You like to explore your options.",
+  ],
+  puzzle: [
+    "A problem solver at heart.",
+    "You do love a challenge.",
+  ],
+  "cozy games": [
+    "A little peace and quiet suits you.",
+    "In your cozy era.",
+  ],
+  competitive: [
+    "Your competitive side is showing.",
+    "A little friendly rivalry.",
+  ],
 } as const;
 
 export type SaveMomentKind = keyof typeof SAVE_MOMENT_LINES;
 export type SaveMomentGenre = keyof typeof SAVE_MOMENT_GENRE_LINES;
 
-/** The destination sets the tone; a clear rating (4.5+ or 2 and under) overrides finished saves. */
+/** A star rating counts first. Did Not Finish and Favorites are explicit choices. */
 export function saveMomentKind(listName?: string, rating?: number): SaveMomentKind {
-  if (listName === "Did Not Finish") return "dnf";
-  if (listName === "Favorites") return "favorites";
-  if (rating && rating >= 4.5) return "love";
-  if (rating && rating <= 2) return "notLove";
-  if (listName === "Posted") return "posted";
-  if (listName === "Want To") return "want";
-  if (listName === "Currently") return "current";
-  if (listName === "Finished") return "finished";
-  return "saved";
+  if (listName === "Did Not Finish") return "action:dnf";
+  if (listName === "Favorites") return "rated:loved";
+  if (rating) return rating >= 4.5 ? "rated:loved" : rating <= 2 ? "rated:low" : "rated:mixed";
+  if (listName === "Want To") return "action:want";
+  if (listName === "Currently" || listName === "Posted") return "action:current";
+  if (listName === "Finished") return "rated:mixed";
+  return "action:saved";
+}
+
+export type SaveMediaType = "movie" | "tv" | "book" | "podcast" | "music" | "game";
+export function saveMediaType(value?: string | null): SaveMediaType | null {
+  const type = String(value || "").toLowerCase();
+  if (/^(tv|series)/.test(type)) return "tv";
+  if (/^(movie|film)/.test(type)) return "movie";
+  if (type.startsWith("book")) return "book";
+  if (type.startsWith("podcast")) return "podcast";
+  if (/^(music|album|track|song)/.test(type)) return "music";
+  if (/game/.test(type)) return "game";
+  return null;
 }
 
 /**
- * Genres a title can honestly claim. Movies, books and podcasts only for now.
- * "History" alone never counts; finer genres need the source to say them.
+ * Genres a title can honestly claim. "History" alone never counts, and TV's
+ * combined "Sci-Fi & Fantasy" tag only counts when a keyword says which one.
  */
-export function saveMomentGenres(mediaType: string, canonical: string[] = [], raw: string[] = []): SaveMomentGenre[] {
-  const type = mediaType.toLowerCase();
-  if (!/^(movie|book|podcast)/.test(type)) return [];
+export function saveMomentGenres(
+  mediaType: string, canonical: string[] = [], raw: string[] = [], keywords: string[] = [],
+): SaveMomentGenre[] {
+  const type = saveMediaType(mediaType);
+  if (!type) return [];
+  const combined = raw.some(tag => /sci-fi & fantasy/i.test(tag));
+  const tags = [...raw, ...keywords, ...(combined ? [] : canonical)].map(tag => tag.toLowerCase());
   const has = (genre: string) => canonical.includes(genre);
-  const says = (pattern: RegExp) => raw.some(tag => pattern.test(tag));
-  const found: Record<SaveMomentGenre, boolean> = {
-    "science fiction": has("science fiction"),
-    "historical drama": says(/\b(regency|victorian)\b|historical drama/),
-    "romantic comedy": says(/romantic comedy/) || (type.startsWith("movie") && has("romance") && has("comedy")),
+  const says = (pattern: RegExp) => tags.some(tag => pattern.test(tag));
+  const match = (rules: Partial<Record<SaveMomentGenre, boolean>>) =>
+    (Object.keys(rules) as SaveMomentGenre[]).filter(genre => rules[genre]);
+
+  if (type === "music") {
+    return match({
+      pop: says(/\bpop\b/), country: says(/\bcountry\b/), rock: says(/\brock\b/), indie: says(/\bindie\b/),
+      "hip-hop": says(/hip.?hop|\brap\b/), classical: says(/\bclassical\b/), jazz: says(/\bjazz\b/),
+      "r&b": says(/r&b|\bsoul\b/), alternative: says(/\balternative\b/), soundtracks: says(/soundtrack/),
+    });
+  }
+  if (type === "game") {
+    return match({
+      strategy: says(/strategy/), simulation: says(/simulat/), rpg: says(/\brpg\b|role.?playing/),
+      "open world": says(/open.world/), puzzle: says(/puzzle/), "cozy games": says(/\bcozy\b/),
+      competitive: says(/competitive|esports|\bpvp\b/),
+    });
+  }
+  const screen = type === "movie" || type === "tv";
+  const period = says(/\b(regency|victorian|edwardian)\b|period (drama|piece|romance)|historical (drama|fiction|romance)/);
+  const romance = has("romance") || says(/\bromance\b/);
+  return match({
+    "science fiction": combined
+      ? says(/^science fiction|\b(space|alien|time travel|robot|artificial intelligence|dystopia)/)
+      : has("science fiction"),
+    fantasy: combined ? says(/\b(magic|wizard|witch|witchcraft|dragon|fairy tale|mythology)\b|^fantasy/) : has("fantasy"),
+    "historical drama": period,
+    "period romance": period && romance,
+    romance,
+    "romantic comedy": says(/romantic comedy|rom-?com/) || (screen && has("romance") && has("comedy")),
+    thriller: has("thriller") || says(/\bthriller/),
     "psychological thriller": says(/thrillers? \/ psychological|psychological thriller/),
-    fantasy: has("fantasy"),
-    horror: has("horror"),
     mystery: has("mystery"),
-    "true crime": has("true crime"),
-    "period romance": says(/romance\b.*\b(historical|regency|victorian)\b|period romance/),
+    "true crime": says(/true.crime/),
+    horror: has("horror"),
     action: has("action"),
+    adventure: has("adventure"),
+    drama: has("drama"),
+    comedy: has("comedy") || says(/\bhumorous\b/),
+    "dark comedy": says(/(dark|black) (comedy|humou?r)/),
     documentary: has("documentary"),
-    dystopian: says(/dystopia/),
-    musical: says(/^musicals?$/),
-    "dark comedy": says(/dark (comedy|humou?r)|black (comedy|humou?r)/),
-  };
-  return (Object.keys(found) as SaveMomentGenre[]).filter(genre => found[genre]);
+    dystopian: says(/dystopi/),
+    musical: says(/\bmusicals?\b/),
+    "reality tv": type === "tv" && has("reality"),
+    superhero: says(/superhero/),
+    western: has("western") || says(/^westerns?$/),
+    nostalgia: says(/\bnostalgi/),
+    "coming of age": says(/coming.of.age/),
+    biography: has("biography") || says(/biograph|memoir/),
+    "self-improvement": !screen && says(/self.?(help|improvement)|personal (growth|development)/),
+    business: !screen && says(/\bbusiness\b|entrepreneur/),
+    sports: has("sports") || says(/^sports?\b/),
+    "cozy mystery": says(/\bcozy\b/) && has("mystery"),
+  });
 }
 
 /** A clear positive: 4 stars or more, or a Favorite. */
@@ -101,11 +399,11 @@ export function chooseMomentSource(
   return hasGenre && roll < 0.8 ? "genre" : "general";
 }
 
-/** category is a moment kind, or "genre:" and a genre name. */
+/** category is a moment kind, or "title:" and a genre name. */
 export interface SaveMomentLineRow { category: string; line: string; active: boolean }
 
 export function saveMomentLinesFor(category: string, rows: SaveMomentLineRow[] | null): readonly string[] {
-  const genre = category.startsWith("genre:");
+  const genre = category.startsWith("title:");
   const builtIn: readonly string[] = (genre
     ? SAVE_MOMENT_GENRE_LINES[category.slice(6) as SaveMomentGenre]
     : SAVE_MOMENT_LINES[category as SaveMomentKind]) || [];
@@ -140,19 +438,22 @@ export async function loadSaveGenres(
   db: Pick<SupabaseClient, "from" | "functions">,
   media: { type: string; externalId: string; externalSource: string },
 ): Promise<SaveMomentGenre[]> {
-  if (!/^(movie|book|podcast)/i.test(media.type)) return [];
-  const { data, error } = await db.from("media_genres").select("canonical_genres,raw_genres")
+  const type = saveMediaType(media.type);
+  if (!type) return [];
+  const { data, error } = await db.from("media_genres").select("canonical_genres,raw_genres,media_type")
     .eq("external_source", media.externalSource).eq("external_id", media.externalId).maybeSingle();
   if (error) return [];
-  let found: any = data;
-  if (!found) {
-    // A title nobody has looked up yet.
-    const result = await db.functions.invoke("resolve-genres", {
-      body: { external_source: media.externalSource, external_id: media.externalId, media_type: media.type.toLowerCase() },
+  // A movie and a show can share a TMDB number; never borrow the other one's genres.
+  const row: any = data && (!(data as any).media_type || saveMediaType((data as any).media_type) === type) ? data : null;
+  let found: any = row;
+  // TMDB titles need their keywords; other titles only need a lookup the first time.
+  if (!row || (media.externalSource === "tmdb" && (type === "movie" || type === "tv"))) {
+    const result: any = await db.functions.invoke("resolve-genres", {
+      body: { external_source: media.externalSource, external_id: media.externalId, media_type: type },
     });
-    found = result.data;
+    if (result.data?.raw_genres?.length || result.data?.keywords?.length) found = result.data;
   }
-  return saveMomentGenres(media.type, found?.canonical_genres || [], found?.raw_genres || []);
+  return saveMomentGenres(type, found?.canonical_genres || [], found?.raw_genres || [], found?.keywords || []);
 }
 
 const RECENT_KEY = "consumed-recent-save-lines";

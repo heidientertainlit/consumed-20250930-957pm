@@ -586,6 +586,8 @@ export function QuickAddModal({ isOpen, onClose, preSelectedMedia, defaultListId
       }
       if (trackedMedia) {
         showMediaAdded({ title: selectedMedia.title, listName: userLists.find((list: any) => list.id === selectedListId)?.title || selectedListId, media: selectedMedia, rating });
+      } else if (postType === 'review') {
+        showMediaAdded({ title: selectedMedia?.title, listName: "Posted", media: selectedMedia, rating });
       }
       
       onClose();

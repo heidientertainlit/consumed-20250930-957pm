@@ -73,7 +73,12 @@ export function FinishedMediaReview() {
       isOpen
       initialMedia={request.media}
       finishedReview={request}
-      onClose={() => dismissFinishedReview(request.id)}
+      onClose={() => {
+        // Skipping the review still gets the Finished moment.
+        if (getFinishedReview()?.id !== request.id) return;
+        dismissFinishedReview(request.id);
+        showMediaAdded({ title: request.media.title, listName: request.listName || "Finished", media: request.media });
+      }}
       onReviewSaved={(_message, saved) => {
         dismissFinishedReview(request.id);
         showMediaAdded({ title: request.media.title, listName: saved.list, media: request.media, rating: saved.rating });

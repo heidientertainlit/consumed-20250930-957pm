@@ -322,7 +322,7 @@ export function QuickTrackSheet({ isOpen, onClose, initialStep = "search", initi
         for (const key of ["media-ratings", "user-lists-with-media", "social-feed", "feed"]) {
           queryClient.invalidateQueries({ queryKey: [key] });
         }
-        if ((hasRating || hasTake) && onReviewSaved) {
+        if ((hasRating || hasTake || selectedList !== "finished") && onReviewSaved) {
           // The stable host owns feedback so the form can close and the
           // originating page can return underneath the unboxed overlay.
           onReviewSaved(hasTake ? "Review saved." : "Rating saved.", { rating, list: selectedList });
